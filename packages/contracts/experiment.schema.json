@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:photonpilot:experiment:1.0",
+  "title": "PhotonPilot normalized ExperimentSpec v1.0",
+  "description": "The normalized executable MZI experiment specification, after request authorization and planning. Passing this schema is necessary but does not replace the Go/Python relational, budget, asset-ownership or scientific checks. Pi is the only agent framework; demo execution produces synthetic data.",
+  "$comment": "Runtime checks additionally require stop >= start + 0.01; max_trials == 3 * widths_um.length; max_trials <= the authorized Run budget; max_trials * points <= 100000; pairwise width separation > 1e-5 um; width - width_error_nm/1000 > 0; finite numeric values; and matching caller-owned execution_mode/source_asset_id. String byte limits and lexical integer handling also require runtime validation. See README.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version", "template", "wavelength_nm", "widths_um", "arm_length_um",
+    "width_error_nm", "input_mode", "metric", "drive_policy", "goals",
+    "max_trials", "execution_mode"
+  ],
+  "properties": {
+    "version": { "type": "string", "const": "1.0" },
+    "template": { "type": "string", "const": "mzi-width-sweep" },
+    "wavelength_nm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "stop", "points"],
+      "properties": {
+        "start": { "type": "number", "minimum": 200, "maximum": 10000, "description": "First wavelength in nanometres." },
+        "stop": { "type": "number", "minimum": 200.01, "maximum": 10000, "description": "Last wavelength in nanometres; runtime also requires stop >= start + 0.01." },
+        "points": { "type": "integer", "minimum": 3, "maximum": 2001, "description": "Inclusive, uniformly spaced wavelength sample count." }
+      }
+    },
+    "widths_um": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": { "type": "number", "minimum": 0.1, "maximum": 20 },
+      "description": "Nominal arm widths in micrometres. Each requires -error, nominal and +error corners. Runtime also rejects widths separated by at most 1e-5 um."
+    },
+    "arm_length_um": { "type": "number", "minimum": 1, "maximum": 10000, "description": "Frozen optical arm length in micrometres." },
+    "width_error_nm": { "type": "number", "minimum": 0.01, "maximum": 100, "description": "Signed error magnitude applied to the upper arm in nanometres; the other arm remains nominal." },
+    "input_mode": { "type": "string", "const": "TE0" },
+    "metric": { "type": "string", "const": "output_contrast", "description": "Desired output is fixed to P3; leakage output is P4." },
+    "drive_policy": { "type": "string", "const": "fixed_nominal", "description": "The drive is frozen across process corners; per-corner retuning is unsupported." },
+    "goals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nominal_er_db", "max_delta_er_db", "max_il_db"],
+      "properties": {
+        "nominal_er_db": { "type": "number", "minimum": 0, "maximum": 100, "description": "Lower bound on the nominal spectrum's minimum output contrast in dB." },
+        "max_delta_er_db": { "type": "number", "minimum": 0, "maximum": 100, "description": "Upper bound on maximum absolute ER change at paired wavelengths over both error corners, in dB." },
+        "max_il_db": { "type": "number", "minimum": 0, "maximum": 100, "description": "Upper bound on the nominal spectrum's maximum desired-port insertion loss in dB." }
+      }
+    },
+    "max_trials": { "type": "integer", "minimum": 3, "maximum": 96, "multipleOf": 3, "description": "Exactly three times the number of nominal widths, also bounded by the enclosing Run's authorized budget." },
+    "execution_mode": { "type": "string", "enum": ["demo", "lumerical"], "description": "Assigned by the caller. The planner cannot escalate demo execution to a licensed native solver." },
+    "source_asset_id": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Normalized caller-owned source asset ID. It must resolve to an uploaded .fsp in the same project for native Lumerical execution. Omit if absent; null is not a normalized ID." },
+    "assumptions": {
+      "type": "array",
+      "maxItems": 50,
+      "items": { "type": "string", "maxLength": 2000 },
+      "description": "Explicit assumptions. The Go validator additionally caps each item at 2000 UTF-8 bytes; JSON Schema maxLength counts Unicode characters."
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "execution_mode": { "const": "lumerical" } }, "required": ["execution_mode"] },
+      "then": { "required": ["source_asset_id"] }
+    }
+  ],
+  "$defs": {
+    "piPlanningProfile": {
+      "title": "Current Pi planning profile",
+      "description": "The initial TypeScript planner intentionally exposes a narrower range than the Go/Python execution contract. Apply this profile to a normalized spec destined for the current planner. Relational checks remain mandatory.",
+      "allOf": [
+        { "$ref": "#" },
+        {
+          "properties": {
+            "wavelength_nm": { "properties": { "start": { "minimum": 1000, "maximum": 2000 }, "stop": { "minimum": 1000, "maximum": 2000 } } },
+            "widths_um": { "maxItems": 12, "items": { "minimum": 0.3, "maximum": 10 } },
+            "width_error_nm": { "minimum": 0.1 },
+            "goals": { "properties": { "nominal_er_db": { "maximum": 80 }, "max_delta_er_db": { "maximum": 30 }, "max_il_db": { "maximum": 30 } } },
+            "assumptions": { "maxItems": 20, "items": { "minLength": 1, "maxLength": 1000, "pattern": "\\S" } }
+          }
+        }
+      ]
+    }
+  }
+}

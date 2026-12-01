@@ -1,0 +1,7 @@
+FROM python:3.13-slim
+WORKDIR /app
+COPY workers/lumerical/ workers/lumerical/
+RUN pip install --no-cache-dir ./workers/lumerical && useradd --create-home photon && mkdir /data && chown photon:photon /data
+USER photon
+ENV WORKER_MODE=demo PHOTONPILOT_WORK_DIR=/data
+CMD ["photonpilot-worker"]

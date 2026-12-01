@@ -1,0 +1,27 @@
+{
+  "version": "1.0",
+  "template": "mzi-width-sweep",
+  "wavelength_nm": {
+    "start": 1500,
+    "stop": 1600,
+    "points": 101
+  },
+  "widths_um": [1.35, 1.5, 1.75, 2],
+  "arm_length_um": 200,
+  "width_error_nm": 10,
+  "input_mode": "TE0",
+  "metric": "output_contrast",
+  "drive_policy": "fixed_nominal",
+  "goals": {
+    "nominal_er_db": 30,
+    "max_delta_er_db": 5,
+    "max_il_db": 1
+  },
+  "max_trials": 12,
+  "execution_mode": "demo",
+  "assumptions": [
+    "Synthetic analytic MZI demonstration only; this is not a calibrated OCM60 or foundry model.",
+    "Each nominal width uses the upper-arm -10 nm, nominal and +10 nm corners; the lower arm stays nominal.",
+    "P3 is the desired output and the nominal drive is frozen across process corners."
+  ]
+}

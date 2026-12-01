@@ -1,0 +1,56 @@
+name: photonpilot
+services:
+  api:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.api
+    environment:
+      PHOTONPILOT_ADDR: 0.0.0.0:8080
+      DATA_DIR: /data
+      HARNESS_URL: http://harness:8090
+      API_TOKEN: ${API_TOKEN:?Set a distinct API_TOKEN of at least 24 characters in .env}
+      HARNESS_TOKEN: ${HARNESS_TOKEN:?Set a distinct HARNESS_TOKEN of at least 24 characters in .env}
+      WORKER_TOKEN: ${WORKER_TOKEN:?Set a distinct WORKER_TOKEN of at least 24 characters in .env}
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:5173}
+    volumes:
+      - experiment-data:/data
+    depends_on:
+      - harness
+    restart: unless-stopped
+  harness:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.harness
+    environment:
+      HARNESS_TOKEN: ${HARNESS_TOKEN:?Set HARNESS_TOKEN}
+      ENABLE_PI: ${ENABLE_PI:-0}
+      PI_PROVIDER: ${PI_PROVIDER:-}
+      PI_MODEL: ${PI_MODEL:-}
+      PI_API_KEY: ${PI_API_KEY:-}
+    restart: unless-stopped
+  worker:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.worker
+    environment:
+      CONTROL_PLANE_URL: http://api:8080
+      WORKER_TOKEN: ${WORKER_TOKEN:?Set WORKER_TOKEN}
+      WORKER_MODE: demo
+      WORKER_ID: container-demo-worker
+    volumes:
+      - worker-data:/data
+    depends_on:
+      - api
+    restart: unless-stopped
+  web:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.web
+    ports:
+      - 127.0.0.1:5173:8080
+    depends_on:
+      - api
+    restart: unless-stopped
+volumes:
+  experiment-data:
+  worker-data:

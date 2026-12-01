@@ -1,0 +1,16 @@
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+COPY apps/web/package.json apps/web/package.json
+COPY services/harness/package.json services/harness/package.json
+RUN npm ci --no-audit --no-fund
+COPY services/harness/ services/harness/
+RUN npm run build --workspace @photonpilot/harness
+FROM node:24-alpine
+WORKDIR /app
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/services/harness ./services/harness
+USER node
+ENV HARNESS_ADDR=0.0.0.0 HARNESS_PORT=8090
+EXPOSE 8090
+CMD ["node", "services/harness/dist/index.js"]

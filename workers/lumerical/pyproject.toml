@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "photonpilot-worker"
+version = "0.2.0"
+description = "Leased simulation worker and transparent analytic demo for PhotonPilot"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+lumerical = ["ansys-lumerical-core>=0.3,<0.5"]
+
+[project.scripts]
+photonpilot-worker = "photonpilot_worker.worker:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

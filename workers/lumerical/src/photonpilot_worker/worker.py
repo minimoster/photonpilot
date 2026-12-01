@@ -1,0 +1,249 @@
+"""Authenticated polling worker with leased jobs and bounded child processes."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import signal
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlparse
+
+
+class APIError(RuntimeError):
+    def __init__(self, status: int, message: str):
+        self.status = status
+        super().__init__(message)
+
+
+class NoCredentialRedirect(urllib.request.HTTPRedirectHandler):
+    """Authenticated worker requests must never forward credentials on redirects."""
+
+    def redirect_request(self, request, fp, code, message, headers, new_url):
+        raise APIError(code, "Control-plane redirects are disabled for authenticated worker requests")
+
+
+class Client:
+    def __init__(self, base: str, token: str):
+        parsed = urlparse(base)
+        if parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username or parsed.password:
+            raise ValueError("CONTROL_PLANE_URL must be an http(s) URL without embedded credentials")
+        if not token:
+            raise ValueError("WORKER_TOKEN is required")
+        self.base = base.rstrip("/")
+        self.token = token
+        self.opener = urllib.request.build_opener(NoCredentialRedirect())
+
+    def post(self, path: str, body: dict[str, Any]) -> Any:
+        request = urllib.request.Request(
+            self.base + "/api" + path,
+            data=json.dumps(body, allow_nan=False).encode(),
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.token}"},
+            method="POST",
+        )
+        try:
+            with self.opener.open(request, timeout=15) as response:
+                data = response.read(16 * 1024 * 1024)
+                return json.loads(data) if data else {}
+        except urllib.error.HTTPError as exc:
+            raw = exc.read(2000).decode(errors="replace")
+            raise APIError(exc.code, f"Control plane returned {exc.code}: {raw}") from exc
+
+    def source(self, run_id: str, worker_id: str, lease_token: str, destination: Path) -> str:
+        request = urllib.request.Request(
+            self.base + f"/api/worker/runs/{run_id}/source",
+            headers={"Authorization": f"Bearer {self.token}", "X-Worker-Id": worker_id, "X-Lease-Token": lease_token},
+        )
+        hasher = hashlib.sha256()
+        total = 0
+        with self.opener.open(request, timeout=20) as response, destination.open("wb") as output:
+            expected_hash = response.headers.get("X-Content-SHA256", "")
+            if not re.fullmatch(r"[a-fA-F0-9]{64}", expected_hash):
+                raise ValueError("Source response is missing its SHA-256 integrity header")
+            while chunk := response.read(65536):
+                total += len(chunk)
+                if total > 20 * 1024 * 1024:
+                    raise ValueError("Source project exceeds 20 MiB")
+                hasher.update(chunk)
+                output.write(chunk)
+        digest = hasher.hexdigest()
+        if digest != expected_hash.lower():
+            destination.unlink(missing_ok=True)
+            raise ValueError("Downloaded source does not match its stored SHA-256")
+        return digest
+
+
+def terminate_tree(process: subprocess.Popen) -> None:
+    if os.name == "nt":
+        if process.poll() is not None:
+            return
+        subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True, timeout=15, check=False)
+    else:
+        # The group may outlive its leader. Never skip group cleanup merely
+        # because the Python job process already exited.
+        try:
+            os.killpg(process.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            return
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
+        # A native solver child may ignore SIGTERM after its Python parent
+        # exits. Fence the remaining group even when wait() succeeded.
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    try:
+        process.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("Could not confirm local job-process termination")
+
+
+class Worker:
+    def __init__(self, client: Client, worker_id: str, mode: str, work_root: Path):
+        if mode not in ("demo", "lumerical"):
+            raise ValueError("WORKER_MODE must be demo or lumerical")
+        if not re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", worker_id):
+            raise ValueError("Invalid WORKER_ID")
+        self.client, self.id, self.mode = client, worker_id, mode
+        self.work_root = work_root.resolve()
+        self.work_root.mkdir(parents=True, exist_ok=True)
+        self.stopping = False
+        self.active: subprocess.Popen | None = None
+
+    def stop(self, *_):
+        self.stopping = True
+        if self.active is not None:
+            terminate_tree(self.active)
+
+    def run_job(self, run: dict[str, Any], lease: str) -> None:
+        run_id = run["id"]
+        if not re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", run_id):
+            raise ValueError("Unsafe run identifier")
+        if run["execution_mode"] != self.mode:
+            raise ValueError("Claimed job does not match this worker mode")
+        # Lease-specific directories prevent an old attempt overwriting a new one.
+        work_dir = self.work_root / run_id / hashlib.sha256(lease.encode()).hexdigest()[:16]
+        work_dir.mkdir(parents=True, exist_ok=True)
+        credentials = {"worker_id": self.id, "lease_token": lease}
+        endpoint = f"/worker/runs/{run_id}"
+        try:
+            if self.mode == "lumerical":
+                if not run.get("source_asset_id"):
+                    raise ValueError("A real existing-project run needs an uploaded .fsp source asset")
+                source_hash = self.client.source(run_id, self.id, lease, work_dir / "source.fsp")
+                (work_dir / "source-sha256.txt").write_text(source_hash + "\n", encoding="utf-8")
+            job_file = work_dir / "job.json"
+            result_file = work_dir / "result.json"
+            result_file.unlink(missing_ok=True)
+            job_file.write_text(json.dumps(run, allow_nan=False, ensure_ascii=False), encoding="utf-8")
+            self.client.post(endpoint + "/events", {**credentials, "type": "progress", "message": "Starting isolated analytic demonstration" if self.mode == "demo" else "Starting operator-mapped native FDTD experiment"})
+            command = [sys.executable, "-m", "photonpilot_worker.execute", "--job-file", str(job_file), "--result-file", str(result_file), "--work-dir", str(work_dir)]
+            # Provider and control-plane tokens are not passed to the solver child.
+            allowed = {"PATH", "PYTHONPATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "LD_LIBRARY_PATH", "DISPLAY", "QT_QPA_PLATFORM"}
+            child_env = {key: value for key, value in os.environ.items() if key in allowed or key.startswith(("LUMERICAL_", "ANSYS", "LM_LICENSE"))}
+            # The job cwd differs from the worker cwd; preserve import/config
+            # resolution without leaking provider credentials into the child.
+            source_root = str(Path(__file__).resolve().parents[1])
+            inherited_paths = [str(Path(path).resolve()) for path in child_env.get("PYTHONPATH", "").split(os.pathsep) if path]
+            child_env["PYTHONPATH"] = os.pathsep.join([source_root, *inherited_paths])
+            for key in ("LUMERICAL_MAPPING_FILE", "LUMERICAL_PYTHON_PATH"):
+                if key in child_env:
+                    child_env[key] = str(Path(child_env[key]).resolve())
+            child_env["PYTHONUNBUFFERED"] = "1"
+            kwargs: dict[str, Any] = {"start_new_session": True} if os.name != "nt" else {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+            start = time.monotonic()
+            timeout = run["budget"]["timeout_seconds"]
+            with (work_dir / "solver.log").open("wb") as log:
+                self.active = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, cwd=str(work_dir), env=child_env, **kwargs)
+                next_heartbeat = 0.0
+                while self.active.poll() is None:
+                    if self.stopping:
+                        raise RuntimeError("Worker is stopping")
+                    now = time.monotonic()
+                    if now - start > timeout:
+                        raise TimeoutError("Authorized solver time budget exhausted")
+                    if now >= next_heartbeat:
+                        # On a lost control connection, stop instead of executing beyond an uncertain lease.
+                        reply = self.client.post(endpoint + "/heartbeat", {**credentials, "message": "Solver job process is active"})
+                        if reply.get("cancelled"):
+                            terminate_tree(self.active)
+                            return
+                        next_heartbeat = now + 2
+                    time.sleep(0.2)
+                returncode = self.active.returncode
+            if self.stopping:
+                raise RuntimeError("Worker stopped before result submission")
+            heartbeat = self.client.post(endpoint + "/heartbeat", credentials)
+            if heartbeat.get("cancelled"):
+                return
+            if not result_file.exists():
+                raise RuntimeError(f"Solver process exited {returncode} without a result envelope")
+            payload = json.loads(result_file.read_text(encoding="utf-8"))
+            if payload.get("error"):
+                raise RuntimeError(payload["error"])
+            if returncode != 0:
+                raise RuntimeError(f"Solver process exited {returncode}")
+            self.client.post(endpoint + "/complete", {**credentials, "result": payload["result"]})
+            print(f"Completed {run_id} ({self.mode})", flush=True)
+        except Exception as exc:
+            if self.active is not None:
+                terminate_tree(self.active)
+            try:
+                self.client.post(endpoint + "/fail", {**credentials, "error": str(exc)[:1500]})
+            except (APIError, urllib.error.URLError):
+                # A cancelled/expired lease must remain terminal. Never retry completion.
+                pass
+            print(f"Job {run_id} stopped: {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
+        finally:
+            self.active = None
+
+    def serve(self, once: bool = False):
+        last_registration = 0.0
+        while not self.stopping:
+            try:
+                if time.monotonic() - last_registration >= 10:
+                    self.client.post("/worker/register", {"id": self.id, "name": f"{socket.gethostname()} · {self.mode}", "mode": self.mode})
+                    last_registration = time.monotonic()
+                claim = self.client.post("/worker/claim", {"worker_id": self.id, "mode": self.mode})
+                if claim.get("run"):
+                    self.run_job(claim["run"], claim["lease_token"])
+                    if once:
+                        return
+                elif once:
+                    return
+                else:
+                    time.sleep(1)
+            except (APIError, urllib.error.URLError, TimeoutError, OSError) as exc:
+                print(f"Worker connection: {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
+                if once:
+                    raise
+                time.sleep(2)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--once", action="store_true", help="Claim and process at most one job")
+    args = parser.parse_args()
+    mode = os.environ.get("WORKER_MODE", "demo")
+    client = Client(os.environ.get("CONTROL_PLANE_URL", "http://127.0.0.1:8080"), os.environ.get("WORKER_TOKEN", ""))
+    worker = Worker(client, os.environ.get("WORKER_ID", f"local-{mode}-worker"), mode, Path(os.environ.get("PHOTONPILOT_WORK_DIR", ".data/worker")))
+    signal.signal(signal.SIGINT, worker.stop)
+    signal.signal(signal.SIGTERM, worker.stop)
+    print(f"PhotonPilot worker mode={mode}; synthetic mode does not require a Lumerical license", flush=True)
+    worker.serve(args.once)
+
+
+if __name__ == "__main__":
+    main()

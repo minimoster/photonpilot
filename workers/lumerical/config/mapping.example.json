@@ -1,0 +1,25 @@
+{
+  "product": "FDTD",
+  "power_normalization": "incident_TE0",
+  "drive_policy": "fixed_nominal",
+  "upper_arm": "::model::upper_arm",
+  "lower_arm": "::model::lower_arm",
+  "width_property": "y span",
+  "length_property": "x span",
+  "outputs": {
+    "p3": {
+      "object": "::model::FDTD::ports::port 3",
+      "result": "expansion for port monitor",
+      "wavelength_field": "lambda",
+      "power_field": "T_forward",
+      "mode_index": 0
+    },
+    "p4": {
+      "object": "::model::FDTD::ports::port 4",
+      "result": "expansion for port monitor",
+      "wavelength_field": "lambda",
+      "power_field": "T_forward",
+      "mode_index": 0
+    }
+  }
+}

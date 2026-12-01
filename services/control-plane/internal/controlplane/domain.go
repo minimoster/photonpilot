@@ -1,0 +1,143 @@
+package controlplane
+
+import "time"
+
+type Project struct {
+	ID          string    `json:"id"`
+	Name        string    `json:"name"`
+	Description string    `json:"description"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+type Asset struct {
+	ID        string    `json:"id"`
+	ProjectID string    `json:"project_id"`
+	Name      string    `json:"name"`
+	Kind      string    `json:"kind"`
+	Size      int64     `json:"size"`
+	SHA256    string    `json:"sha256"`
+	CreatedAt time.Time `json:"created_at"`
+}
+type Budget struct {
+	MaxTrials      int `json:"max_trials"`
+	TimeoutSeconds int `json:"timeout_seconds"`
+}
+type Wavelength struct {
+	Start  float64 `json:"start"`
+	Stop   float64 `json:"stop"`
+	Points int     `json:"points"`
+}
+type Goals struct {
+	NominalERDB  float64 `json:"nominal_er_db"`
+	MaxDeltaERDB float64 `json:"max_delta_er_db"`
+	MaxILDB      float64 `json:"max_il_db"`
+}
+type Spec struct {
+	Version       string     `json:"version"`
+	Template      string     `json:"template"`
+	WavelengthNM  Wavelength `json:"wavelength_nm"`
+	WidthsUM      []float64  `json:"widths_um"`
+	ArmLengthUM   float64    `json:"arm_length_um"`
+	WidthErrorNM  float64    `json:"width_error_nm"`
+	InputMode     string     `json:"input_mode"`
+	Metric        string     `json:"metric"`
+	DrivePolicy   string     `json:"drive_policy"`
+	Goals         Goals      `json:"goals"`
+	MaxTrials     int        `json:"max_trials"`
+	ExecutionMode string     `json:"execution_mode"`
+	SourceAssetID string     `json:"source_asset_id,omitempty"`
+	Assumptions   []string   `json:"assumptions,omitempty"`
+}
+type Point struct {
+	WavelengthNM float64 `json:"wavelength_nm"`
+	P3           float64 `json:"p3"`
+	P4           float64 `json:"p4"`
+	ERDB         float64 `json:"er_db"`
+	ILDB         float64 `json:"il_db"`
+}
+type Spectrum struct {
+	WidthUM  float64 `json:"width_um"`
+	CornerNM float64 `json:"corner_nm"`
+	Points   []Point `json:"points"`
+}
+type Metric struct {
+	WidthUM       float64 `json:"width_um"`
+	ERMinDB       float64 `json:"er_min_db"`
+	ILMaxDB       float64 `json:"il_max_db"`
+	ERChangeMaxDB float64 `json:"er_change_max_db"`
+	Passes        bool    `json:"passes"`
+}
+type Result struct {
+	Provenance       string     `json:"provenance"`
+	ValidationStatus string     `json:"validation_status"`
+	Summary          string     `json:"summary"`
+	Metrics          []Metric   `json:"metrics"`
+	Spectra          []Spectrum `json:"spectra"`
+}
+type Run struct {
+	ID            string    `json:"id"`
+	ProjectID     string    `json:"project_id"`
+	Title         string    `json:"title"`
+	Request       string    `json:"request"`
+	Workflow      string    `json:"workflow"`
+	Runtime       string    `json:"runtime"`
+	ExecutionMode string    `json:"execution_mode"`
+	Status        string    `json:"status"`
+	Budget        Budget    `json:"budget"`
+	SourceAssetID string    `json:"source_asset_id,omitempty"`
+	ParentRunID   string    `json:"parent_run_id,omitempty"`
+	RequireReview bool      `json:"require_review"`
+	Spec          *Spec     `json:"spec,omitempty"`
+	Result        *Result   `json:"result,omitempty"`
+	Error         string    `json:"error,omitempty"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
+}
+type Event struct {
+	ID        int64     `json:"id"`
+	RunID     string    `json:"run_id"`
+	Type      string    `json:"type"`
+	Message   string    `json:"message"`
+	CreatedAt time.Time `json:"created_at"`
+	Data      any       `json:"data,omitempty"`
+}
+type RuntimeStatus struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Available bool   `json:"available"`
+	Detail    string `json:"detail"`
+}
+type WorkerStatus struct {
+	ID       string    `json:"id"`
+	Name     string    `json:"name"`
+	Mode     string    `json:"mode"`
+	Status   string    `json:"status"`
+	LastSeen time.Time `json:"last_seen"`
+}
+
+// Leases are persisted separately and never included in the public Run JSON.
+type Lease struct {
+	WorkerID  string    `json:"worker_id"`
+	Token     string    `json:"token"`
+	ExpiresAt time.Time `json:"expires_at"`
+	Deadline  time.Time `json:"deadline"`
+}
+type State struct {
+	Version     int                     `json:"version"`
+	Projects    map[string]Project      `json:"projects"`
+	Assets      map[string]Asset        `json:"assets"`
+	Runs        map[string]Run          `json:"runs"`
+	Workers     map[string]WorkerStatus `json:"workers"`
+	Leases      map[string]Lease        `json:"leases"`
+	Events      []Event                 `json:"events"`
+	NextEventID int64                   `json:"next_event_id"`
+}
+
+func terminal(status string) bool {
+	return status == "completed" || status == "failed" || status == "cancelled"
+}
+func addEvent(st *State, runID, typ, message string, data any) Event {
+	st.NextEventID++
+	e := Event{ID: st.NextEventID, RunID: runID, Type: typ, Message: message, Data: data, CreatedAt: time.Now().UTC()}
+	st.Events = append(st.Events, e)
+	return e
+}

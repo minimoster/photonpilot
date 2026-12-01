@@ -1,0 +1,176 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createHash, randomBytes } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Runs the actual Go API, Pi service (offline mode), Python worker and Vite proxy.
+// No external model, solver license or persistent user workspace is touched.
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+if (existsSync(join(root, '.env'))) process.loadEnvFile(join(root, '.env'));
+const temp = await mkdtemp(join(tmpdir(), 'photonpilot-smoke-'));
+async function port() {
+  const server = createServer();
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  const result = server.address().port;
+  await new Promise(resolve => server.close(resolve));
+  return result;
+}
+const apiPort = await port(), harnessPort = await port(), webPort = await port();
+const apiToken = randomBytes(32).toString('hex');
+const origin = `http://127.0.0.1:${webPort}`;
+const proc = spawn(process.execPath, ['scripts/dev.mjs', '--host', '127.0.0.1', '--port', String(webPort)], {
+  cwd: root, stdio: ['ignore', 'pipe', 'pipe'], env: {
+    ...process.env,
+    PHOTONPILOT_ADDR: `127.0.0.1:${apiPort}`,
+    HARNESS_ADDR: '127.0.0.1', HARNESS_PORT: String(harnessPort),
+    CONTROL_PLANE_URL: `http://127.0.0.1:${apiPort}`,
+    HARNESS_URL: `http://127.0.0.1:${harnessPort}`,
+    API_TOKEN: apiToken, HARNESS_TOKEN: randomBytes(32).toString('hex'), WORKER_TOKEN: randomBytes(32).toString('hex'),
+    DATA_DIR: join(temp, 'api'), PHOTONPILOT_WORK_DIR: join(temp, 'worker'),
+    WORKER_ID: 'integration-demo', WORKER_MODE: 'demo', WEB_ORIGIN: origin,
+    ENABLE_PI: '0', PI_API_KEY: '', LUMERICAL_MAPPING_FILE: '',
+  },
+});
+let log = '', exited = false;
+proc.on('exit', () => { exited = true; });
+proc.on('error', error => { log += error.message; exited = true; });
+for (const stream of [proc.stdout, proc.stderr]) stream.on('data', chunk => { log = (log + chunk.toString()).slice(-12000); });
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function request(path, options = {}) {
+  const response = await fetch(`${origin}/api${path}`, {
+    ...options, headers: { Authorization: `Bearer ${apiToken}`, Origin: origin, ...options.headers },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error(`${options.method || 'GET'} ${path}: ${response.status} ${await response.text()}`);
+  return response;
+}
+async function json(path, options) { return (await request(path, options)).json(); }
+function post(path, data) { return json(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); }
+async function until(fn, timeout = 30000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    if (exited) throw new Error('Development stack exited unexpectedly');
+    const value = await fn();
+    if (value) return value;
+    await delay(150);
+  }
+  throw new Error('Integration condition timed out');
+}
+try {
+  await until(async () => {
+    try { return (await fetch(`${origin}/api/health`, { signal: AbortSignal.timeout(1000) })).ok; } catch { return false; }
+  }, 60000);
+  assert.match(await (await fetch(origin)).text(), /PhotonPilot/);
+  assert.equal((await json('/health')).status, 'ok');
+  const runtimes = await json('/runtimes');
+  assert.equal(runtimes.find(x => x.id === 'demo')?.available, true);
+  assert.equal(runtimes.find(x => x.id === 'pi')?.available, false);
+  await until(async () => (await json('/workers')).some(x => x.id === 'integration-demo' && x.mode === 'demo'));
+  assert.equal((await fetch(`${origin}/api/projects`)).status, 401, 'Proxy must preserve user authentication');
+  const denied = await fetch(`${origin}/api/projects`, { headers: { Authorization: `Bearer ${apiToken}`, Origin: 'https://untrusted.invalid' } });
+  assert.equal(denied.status, 403, 'Origin guard must remain active through the proxy');
+  console.log('PASS: stack startup, proxy, Pi capability status, user authentication and Origin guard');
+
+  const project = await post('/projects', { name: 'Integration MZI', description: 'Synthetic test; no private research data.' });
+  const source = 'PhotonPilot integration fixture. This is not a paper or FDTD result.\n';
+  const form = new FormData();
+  form.append('file', new Blob([source], { type: 'text/plain' }), 'integration-notes.txt');
+  const asset = await json(`/projects/${project.id}/assets`, { method: 'POST', body: form });
+  assert.equal(asset.sha256, createHash('sha256').update(source).digest('hex'));
+  assert.equal(await (await request(`/assets/${asset.id}/content`)).text(), source);
+
+  const run = await post(`/projects/${project.id}/runs`, {
+    title: 'MZI offline integration', request: 'Evaluate nominal and ±10 nm single-arm width corners.',
+    workflow: 'improve', runtime: 'demo', execution_mode: 'demo',
+    budget: { max_trials: 12, timeout_seconds: 30 },
+  });
+  const finished = await until(async () => {
+    const current = await json(`/runs/${run.id}`);
+    if (current.status === 'failed' || current.status === 'cancelled') throw new Error(`Unexpected run state ${current.status}: ${current.error || ''}`);
+    return current.status === 'completed' ? current : null;
+  });
+  assert.equal(finished.result.provenance, 'analytic-demo');
+  assert.equal(finished.result.validation_status, 'demo_only');
+  assert.equal(finished.spec.max_trials, 12);
+  assert.equal(finished.result.metrics.length, 4);
+  assert.equal(finished.result.spectra.length, 12);
+  assert.ok(finished.result.spectra.every(x => x.points.length === 101));
+  assert.ok(finished.result.spectra.every(x => x.points.every(p => Number.isFinite(p.er_db) && Number.isFinite(p.il_db))));
+  const report = await json(`/runs/${run.id}/report`);
+  assert.equal(report.run.id, run.id);
+  assert.ok(report.assets.some(x => x.id === asset.id));
+  assert.ok(report.events.some(x => x.type === 'completed'));
+  const events = await (await request(`/runs/${run.id}/events`)).text();
+  assert.match(events, /event: run_event/);
+  const frames = events.split('\n').filter(x => x.startsWith('data:')).map(x => JSON.parse(x.slice(5).trim()));
+  assert.ok(frames.some(x => x.type === 'completed'));
+  const lastID = Math.max(...frames.map(x => x.id));
+  const replay = await (await request(`/runs/${run.id}/events`, { headers: { 'Last-Event-ID': String(lastID) } })).text();
+  assert.equal(replay.includes('data:'), false, 'SSE resume must not replay already received events');
+  console.log('PASS: project, asset SHA-256/download, planning, queue, Python execution, 12 spectra, report, SSE resume');
+
+  const draft = await post(`/projects/${project.id}/runs`, {
+    title: 'Reviewed child experiment', request: 'Derive a narrower MZI width scan from the baseline.',
+    workflow: 'improve', runtime: 'demo', execution_mode: 'demo',
+    budget: { max_trials: 12, timeout_seconds: 30 }, parent_run_id: run.id, require_review: true,
+  });
+  const review = await until(async () => {
+    const current = await json(`/runs/${draft.id}`);
+    if (current.status === 'failed') throw new Error(current.error || 'Review planning failed');
+    return current.status === 'awaiting_review' ? current : null;
+  });
+  assert.equal(review.parent_run_id, run.id);
+  assert.equal(review.require_review, true);
+  await delay(2200); // Allow the live worker a claim cycle: review must not be executable.
+  assert.equal((await json(`/runs/${draft.id}`)).status, 'awaiting_review');
+  const badApproval = await fetch(`${origin}/api/runs/${draft.id}/approve`, {
+    method: 'POST', headers: { Authorization: `Bearer ${apiToken}`, Origin: origin, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ spec: { ...review.spec, execution_mode: 'lumerical' } }),
+  });
+  assert.equal(badApproval.status, 400, 'Reviewed spec must not change the authorized solver mode');
+  assert.equal((await json(`/runs/${draft.id}`)).status, 'awaiting_review');
+  const approvedSpec = { ...review.spec, widths_um: [1.5, 1.75, 2], max_trials: 9, wavelength_nm: { ...review.spec.wavelength_nm, points: 51 } };
+  assert.equal((await post(`/runs/${draft.id}/approve`, { spec: approvedSpec })).status, 'queued');
+  const duplicateApproval = await fetch(`${origin}/api/runs/${draft.id}/approve`, {
+    method: 'POST', headers: { Authorization: `Bearer ${apiToken}`, Origin: origin, 'Content-Type': 'application/json' }, body: '{}',
+  });
+  assert.equal(duplicateApproval.status, 409, 'Approval must only transition a review once');
+  const child = await until(async () => {
+    const current = await json(`/runs/${draft.id}`);
+    if (current.status === 'failed') throw new Error(current.error || 'Reviewed execution failed');
+    return current.status === 'completed' ? current : null;
+  });
+  assert.equal(child.parent_run_id, run.id);
+  assert.equal(child.spec.max_trials, 9);
+  assert.equal(child.result.spectra.length, 9);
+  assert.ok(child.result.spectra.every(x => x.points.length === 51));
+  assert.ok((await json(`/runs/${draft.id}/report`)).events.some(x => x.type === 'approved'));
+  console.log('PASS: parent lineage, review blocks execution, frozen mode, edited approval, one-time queue, 9 reviewed spectra');
+
+  const pending = await post(`/projects/${project.id}/runs`, {
+    title: 'Cancellation integration', request: 'Run an offline MZI batch.',
+    workflow: 'design', runtime: 'demo', execution_mode: 'demo', budget: { max_trials: 12, timeout_seconds: 30 },
+  });
+  const cancelled = await post(`/runs/${pending.id}/cancel`, {});
+  assert.equal(cancelled.status, 'cancelled');
+  await delay(300);
+  assert.equal((await json(`/runs/${pending.id}`)).status, 'cancelled');
+  assert.equal((await post(`/runs/${pending.id}/cancel`, {})).status, 'cancelled');
+  console.log('PASS: cancellation remains terminal and repeat cancellation is idempotent');
+  console.log('Integration smoke passed. This checks real local services; browser rendering, live Pi models and Lumerical remain separate gates.');
+} catch (error) {
+  console.error(error.message);
+  // Do not dump credentials from process logs, even on startup errors.
+  console.error(log.replaceAll(apiToken, '[redacted]'));
+  process.exitCode = 1;
+} finally {
+  if (!exited) proc.kill('SIGTERM');
+  await until(async () => exited, 5000).catch(() => {});
+  if (!exited) proc.kill('SIGKILL');
+  await rm(temp, { recursive: true, force: true });
+}
