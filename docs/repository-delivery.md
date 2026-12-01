@@ -1,9 +1,36 @@
 # Repository delivery status
 
-The intended repository is a new **private** `photonpilot` repository in the connected `minimoster` account. This name and visibility are delivery defaults, not evidence that a remote repository already exists.
+Date: 2026-12-01 (Asia/Shanghai).
 
-The source is prepared locally with a Git commit and a ZIP archive. Remote creation could not be completed in this session: the GitHub connector supports file/commit operations but exposes no repository-create operation, the local GitHub CLI has no authenticated account, and the connected browser's origin authorization for GitHub failed before the creation page loaded. No permission controls were bypassed.
+## Published source
 
-To continue with the connected GitHub tools, create an empty private repository called `photonpilot` and provide its URL. Do not initialize it with a README, license or `.gitignore`; those project files are already in the source package. If the GitHub connection only has access to selected repositories, grant it access to this new repository through the normal account settings. No password or token needs to be pasted into chat.
+- Repository: [minimoster/photonpilot](https://github.com/minimoster/photonpilot)
+- Visibility: private; default branch: `main`.
+- Source publication commit: [daab065](https://github.com/minimoster/photonpilot/commit/daab0656e9840616ea8a05f2b0d391ae0605042e).
+- Original verified local source snapshot: `9a582aea0f55346eca3cbf2eb8b42c4f4d1b3950` (v0.2.0).
+- All 94 text/source files were uploaded. Their paths, Git modes and blob hashes were checked against the original snapshot with zero mismatches or extra files.
+- GitHub Actions [Verify foundation #46639832772](https://github.com/minimoster/photonpilot/actions/runs/46639832772) completed successfully for the source publication commit.
 
-Once the empty repository is available through the connector, upload the prepared source, verify the default branch and final commit, then replace this delivery status with the actual repository link and commit ID.
+Later documentation-only commits update this delivery record and the optional asset status; the linked commit identifies the checked source import. Browser visual acceptance and native Lumerical validation remain separate gates.
+
+## Optional design reference PNGs
+
+The following two reference images remain in the original `PhotonPilot_v0.2.0.zip`, but are not yet included in the GitHub branch:
+
+- `docs/design/lab-workbench-reference-v2.png`
+- `docs/design/workbench-reference.png`
+
+The application does not load these files at runtime. Direct large-blob transfer did not complete. A proposed temporary Actions importer was rejected by automatic approval review because its job would have `contents: write` and could push to `main`; that workflow and its staging directory were not added to the repository. No permission or repository setting was changed.
+
+The PNGs can be added through an ordinary authenticated file upload, or through an explicitly approved temporary import process. Until then, use the original ZIP for image-to-implementation visual comparison; do not claim that browser visual acceptance has passed.
+
+## Clone and run
+
+```sh
+git clone https://github.com/minimoster/photonpilot.git
+cd photonpilot
+npm ci
+npm run dev
+```
+
+Open `http://localhost:5173`. Private-repository access requires an account already authorized for this repository. Read `docs/codex-handoff.md` before further development.

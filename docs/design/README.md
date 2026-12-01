@@ -2,6 +2,8 @@
 
 当前视觉参考为`lab-workbench-reference-v2.png`，由ImageGen按实验室工作台方向生成。旧版`workbench-reference.png`保留作设计演进记录。两张都是界面概念，不是科学数据或真实运行截图。
 
+GitHub 当前已发布完整可运行源码，两张参考 PNG 暂未上传；它们保留在之前交付的 `PhotonPilot_v0.2.0.zip` 中。前端运行不依赖这些图片，补齐前请使用原 ZIP 做视觉对照。上传状态见 [repository-delivery.md](../repository-delivery.md)。
+
 ## 视觉方向
 
 - 深石墨默认主题、冷灰浅色可切换，青绿用于当前主操作。

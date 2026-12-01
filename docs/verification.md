@@ -32,7 +32,8 @@ Supported minimums in the repository: Node 22.19+, Go 1.24+, Python 3.11+. Windo
 | Docker build and Compose runtime | Not run | Docker unavailable. Dockerfiles and Compose are provided for the next validation pass. |
 | Real external model response | Not run | No provider credential was used or billed. |
 | Native Lumerical and foundry PDK | Not run | No licensed workstation / operator mapping / private device was available. |
-| GitHub repository publication | Blocked | Connected account was identified, but the connector has no repository-create operation; browser origin authorization could not complete. No repository or remote commit was created. |
+| GitHub source publication | Passed | Private `minimoster/photonpilot`, branch `main`; source commit `daab0656e9840616ea8a05f2b0d391ae0605042e`. All 94 source/text paths, modes and blob hashes match the verified local snapshot. Two optional design PNGs are still in the original ZIP; see [repository-delivery.md](repository-delivery.md). |
+| GitHub Actions | Passed for source import | [Verify foundation run 46639832772](https://github.com/minimoster/photonpilot/actions/runs/46639832772) completed successfully for the source publication commit. This is CI evidence, not browser or native-solver validation. |
 
 ## Local integration flow
 

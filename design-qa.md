@@ -6,7 +6,7 @@ Date: 2026-12-01 (Asia/Shanghai)
 
 ## Target and implementation
 
-- Selected reference: [lab-workbench-reference-v2.png](docs/design/lab-workbench-reference-v2.png), generated for this redesign and inspected before implementation.
+- Selected reference: `docs/design/lab-workbench-reference-v2.png` in the original v0.2 ZIP (the optional GitHub image upload is pending), generated for this redesign and inspected before implementation.
 - Implementation: React/TypeScript in `apps/web`, with real API state, editable plans, spectra and experiment lineage.
 - Intended visual system: one compact desktop toolbar, 220 px collapsible lineage, an observation canvas, 340 px collapsible Pi panel, restrained task capsule and independent panel scrolling inside `100dvh`.
 - Default Lab Dark and optional Light share the same structure. Neutral surfaces, fine dividers, tabular numerical type and a context-dependent primary action replace the former dashboard cards.
