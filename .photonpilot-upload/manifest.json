@@ -1,0 +1,52 @@
+{
+  "assets": [
+    {
+      "path": "docs/design/lab-workbench-reference-v2.png",
+      "bytes": 1544388,
+      "blob_sha": "75e8de56836fda4137972647ab92d0bf32f5ae0b",
+      "parts": [
+        ".photonpilot-upload/asset-0/part-000.b64",
+        ".photonpilot-upload/asset-0/part-001.b64",
+        ".photonpilot-upload/asset-0/part-002.b64",
+        ".photonpilot-upload/asset-0/part-003.b64",
+        ".photonpilot-upload/asset-0/part-004.b64",
+        ".photonpilot-upload/asset-0/part-005.b64",
+        ".photonpilot-upload/asset-0/part-006.b64",
+        ".photonpilot-upload/asset-0/part-007.b64",
+        ".photonpilot-upload/asset-0/part-008.b64",
+        ".photonpilot-upload/asset-0/part-009.b64",
+        ".photonpilot-upload/asset-0/part-010.b64",
+        ".photonpilot-upload/asset-0/part-011.b64",
+        ".photonpilot-upload/asset-0/part-012.b64",
+        ".photonpilot-upload/asset-0/part-013.b64",
+        ".photonpilot-upload/asset-0/part-014.b64",
+        ".photonpilot-upload/asset-0/part-015.b64"
+      ]
+    },
+    {
+      "path": "docs/design/workbench-reference.png",
+      "bytes": 1698803,
+      "blob_sha": "12d75a59ce5261ba1887994032290290c4974dc1",
+      "parts": [
+        ".photonpilot-upload/asset-1/part-000.b64",
+        ".photonpilot-upload/asset-1/part-001.b64",
+        ".photonpilot-upload/asset-1/part-002.b64",
+        ".photonpilot-upload/asset-1/part-003.b64",
+        ".photonpilot-upload/asset-1/part-004.b64",
+        ".photonpilot-upload/asset-1/part-005.b64",
+        ".photonpilot-upload/asset-1/part-006.b64",
+        ".photonpilot-upload/asset-1/part-007.b64",
+        ".photonpilot-upload/asset-1/part-008.b64",
+        ".photonpilot-upload/asset-1/part-009.b64",
+        ".photonpilot-upload/asset-1/part-010.b64",
+        ".photonpilot-upload/asset-1/part-011.b64",
+        ".photonpilot-upload/asset-1/part-012.b64",
+        ".photonpilot-upload/asset-1/part-013.b64",
+        ".photonpilot-upload/asset-1/part-014.b64",
+        ".photonpilot-upload/asset-1/part-015.b64",
+        ".photonpilot-upload/asset-1/part-016.b64",
+        ".photonpilot-upload/asset-1/part-017.b64"
+      ]
+    }
+  ]
+}
