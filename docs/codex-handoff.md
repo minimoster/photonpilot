@@ -23,7 +23,7 @@
 
 ### P0：工作台浏览器验收
 
-GitHub 已发布可运行源码，两张设计参考 PNG 暂未上传，仍在原始 v0.2 ZIP。先完成布局和交互验收；取得参考图片后再做同视口视觉对照。具体上传状态见`docs/repository-delivery.md`。
+GitHub 已包含可运行源码和两张设计参考 PNG，图片完整性已核验，临时导入工作流和分片目录已从当前分支清除。可直接使用`docs/design/lab-workbench-reference-v2.png`做同视口视觉对照；图片发布不等于浏览器验收通过。上传记录见`docs/repository-delivery.md`。
 
 云预览通道仍返回403，本次重构的实际视觉与浏览器交互未验收。先在可用浏览器中启动完整项目，对照`docs/design/lab-workbench-reference-v2.png`验证桌面/移动布局、深浅主题、键盘指令、审核编辑、派生与历史对比、曲线游标、抽屉拖动、资料上传及导出；不能把生成图当运行截图。
 

@@ -2,7 +2,7 @@
 
 ## Design decision
 
-The workbench centers the experiment rather than a dashboard summary. The selected concept is `docs/design/lab-workbench-reference-v2.png` (included in the original v0.2 ZIP; GitHub asset transfer is pending), generated for this redesign. It is a visual reference only: its curves, historical dates, readouts and numerical table are illustrative and must not be copied as result data.
+The workbench centers the experiment rather than a dashboard summary. The selected concept is [lab-workbench-reference-v2.png](design/lab-workbench-reference-v2.png), generated for this redesign. It is a visual reference only: its curves, historical dates, readouts and numerical table are illustrative and must not be copied as result data.
 
 The design uses a compact toolbar, collapsible experiment lineage, an observation canvas and a unified Pi panel. Desktop content stays within `100dvh`; each panel scrolls independently. Dark is the default laboratory theme; light uses the same structure and interactions. Numbers use tabular figures. Thin dividers, neutral surfaces and a single context-dependent primary action replace nested dashboard cards.
 

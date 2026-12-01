@@ -32,7 +32,8 @@ Supported minimums in the repository: Node 22.19+, Go 1.24+, Python 3.11+. Windo
 | Docker build and Compose runtime | Not run | Docker unavailable. Dockerfiles and Compose are provided for the next validation pass. |
 | Real external model response | Not run | No provider credential was used or billed. |
 | Native Lumerical and foundry PDK | Not run | No licensed workstation / operator mapping / private device was available. |
-| GitHub source publication | Passed | Private `minimoster/photonpilot`, branch `main`; source commit `daab0656e9840616ea8a05f2b0d391ae0605042e`. All 94 source/text paths, modes and blob hashes match the verified local snapshot. Two optional design PNGs are still in the original ZIP; see [repository-delivery.md](repository-delivery.md). |
+| GitHub source publication | Passed | Private `minimoster/photonpilot`, branch `main`; source import commit `daab0656e9840616ea8a05f2b0d391ae0605042e`. All 94 source/text paths, modes and blob hashes were checked against the verified local snapshot. Both design PNGs have also been restored; the current branch contains 96 project files. See [repository-delivery.md](repository-delivery.md). |
+| Design asset transfer and cleanup | Passed | Both PNGs match their original byte lengths and Git blob SHA values. Evidence: [import commit](https://github.com/minimoster/photonpilot/commit/19851832a82709fec59e7f6bfdcee3c8da45e8c8), [import run](https://github.com/minimoster/photonpilot/actions/runs/46663153676). The temporary import workflow and staging directory are absent from the current branch. This verifies file transfer only. |
 | GitHub Actions | Passed for source import | [Verify foundation run 46639832772](https://github.com/minimoster/photonpilot/actions/runs/46639832772) completed successfully for the source publication commit. This is CI evidence, not browser or native-solver validation. |
 
 ## Local integration flow

@@ -6,7 +6,7 @@ Date: 2026-12-01 (Asia/Shanghai)
 
 ## Target and implementation
 
-- Selected reference: `docs/design/lab-workbench-reference-v2.png` in the original v0.2 ZIP (the optional GitHub image upload is pending), generated for this redesign and inspected before implementation.
+- Selected reference: [lab-workbench-reference-v2.png](docs/design/lab-workbench-reference-v2.png), generated for this redesign and inspected before implementation.
 - Implementation: React/TypeScript in `apps/web`, with real API state, editable plans, spectra and experiment lineage.
 - Intended visual system: one compact desktop toolbar, 220 px collapsible lineage, an observation canvas, 340 px collapsible Pi panel, restrained task capsule and independent panel scrolling inside `100dvh`.
 - Default Lab Dark and optional Light share the same structure. Neutral surfaces, fine dividers, tabular numerical type and a context-dependent primary action replace the former dashboard cards.
@@ -16,7 +16,7 @@ Date: 2026-12-01 (Asia/Shanghai)
 
 The supported `sites-preview` command reported a running preview. After correcting the local Go compiler path, the required cloud browser URL `http://terminal.local:4173/` still rendered **“Site Unavailable — Unable to access this site.”** The browser issue report recorded HTTP 403. This repeated the initial delivery's preview-channel failure, without exposing the application's DOM or a usable runtime screenshot. The preview was stopped; no browser or network controls were bypassed.
 
-The design reference is available, but a matching-viewport application capture is not. Desktop visual fidelity, mobile layout, actual keyboard behavior, rendered chart interactions, downloads through the browser and browser-console inspection remain **unverified**. This report does not claim a pixel comparison or passed browser acceptance.
+The design reference is available in the repository and its binary integrity has been verified, but a matching-viewport application capture is not. Image publication does not change this blocked QA result. Desktop visual fidelity, mobile layout, actual keyboard behavior, rendered chart interactions, downloads through the browser and browser-console inspection remain **unverified**. This report does not claim a pixel comparison or passed browser acceptance.
 
 ## Checks completed independently
 

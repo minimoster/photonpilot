@@ -2,7 +2,7 @@
 
 当前视觉参考为`lab-workbench-reference-v2.png`，由ImageGen按实验室工作台方向生成。旧版`workbench-reference.png`保留作设计演进记录。两张都是界面概念，不是科学数据或真实运行截图。
 
-GitHub 当前已发布完整可运行源码，两张参考 PNG 暂未上传；它们保留在之前交付的 `PhotonPilot_v0.2.0.zip` 中。前端运行不依赖这些图片，补齐前请使用原 ZIP 做视觉对照。上传状态见 [repository-delivery.md](../repository-delivery.md)。
+GitHub 已包含可运行源码和两张设计参考图：[当前工作台参考](lab-workbench-reference-v2.png)、[旧版参考](workbench-reference.png)。图片的字节数与 Git blob SHA 已与原始 v0.2 交付包核对一致，临时导入工作流和分片目录已从当前分支清除；记录见 [repository-delivery.md](../repository-delivery.md)。前端运行不依赖这些图片，图片上传成功也不代表浏览器视觉验收完成。
 
 ## 视觉方向
 
