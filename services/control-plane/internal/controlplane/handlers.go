@@ -232,6 +232,9 @@ func (a *API) createRun(w http.ResponseWriter, r *http.Request) {
 		if err := validateRunParent(s, run); err != nil {
 			return err
 		}
+		if run.ParentRunID != "" {
+			run.ParentEvidence = snapshotParent(s.Runs[run.ParentRunID])
+		}
 		if run.SourceAssetID != "" {
 			asset, ok := s.Assets[run.SourceAssetID]
 			if !ok || asset.ProjectID != run.ProjectID {
@@ -265,6 +268,9 @@ func (a *API) plan(run Run) {
 		return
 	}
 	payload := map[string]any{"run_id": run.ID, "request": run.Request, "workflow": run.Workflow, "runtime": run.Runtime, "execution_mode": run.ExecutionMode, "budget": run.Budget, "assets": projectAssets(st, run.ProjectID)}
+	if run.ParentEvidence != nil {
+		payload["parent_evidence"] = run.ParentEvidence
+	}
 	if run.SourceAssetID != "" {
 		payload["source_asset_id"] = run.SourceAssetID
 	}

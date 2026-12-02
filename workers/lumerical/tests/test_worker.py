@@ -72,7 +72,8 @@ class WorkerProtocolTests(unittest.TestCase):
         native_popen = subprocess.Popen
 
         def spawn(*args, **kwargs):
-            captured.update(kwargs["env"])
+            if args[0][0] == sys.executable:
+                captured.update(kwargs["env"])
             return native_popen(*args, **kwargs)
 
         with tempfile.TemporaryDirectory() as directory:
@@ -84,6 +85,7 @@ class WorkerProtocolTests(unittest.TestCase):
             self.assertFalse(any(path.endswith("/complete") for path, _ in client.calls))
             self.assertNotIn("OPENAI_API_KEY", captured)
             self.assertNotIn("WORKER_TOKEN", captured)
+            self.assertEqual(captured["PYTHONIOENCODING"], "utf-8")
             self.assertTrue(all(Path(p).is_absolute() for p in captured["PYTHONPATH"].split(os.pathsep)))
             self.assertIsNone(worker.active)
 

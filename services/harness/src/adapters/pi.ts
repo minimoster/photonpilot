@@ -10,7 +10,7 @@ export class PiAdapter implements PlannerAdapter {
   status(): RuntimeStatus {
     const configured = enabled(this.env, 'ENABLE_PI') && Boolean(this.env.PI_PROVIDER && this.env.PI_MODEL && this.env.PI_API_KEY);
     const installed = packageInstalled('@earendil-works/pi-coding-agent');
-    return { id: this.id, name: 'Pi Agent Harness', available: configured && installed, detail: !installed ? '未安装 Pi SDK；运行 npm install 安装 optionalDependencies。' : configured ? '已配置 Pi 领域工具会话；首次请求验证凭据；仅开放读取契约和提交实验工具。' : '需要 ENABLE_PI=1、PI_PROVIDER、PI_MODEL、PI_API_KEY。' };
+    return { id: this.id, name: 'Pi Agent Harness', available: configured && installed, detail: !installed ? '未安装 Pi SDK；运行 npm install 安装 optionalDependencies。' : configured ? '已配置 Pi 实验规划，首次请求验证凭据。派生计划可读取父实验指标。' : '需要 ENABLE_PI=1、PI_PROVIDER、PI_MODEL、PI_API_KEY。' };
   }
   async plan(request: PlanRequest, signal: AbortSignal): Promise<unknown> {
     if (!this.status().available) throw new HarnessError('RUNTIME_UNAVAILABLE', this.status().detail, 503);
@@ -35,9 +35,11 @@ export class PiAdapter implements PlannerAdapter {
         extendResources: () => {}, reload: async () => {},
       };
       const domain = createDomainTools(request, signal);
+      const toolNames = domain.tools.map(tool => tool.name);
+      const stepLimit = request.parent_evidence ? 6 : 5;
       const { session, modelFallbackMessage } = await sdk.createAgentSession({
         cwd, agentDir: `${cwd}/agent`, model, modelRuntime,
-        tools: ['read_simulation_contract', 'propose_experiment'], noTools: 'builtin',
+        tools: toolNames, noTools: 'builtin',
         customTools: domain.tools.map(t => sdk.defineTool(t)), resourceLoader: loader,
         settingsManager, sessionManager: sdk.SessionManager.inMemory(cwd), thinkingLevel: 'off',
       });
@@ -48,7 +50,7 @@ export class PiAdapter implements PlannerAdapter {
       const abort = () => { void session.abort(); };
       signal.addEventListener('abort', abort, { once: true });
       const unsubscribe = session.subscribe((event: any) => {
-        if ((event.type === 'tool_execution_start' && (++toolCalls > 5 || !['read_simulation_contract', 'propose_experiment'].includes(event.toolName))) || (event.type === 'turn_start' && ++turns > 5)) { violation = true; abort(); }
+        if ((event.type === 'tool_execution_start' && (++toolCalls > stepLimit || !toolNames.includes(event.toolName))) || (event.type === 'turn_start' && ++turns > stepLimit)) { violation = true; abort(); }
         if (event.type === 'message_update' && event.assistantMessageEvent?.type === 'text_delta') {
           output += event.assistantMessageEvent.delta;
           if (output.length > 100_000) { violation = true; abort(); }

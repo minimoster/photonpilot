@@ -1,6 +1,17 @@
 # PhotonPilot v0.2 design QA
 
-**final result: blocked**
+## Desktop parent-evidence flow · 2026-12-02
+
+On Windows, a fresh Chrome session at 1536 × 960 opened an empty project,
+generated and approved an offline plan, then derived a child from the completed
+run. The review panel displayed four widths. For each width, the displayed ER,
+paired |ΔER| and IL matched the API snapshot at the displayed precision.
+Approval completed the child, with zero uncaught browser errors during the flow.
+[Screenshot of the child awaiting approval](docs/design/parent-evidence-review.png)
+
+## Original cloud visual review
+
+**Full design comparison: blocked in the original cloud environment**
 
 Date: 2026-12-01 (Asia/Shanghai)
 

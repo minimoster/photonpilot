@@ -250,6 +250,10 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-he
 .pi-details > summary::-webkit-details-marker { display: none; }
 .pi-details > summary > span { margin-left: auto; color: var(--subtle); font-size: 12px; }
 .pi-details[open] > summary { margin-bottom: 10px; color: var(--text); }
+.parent-result p { color: var(--muted); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.parent-metrics { overflow-x: auto; }
+.parent-metrics table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.parent-metrics th, .parent-metrics td { padding: 5px 4px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line-soft); }
 .pi-details pre, .raw-spec pre { max-height: 250px; overflow: auto; padding: 9px; border: 1px solid var(--line-soft); border-radius: 3px; background: var(--input); color: var(--muted); font: 12px/1.7 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .assumption-list { margin: 0 0 8px; padding-left: 15px; color: var(--muted); font-size: 12px; line-height: 1.85; overflow-wrap: anywhere; }
 .assumption-list li + li { margin-top: 6px; }

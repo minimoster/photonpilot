@@ -84,9 +84,29 @@ stored spec, review policy and lineage survive a control-plane restart.
 
 ## Harness HTTP (default 127.0.0.1:8090)
 
+### Direct-parent evidence
+
+For a newly derived run, Go freezes `parent_evidence` in the same transaction
+that validates `parent_run_id`. The Run, its exported report and the internal
+plan request contain this same optional object. Public create and approve
+requests accept no evidence override. Root runs and older records omit it.
+
+- `run_id`, `status` and `execution_mode` identify the direct parent at creation.
+- When the parent has a spec, `conditions` contains `wavelength_nm`, `widths_um`,
+  `arm_length_um`, `width_error_nm`, `goals` and optional `source_asset_id`.
+- A completed parent with recorded metrics supplies `result` containing
+  `provenance`, `validation_status` and up to 32 `metrics` rows in the existing
+  metric format. Absent results mean no metrics were available at derivation.
+- Pi exposes the argument-free `read_result_summary` for this request only and
+  requires a successful read before accepting a derived proposal. The model
+  receives bounded scientific fields. The control plane retains raw spectra,
+  worker text, project files and service credentials.
+
+### Endpoints
+
 - GET `/health`: status.
 - GET `/v1/runtimes`: RuntimeStatus[].
-- POST `/v1/plan`: `{run_id,request,workflow,runtime,execution_mode,budget,source_asset_id?,assets?:Asset[]}` -> `{spec:Spec,summary:string,runtime:string}`. Errors non-2xx `{error,code}`. Configurable `HARNESS_TOKEN` Bearer shared service auth; `/health` can be public. No backend or worker tokens available to LLM tools. Real providers constrained to structured planning with no shell/file write tools by default.
+- POST `/v1/plan`: `{run_id,request,workflow,runtime,execution_mode,budget,source_asset_id?,assets?:Asset[],parent_evidence?}` -> `{spec:Spec,summary:string,runtime:string}`. Errors non-2xx `{error,code}`. Configurable `HARNESS_TOKEN` Bearer shared service auth; `/health` can be public. No backend or worker tokens available to LLM tools. Real providers constrained to structured planning with no shell/file write tools by default.
 
 ## Worker HTTP protocol to Go
 

@@ -12,6 +12,13 @@ export class DemoAdapter implements PlannerAdapter {
       '目标端口固定 P3；单臂误差角点沿用名义驱动；此方案未包含真实热光标定。',
     ];
     if (request.workflow === 'reproduce') assumptions.push('当前只有资料元数据，全文解析和论文忠实复现尚未实现。');
+    const parent = request.parent_evidence;
+    if (parent) {
+      const evidence = parent.result
+        ? `${parent.result.provenance} / ${parent.result.validation_status}，记录了 ${parent.result.metrics.length} 个宽度的指标`
+        : `派生时状态为 ${parent.status}，没有已归档指标`;
+      assumptions.push(`父实验 ${parent.run_id}：${evidence}。本轮离线规划使用固定采样模板。`);
+    }
     return {
       runtime: 'demo',
       summary: `已建立 ${widths.length} 个臂宽、每个 3 个工艺角点的模板实验计划（共 ${widths.length * 3} 次）。${request.execution_mode === 'demo' ? '运行将生成明确标注的解析演示数据。' : '实际求解需要配置并验证本地 Lumerical 适配器。'}`,

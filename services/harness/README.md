@@ -1,6 +1,6 @@
 # PhotonPilot · Pi domain harness
 
-PhotonPilot uses **Pi as its sole Agent framework**. This service embeds the current `@earendil-works/pi-coding-agent` SDK and gives its native agent loop two typed photonics tools. Go owns authorization, persistence, budgets and jobs; Python owns solver execution and numerical metrics.
+PhotonPilot uses **Pi as its sole Agent framework**. This service embeds the current `@earendil-works/pi-coding-agent` SDK and gives its native agent loop request-scoped photonics tools. Go owns authorization, persistence, budgets and jobs; Python owns solver execution and numerical metrics.
 
 `demo` is a deterministic offline fixture for developing the rest of the application. It is not another Agent framework, does not call a model, and must never produce results labelled as Lumerical data.
 
@@ -14,13 +14,14 @@ Codex may be used by the developer to continue building this repository; that is
 
 1. The host parses the task and freezes its execution mode, budget and source asset.
 2. `ModelRuntime` selects the explicitly configured provider/model and a runtime-only credential.
-3. An isolated `AgentSession` receives host-owned context and **only two custom tools**.
+3. An isolated `AgentSession` receives host-owned context and an explicit tool allowlist.
 4. `read_simulation_contract` returns the allowed template, dimensions, corners, metrics and metadata.
-5. `propose_experiment` checks a typed proposal. The Agent can correct a rejected proposal within a small tool budget.
-6. The host accepts only a validated tool submission. A persuasive text answer alone is not a plan.
-7. Go validates the proposal again before creating solver work.
+5. For a derived plan, `read_result_summary` returns the direct parent's saved conditions, status and any recorded metrics. It takes no run ID and can be called once.
+6. `propose_experiment` checks a typed proposal. The Agent can correct a rejected proposal within a small tool budget.
+7. The host accepts only a validated tool submission. A persuasive text answer alone is not a plan.
+8. Go validates the proposal again before creating solver work.
 
-The native loop has a maximum of 5 model turns, 5 tool calls, 2 contract reads and 3 proposal attempts, plus output, deadline and concurrency limits. Provider retries, cache warming and background model-catalog network refresh are disabled. No shell, file editing, browsing, user extensions or automatically discovered MCP servers are enabled. The service makes no claim that the proposed design has been simulated or optimized.
+Root plans allow five turns and five tool calls. Derived plans allow six of each to accommodate the parent read. Both allow up to two contract reads and three proposal attempts within the overall deadline. Provider retries, cache warming and background model-catalog network refresh are disabled. No shell, file editing, browsing, user extensions or automatically discovered MCP servers are enabled. The service makes no claim that the proposed design has been simulated or optimized.
 
 ## Runtime modes
 
@@ -68,7 +69,7 @@ The spec's `max_trials` is the exact planned count (`3 × widths_um.length`), wh
 
 ## Context and tool boundaries
 
-Pi uses a **host-owned ResourceLoader**, in-memory settings and conversation state, an explicit model, and an empty isolated workspace. User/project instructions, extensions, skills, hooks and MCP servers are not discovered. `noTools: "builtin"` plus an explicit allowlist enables only PhotonPilot's two custom tools. The model never receives Go API/worker credentials.
+Pi uses a **host-owned ResourceLoader**, in-memory settings and conversation state, an explicit model, and an empty isolated workspace. User/project instructions, extensions, skills, hooks and MCP servers are not discovered. `noTools: "builtin"` plus an explicit allowlist enables the registered tools for the current request. The model never receives Go API/worker credentials.
 
 This internal service is not a full OS sandbox or tenant-isolation system. Future solver tools should call Go's authorized APIs from host code; avoid adding an unrestricted shell or raw Lumerical arbitrary-Python endpoint to the Agent.
 
@@ -76,7 +77,7 @@ This internal service is not a full OS sandbox or tenant-isolation system. Futur
 
 All three entry modes use one tested `mzi-width-sweep` contract. A `reproduce` request currently receives **asset metadata only**, not parsed PDF contents. The plan must record that full-text extraction and faithful reproduction remain pending. Uploaded files are not implicitly read by Pi.
 
-Follow-up work includes document extraction with page-level evidence, vetted template selection, retrieval tools, persistent multi-turn research sessions, solver-result feedback, optimization tools, and human review of scientific assumptions. These extend the Pi domain harness rather than introducing additional Agent frameworks.
+Follow-up work includes document extraction with page-level evidence, vetted template selection, retrieval tools, persistent multi-turn research sessions, evaluation of model citations, optimization tools, and human review of scientific assumptions. These extend the Pi domain harness rather than introducing additional Agent frameworks.
 
 ## Verification
 
@@ -85,7 +86,7 @@ npm run typecheck --workspace @photonpilot/harness
 npm run test --workspace @photonpilot/harness
 ```
 
-Tests cover native domain-tool semantics, budget/mode/asset tampering, NaN and invalid output, explicit unavailable Pi, duplicate suppression, timeout cancellation, HTTP auth/body bounds, and secret redaction. When the optional SDK is installed, a test runs the real Pi session and three-turn tool loop against a mocked model stream, checking its exact tool set and excluding service credentials from context. The suite makes no live model API calls. Live Pi model calls and physical Lumerical results require separate credentialed validation.
+Tests cover native domain-tool semantics, budget/mode/asset tampering, NaN and invalid output, explicit unavailable Pi, duplicate suppression, timeout cancellation, HTTP auth/body bounds, and secret redaction. When the optional SDK is installed, tests run real three-turn root and four-turn derived Pi sessions against a mocked model stream, verify the tool allowlist and received evidence, and exclude service credentials from model context. The suite makes no live model API calls. Live Pi model calls and physical Lumerical results require separate credentialed validation.
 
 ## Primary references
 

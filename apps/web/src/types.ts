@@ -43,12 +43,20 @@ export interface Run {
   budget: Budget;
   source_asset_id?: string;
   parent_run_id?: string;
+  parent_evidence?: ParentEvidence;
   require_review?: boolean;
   spec?: Spec;
   result?: Result;
   error?: string;
   created_at: string;
   updated_at: string;
+}
+export interface ParentEvidence {
+  run_id: string;
+  status: RunStatus;
+  execution_mode: ExecutionMode;
+  result?: Pick<Result, 'provenance' | 'validation_status' | 'metrics'>;
+  conditions?: Pick<Spec, 'wavelength_nm' | 'widths_um' | 'arm_length_um' | 'width_error_nm' | 'goals' | 'source_asset_id'>;
 }
 export interface RunEvent { id: number; run_id: string; type: string; message: string; created_at: string; data?: unknown }
 export interface RuntimeStatus { id: RuntimeID; name: string; available: boolean; detail: string }

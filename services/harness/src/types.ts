@@ -1,3 +1,5 @@
+import type { ParentEvidence } from './parent-evidence.js';
+
 export const runtimeIds = ['demo', 'pi'] as const;
 export type RuntimeId = typeof runtimeIds[number];
 export type ExecutionMode = 'demo' | 'lumerical';
@@ -10,6 +12,7 @@ export interface PlanRequest {
   budget: { max_trials: number; timeout_seconds: number };
   source_asset_id?: string;
   assets?: Array<{ id: string; name: string; kind?: string; size?: number; sha256?: string }>;
+  parent_evidence?: ParentEvidence;
 }
 export interface ExperimentSpec {
   version: '1.0';

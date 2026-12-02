@@ -125,6 +125,15 @@ try {
     return current.status === 'awaiting_review' ? current : null;
   });
   assert.equal(review.parent_run_id, run.id);
+  assert.equal(review.parent_evidence.run_id, run.id);
+  assert.equal(review.parent_evidence.result.provenance, 'analytic-demo');
+  assert.equal(review.parent_evidence.result.validation_status, 'demo_only');
+  assert.deepEqual(review.parent_evidence.result.metrics, finished.result.metrics);
+  assert.deepEqual(review.parent_evidence.conditions.goals, finished.spec.goals);
+  assert.deepEqual(review.parent_evidence.conditions.widths_um, finished.spec.widths_um);
+  assert.deepEqual(review.parent_evidence.conditions.wavelength_nm, finished.spec.wavelength_nm);
+  assert.equal(review.parent_evidence.result.spectra, undefined);
+  assert.ok(review.spec.assumptions.some(note => note.includes(run.id) && note.includes('analytic-demo')));
   assert.equal(review.require_review, true);
   await delay(2200); // Allow the live worker a claim cycle: review must not be executable.
   assert.equal((await json(`/runs/${draft.id}`)).status, 'awaiting_review');
@@ -149,7 +158,9 @@ try {
   assert.equal(child.spec.max_trials, 9);
   assert.equal(child.result.spectra.length, 9);
   assert.ok(child.result.spectra.every(x => x.points.length === 51));
-  assert.ok((await json(`/runs/${draft.id}/report`)).events.some(x => x.type === 'approved'));
+  const childReport = await json(`/runs/${draft.id}/report`);
+  assert.deepEqual(childReport.run.parent_evidence, review.parent_evidence);
+  assert.ok(childReport.events.some(x => x.type === 'approved'));
   console.log('PASS: parent lineage, review blocks execution, frozen mode, edited approval, one-time queue, 9 reviewed spectra');
 
   const pending = await post(`/projects/${project.id}/runs`, {
