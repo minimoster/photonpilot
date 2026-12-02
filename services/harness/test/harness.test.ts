@@ -136,7 +136,42 @@ test('Pi domain tools require the contract, validate proposals and bound correct
   await assert.rejects(propose.execute('call-5', args), /budget exhausted/);
 });
 
-test('installed Pi SDK executes its native loop with only the two domain tools', { skip: !packageInstalled('@earendil-works/pi-coding-agent') }, async t => {
+const parentEvidence = {
+  run_id: 'run-parent', status: 'completed', execution_mode: 'demo',
+  conditions: {
+    widths_um: [1.5],
+    wavelength_nm: { start: 1500, stop: 1600, points: 101 }, arm_length_um: 200, width_error_nm: 10,
+    goals: { nominal_er_db: 30, max_delta_er_db: 5, max_il_db: 1 },
+  },
+  result: {
+    provenance: 'analytic-demo', validation_status: 'demo_only',
+    metrics: [{ width_um: 1.5, er_min_db: 29.125, il_max_db: 0.7, er_change_max_db: 3.3, passes: false }],
+  },
+} satisfies NonNullable<PlanRequest['parent_evidence']>;
+
+test('derived plans read only their bound snapshot, including missing results', async () => {
+  const parent = { run_id: 'unfinished', status: 'running', execution_mode: 'demo' } as const;
+  const input = parseRequest(request({ runtime: 'pi', parent_evidence: parent }));
+  const session = createDomainTools(input, new AbortController().signal);
+  const tool = (name: string) => session.tools.find(t => t.name === name)!;
+  await tool('read_simulation_contract').execute('1', {});
+  const p = await proposal();
+  await assert.rejects(tool('propose_experiment').execute('2', { spec: p.spec, summary: p.summary }), /parent result/);
+  const response = await tool('read_result_summary').execute('3', {});
+  assert.deepEqual(JSON.parse(response.content[0]!.text), parent);
+  await assert.rejects(tool('read_result_summary').execute('4', {}), /already read/);
+  const controller = new AbortController();
+  controller.abort();
+  const aborted = createDomainTools(input, controller.signal).tools.find(t => t.name === 'read_result_summary')!;
+  await assert.rejects(aborted.execute('5', {}), { name: 'AbortError' });
+  for (const bad of [{ ...parentEvidence, status: 'running' }, { ...parentEvidence, execution_mode: 'lumerical' },
+    { ...parentEvidence, result: { ...parentEvidence.result, spectra: [] } }, { ...parent, token: 'unexpected' }]) {
+    assert.throws(() => parseRequest({ ...request(), parent_evidence: bad }), /evidence/);
+  }
+});
+
+for (const derived of [false, true]) {
+test(`installed Pi SDK runs a ${derived ? 'derived' : 'root'} plan with its scoped tools`, { skip: !packageInstalled('@earendil-works/pi-coding-agent') }, async t => {
   const sdk = await optionalImport('@earendil-works/pi-coding-agent');
   const ai = await optionalImport('@earendil-works/pi-ai');
   const env = { ENABLE_PI: '1', PI_PROVIDER: 'anthropic', PI_MODEL: 'selected-from-local-catalog', PI_API_KEY: 'offline-test-key-not-a-real-credential', HARNESS_TOKEN: 'internal-control-secret' };
@@ -152,25 +187,35 @@ test('installed Pi SDK executes its native loop with only the two domain tools',
     const serialized = JSON.stringify(context);
     assert(!serialized.includes(env.PI_API_KEY));
     assert(!serialized.includes(env.HARNESS_TOKEN));
-    assert.deepEqual(ai.getCurrentTools(context.messages).map((tool: any) => tool.name).sort(), ['propose_experiment', 'read_simulation_contract']);
+    const expectedTools = ['propose_experiment', 'read_simulation_contract'];
+    if (derived) expectedTools.push('read_result_summary');
+    assert.deepEqual(ai.getCurrentTools(context.messages).map((tool: any) => tool.name).sort(), expectedTools.sort());
     turns++;
+    const submitTurn = derived ? 3 : 2;
+    if (derived && turns === submitTurn) {
+      const evidence = context.messages.find((m: any) => m.role === 'toolResult' && m.toolName === 'read_result_summary');
+      assert.deepEqual(JSON.parse(evidence.content[0].text), parentEvidence);
+    }
     const content = turns === 1
       ? [{ type: 'toolCall', id: 'read-1', name: 'read_simulation_contract', arguments: {} }]
-      : turns === 2
+      : derived && turns === 2
+        ? [{ type: 'toolCall', id: 'parent-1', name: 'read_result_summary', arguments: {} }]
+      : turns === submitTurn
         ? [{ type: 'toolCall', id: 'propose-1', name: 'propose_experiment', arguments: { summary: p.summary, spec: p.spec } }]
         : [{ type: 'text', text: 'The typed proposal has been submitted.' }];
-    const stopReason = turns < 3 ? 'toolUse' : 'stop';
+    const stopReason = turns <= submitTurn ? 'toolUse' : 'stop';
     const message = { role: 'assistant', content, api: model.api, provider: model.provider, model: model.id, usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, totalTokens: 2, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } }, stopReason, timestamp: Date.now() };
     const stream = ai.createAssistantMessageEventStream();
     stream.push({ type: 'start', partial: message });
     stream.push({ type: 'done', reason: stopReason, message });
     return stream;
   });
-  const result = await new PlannerService(env, { adapters: [new PiAdapter(env)] }).plan(request({ runtime: 'pi' }));
+  const result = await new PlannerService(env, { adapters: [new PiAdapter(env)] }).plan(request({ runtime: 'pi', parent_evidence: derived ? parentEvidence : undefined }));
   assert.equal(result.runtime, 'pi');
   assert.equal(result.spec.max_trials, 12);
-  assert.equal(turns, 3);
+  assert.equal(turns, derived ? 4 : 3);
 });
+}
 
 test('HTTP service authenticates, bounds payloads, and returns a usable plan', async () => {
   const server = createHarnessServer(new PlannerService({}), 'test-shared-service-secret');

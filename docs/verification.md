@@ -1,5 +1,19 @@
 # Verification record — v0.2
 
+## Parent-evidence change · 2026-12-02
+
+Windows x64 with Node 24.15.0, Go 1.26.5, Python 3.14.6 and Pi SDK 1.7.0.
+The cross-language check, service integration smoke test and desktop Chrome
+workflow ran locally. The Pi SDK tests use a mock model stream and cover both
+the root and derived tool sets. The integration test uses the analytic worker,
+compares stored parent metrics with the child evidence, checks the review gate
+and compares the snapshot in the exported report. The Windows worker writes
+UTF-8 progress logs for units such as µm. Linux process-group coverage runs
+on Linux. The desktop interaction and screenshot are recorded in
+[design-qa.md](../design-qa.md).
+
+## Original delivery
+
 Date: 2026-12-01 (Asia/Shanghai). This records checks actually run for the PhotonPilot Lab Workbench delivery, separately from configuration files and planned capabilities.
 
 ## Environment

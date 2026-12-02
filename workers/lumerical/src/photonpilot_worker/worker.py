@@ -153,6 +153,8 @@ class Worker:
             # Provider and control-plane tokens are not passed to the solver child.
             allowed = {"PATH", "PYTHONPATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "LD_LIBRARY_PATH", "DISPLAY", "QT_QPA_PLATFORM"}
             child_env = {key: value for key, value in os.environ.items() if key in allowed or key.startswith(("LUMERICAL_", "ANSYS", "LM_LICENSE"))}
+            # Progress includes µm; redirected logs must also work on Windows GBK hosts.
+            child_env["PYTHONIOENCODING"] = "utf-8"
             # The job cwd differs from the worker cwd; preserve import/config
             # resolution without leaking provider credentials into the child.
             source_root = str(Path(__file__).resolve().parents[1])

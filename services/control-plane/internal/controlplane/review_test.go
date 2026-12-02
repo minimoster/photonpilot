@@ -277,6 +277,13 @@ func TestAwaitingReviewAndLineageSurviveRestart(t *testing.T) {
 	f := newFixture(t, nil)
 	parent := f.reviewedRun("", "", "demo")
 	run := f.reviewedRun(parent.ID, "", "demo")
+	if parent.ParentEvidence != nil || run.ParentEvidence == nil || run.ParentEvidence.RunID != parent.ID ||
+		run.ParentEvidence.Status != "awaiting_review" || run.ParentEvidence.Result != nil {
+		t.Fatal("unexpected evidence for root or pending parent")
+	}
+	if code, _ := f.do("POST", "/api/runs/"+parent.ID+"/cancel", nil, testUserToken); code != 200 {
+		t.Fatal("could not cancel parent after derivation")
+	}
 	beforeEvents, _, _ := f.api.Store.eventsAfter(run.ID, 0)
 	cfg := f.api.Config
 	f.server.Close()
@@ -325,8 +332,8 @@ func TestAwaitingReviewAndLineageSurviveRestart(t *testing.T) {
 	if claimed == nil || claimed.ID != run.ID || claimed.ParentRunID != parent.ID || !claimed.RequireReview {
 		t.Fatalf("recovered approved run lost lineage or review policy: %+v", claimed)
 	}
-	if recovered.Store.Snapshot().Runs[parent.ID].Status != "awaiting_review" {
-		t.Fatal("approving a child changed its parent's review state")
+	if recovered.Store.Snapshot().Runs[parent.ID].Status != "cancelled" {
+		t.Fatal("approving a child changed its parent's cancelled state")
 	}
 }
 

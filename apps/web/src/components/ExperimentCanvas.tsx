@@ -4,7 +4,6 @@ import { Activity, ArrowRight, Check, ChevronDown, CircleDot, Download, GitCompa
 import type { Run, Spectrum } from '../types';
 import { availableCorners, availableWidths, candidateIntegrity, compareCompatibility, compareMetrics, compareSpec, finitePoints, nearestPoint, numericalObservations, parameterMatrix, validSpectraAtCorner, spectrumColors } from '../lab-data';
 import type { PlotMetric, SpectrumField } from '../lab-data';
-import './ExperimentCanvas.css';
 
 export type CanvasTab = 'geometry' | 'spectra' | 'fields' | 'matrix';
 export interface ExperimentCanvasProps {
@@ -128,7 +127,7 @@ function SpectraView({ run, compareRun, selectedWidths, onSelectWidth, onWidthsC
   const allCurrentPoints = useMemo(() => currentSpectra.flatMap(s => finitePoints(s)), [currentSpectra]);
   const lowX = allCurrentPoints.length ? Math.min(...allCurrentPoints.map(p => p.wavelength_nm)) : 0;
   const highX = allCurrentPoints.length ? Math.max(...allCurrentPoints.map(p => p.wavelength_nm)) : 1;
-  const desiredWavelength = cursor?.runId === run?.id ? cursor!.wavelength : (lowX + highX) / 2;
+  const desiredWavelength = cursor && cursor.runId === run?.id ? cursor.wavelength : (lowX + highX) / 2;
   const readout = nearestPoint(primaryPoints, Math.max(lowX, Math.min(highX, desiredWavelength)));
   const curves = useMemo<Curve[]>(() => {
     const fields: SpectrumField[] = metric === 'er' ? ['er_db'] : metric === 'il' ? ['il_db'] : ['p3', 'p4'];

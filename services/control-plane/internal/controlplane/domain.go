@@ -73,24 +73,68 @@ type Result struct {
 	Metrics          []Metric   `json:"metrics"`
 	Spectra          []Spectrum `json:"spectra"`
 }
+
+// ParentEvidence captures only the direct parent's state at derivation time.
+// Solver output text, raw spectra, assets and ancestors stay out of the model context.
+type ParentEvidence struct {
+	RunID         string            `json:"run_id"`
+	Status        string            `json:"status"`
+	ExecutionMode string            `json:"execution_mode"`
+	Conditions    *ParentConditions `json:"conditions,omitempty"`
+	Result        *ResultEvidence   `json:"result,omitempty"`
+}
+
+type ResultEvidence struct {
+	Provenance       string   `json:"provenance"`
+	ValidationStatus string   `json:"validation_status"`
+	Metrics          []Metric `json:"metrics"`
+}
+
+type ParentConditions struct {
+	WavelengthNM  Wavelength `json:"wavelength_nm"`
+	WidthsUM      []float64  `json:"widths_um"`
+	ArmLengthUM   float64    `json:"arm_length_um"`
+	WidthErrorNM  float64    `json:"width_error_nm"`
+	Goals         Goals      `json:"goals"`
+	SourceAssetID string     `json:"source_asset_id,omitempty"`
+}
+
+func snapshotParent(parent Run) *ParentEvidence {
+	e := &ParentEvidence{RunID: parent.ID, Status: parent.Status, ExecutionMode: parent.ExecutionMode}
+	if spec := parent.Spec; spec != nil {
+		e.Conditions = &ParentConditions{
+			WavelengthNM: spec.WavelengthNM, WidthsUM: append([]float64(nil), spec.WidthsUM...),
+			ArmLengthUM: spec.ArmLengthUM, WidthErrorNM: spec.WidthErrorNM, Goals: spec.Goals, SourceAssetID: spec.SourceAssetID,
+		}
+	}
+	if result := parent.Result; parent.Status == "completed" && e.Conditions != nil && result != nil && len(result.Metrics) > 0 {
+		e.Result = &ResultEvidence{
+			Provenance: result.Provenance, ValidationStatus: result.ValidationStatus,
+			Metrics: append([]Metric(nil), result.Metrics...),
+		}
+	}
+	return e
+}
+
 type Run struct {
-	ID            string    `json:"id"`
-	ProjectID     string    `json:"project_id"`
-	Title         string    `json:"title"`
-	Request       string    `json:"request"`
-	Workflow      string    `json:"workflow"`
-	Runtime       string    `json:"runtime"`
-	ExecutionMode string    `json:"execution_mode"`
-	Status        string    `json:"status"`
-	Budget        Budget    `json:"budget"`
-	SourceAssetID string    `json:"source_asset_id,omitempty"`
-	ParentRunID   string    `json:"parent_run_id,omitempty"`
-	RequireReview bool      `json:"require_review"`
-	Spec          *Spec     `json:"spec,omitempty"`
-	Result        *Result   `json:"result,omitempty"`
-	Error         string    `json:"error,omitempty"`
-	CreatedAt     time.Time `json:"created_at"`
-	UpdatedAt     time.Time `json:"updated_at"`
+	ID             string          `json:"id"`
+	ProjectID      string          `json:"project_id"`
+	Title          string          `json:"title"`
+	Request        string          `json:"request"`
+	Workflow       string          `json:"workflow"`
+	Runtime        string          `json:"runtime"`
+	ExecutionMode  string          `json:"execution_mode"`
+	Status         string          `json:"status"`
+	Budget         Budget          `json:"budget"`
+	SourceAssetID  string          `json:"source_asset_id,omitempty"`
+	ParentRunID    string          `json:"parent_run_id,omitempty"`
+	ParentEvidence *ParentEvidence `json:"parent_evidence,omitempty"`
+	RequireReview  bool            `json:"require_review"`
+	Spec           *Spec           `json:"spec,omitempty"`
+	Result         *Result         `json:"result,omitempty"`
+	Error          string          `json:"error,omitempty"`
+	CreatedAt      time.Time       `json:"created_at"`
+	UpdatedAt      time.Time       `json:"updated_at"`
 }
 type Event struct {
 	ID        int64     `json:"id"`

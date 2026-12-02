@@ -1,4 +1,5 @@
 import { HarnessError, runtimeIds } from './types.js';
+import { parseParentEvidence } from './parent-evidence.js';
 import type { ExperimentSpec, PlanRequest, PlanResponse } from './types.js';
 
 function object(value: unknown, field: string): Record<string, unknown> {
@@ -23,7 +24,7 @@ function keys(value: Record<string, unknown>, allowed: string[], field: string) 
 
 export function parseRequest(value: unknown): PlanRequest {
   const o = object(value, 'request');
-  keys(o, ['run_id', 'request', 'workflow', 'runtime', 'execution_mode', 'budget', 'source_asset_id', 'assets'], 'request');
+  keys(o, ['run_id', 'request', 'workflow', 'runtime', 'execution_mode', 'budget', 'source_asset_id', 'assets', 'parent_evidence'], 'request');
   const budget = object(o.budget, 'budget');
   keys(budget, ['max_trials', 'timeout_seconds'], 'budget');
   const parsed: PlanRequest = {
@@ -42,6 +43,7 @@ export function parseRequest(value: unknown): PlanRequest {
       return { id: text(row.id, 'asset.id', 1, 128), name: text(row.name, 'asset.name', 1, 255) };
     });
   }
+  if (o.parent_evidence !== undefined) parsed.parent_evidence = parseParentEvidence(o.parent_evidence);
   return parsed;
 }
 
