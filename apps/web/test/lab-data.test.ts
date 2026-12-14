@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { availableCorners, availableWidths, candidateIntegrity, compareCompatibility, compareMetrics, nearestPoint, numericalObservations, pairedSpectrumDifference, parameterMatrix, spectrumIntegrity, validSpectraAtCorner } from '../src/lab-data.ts';
+import { availableCorners, availableWidths, candidateIntegrity, compareCompatibility, compareMetrics, nearestPoint, numericalObservations, pairedSpectrumDifference, parameterMatrix, spectrumIntegrity, validSpectraAtCorner, worstContrastShift } from '../src/lab-data.ts';
 import type { Point, Run, Spectrum } from '../src/types.ts';
 
 const point = (wavelength_nm: number, er_db: number, p3 = 0.8): Point => ({ wavelength_nm, er_db, p3, p4: p3 / 10 ** (er_db / 10), il_db: -10 * Math.log10(p3) });
@@ -207,4 +207,31 @@ test('result tolerance neither merges a dense valid grid nor permits a different
 
   a.result!.spectra[1].points[1].wavelength_nm = a.result!.spectra[1].points[0].wavelength_nm;
   assert.equal(spectrumIntegrity(a.result!.spectra[1], a.spec!).valid, false);
+});
+
+test('worst contrast locates signed same-wavelength changes, never independent extrema', () => {
+  const current = run('shift');
+  current.result!.spectra[0].points[1] = point(1550, 23);
+  current.result!.metrics[0].er_change_max_db = 7;
+  current.result!.metrics[0].passes = false;
+  const expected = { width: 1.5, corner: -10, wavelength: 1550, nominal: 30, delta: -7 };
+  assert.deepEqual(worstContrastShift(current), expected);
+  assert.deepEqual(worstContrastShift(current, [1.5]), expected);
+  assert.equal(worstContrastShift(current, [2]), undefined);
+  current.result!.spectra[0].points[1] = point(1550, 37);
+  assert.deepEqual(worstContrastShift(current), { ...expected, delta: 7 });
+});
+
+test('jump to worst shift rejects mismatched, corrupt or incomplete evidence', () => {
+  for (const defect of ['shift', 'gap', 'conflict', 'duplicate']) {
+    const current = run(defect);
+    const spectrum = current.result!.spectra[0];
+    if (defect === 'shift') spectrum.points[1].wavelength_nm += 5e-6;
+    if (defect === 'gap') spectrum.points.pop();
+    if (defect === 'conflict') current.result!.metrics[0].er_change_max_db = 0;
+    if (defect === 'duplicate') current.result!.spectra.push(spectrum);
+    assert.equal(candidateIntegrity(current, 1.5).valid, false, defect);
+    assert.equal(worstContrastShift(current), undefined, defect);
+  }
+  assert.equal(worstContrastShift(undefined), undefined);
 });

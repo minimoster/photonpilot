@@ -39,6 +39,10 @@ export const post = <T>(path: string, body: unknown) => api<T>(path, { method: '
 
 export async function download(path: string, filename: string) {
   const blob = await (await checkedFetch(path)).blob();
+  saveBlob(blob, filename);
+}
+
+export function saveBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;

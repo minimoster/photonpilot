@@ -8,6 +8,8 @@ const finite = (value: number) => Number.isFinite(value);
 // Go ValidateResult uses an absolute 1e-5 tolerance for result/Spec and derived values.
 // This is not a grid spacing: declared cross-run grids and duplicate samples stay strict.
 const contractNear = (a: number, b: number) => finite(a) && finite(b) && Math.abs(a - b) <= 1e-5;
+// Within a sweep, require the same recorded samples as the Python worker.
+export const sameSample = (a: number, b: number) => finite(a) && finite(b) && Math.abs(a - b) <= 1e-8;
 const close = (a: number, b: number, tolerance = 1e-7) => finite(a) && finite(b) && Math.abs(a - b) <= tolerance;
 const distinct = (values: number[]) => [...new Set(values.filter(finite))].sort((a, b) => a - b);
 function specIdentity(value: number, expected: number[]): number | undefined {
@@ -63,7 +65,7 @@ export function spectrumIntegrity(spectrum: Spectrum | undefined, spec: Spec): S
     const expected = grid.start + (grid.stop - grid.start) * index / (grid.points - 1);
     if (!contractNear(point.wavelength_nm, expected)) return { valid: false, reason: '实际波长网格与已保存的实验规范不一致' };
     if (index > 0 && point.wavelength_nm <= spectrum.points[index - 1].wavelength_nm) return { valid: false, reason: '实际波长必须严格递增，不能重复或倒序' };
-    if (!validPoint(point)) return { valid: false, reason: '原始功率或 ER / IL 含无效数值，或派生值与功率不一致' };
+    if (!validPoint(point)) return { valid: false, reason: '原始功率或对比度 / 插损 含无效数值，或派生值与功率不一致' };
   }
   return { valid: true };
 }
@@ -103,6 +105,17 @@ export function candidateIntegrity(run: Run | undefined, widthUm: number): Candi
     if (!integrity.valid) reasons.push(`${corner > 0 ? '+' : ''}${corner} nm：${integrity.reason}`);
     spectra.push(matches[0]);
   }
+  if (!reasons.length && spectra.length === 3) {
+    const nominal = spectra[1].points;
+    if (nominal.some((p, i) => !sameSample(p.wavelength_nm, spectra[0].points[i].wavelength_nm)
+      || !sameSample(p.wavelength_nm, spectra[2].points[i].wavelength_nm))) {
+      reasons.push('偏差工况与名义工况的采样波长不一致');
+    }
+    if (spectra.some(s => specIdentity(s.width_um, spec.widths_um) !== canonicalWidth)
+        || (metric && specIdentity(metric.width_um, spec.widths_um) !== canonicalWidth)) {
+      reasons.push('原始记录无法唯一对应到一个候选宽度');
+    }
+  }
   if (!reasons.length && metric && spectra.length === 3) {
     const nominal = spectra[1].points;
     const erMin = Math.min(...nominal.map(p => p.er_db));
@@ -112,6 +125,38 @@ export function candidateIntegrity(run: Run | undefined, widthUm: number): Candi
     if (!contractNear(metric.er_min_db, erMin) || !contractNear(metric.il_max_db, ilMax) || !contractNear(metric.er_change_max_db, delta) || metric.passes !== passes) reasons.push('汇总指标与完整三角点原始光谱或目标判定不一致');
   }
   return { valid: reasons.length === 0, reasons, metric: metric ? { ...metric, width_um: canonicalWidth } : undefined };
+}
+
+export interface ContrastShift {
+  width: number;
+  corner: number;
+  wavelength: number;
+  delta: number;
+  nominal: number;
+}
+
+/** Locate the largest absolute *paired* shift, but retain its sign for the readout.
+ * A missing or shifted sample cannot be replaced by an independent band minimum. */
+export function worstContrastShift(run: Run | undefined, selected: number[] = []): ContrastShift | undefined {
+  if (!run?.spec || !run.result) return;
+  let worst: ContrastShift | undefined;
+  for (const width of run.spec.widths_um) {
+    if (selected.length && !selected.includes(width)) continue;
+    if (!candidateIntegrity(run, width).valid) continue;
+    const nominal = spectrumAt(run, width, 0)?.points;
+    if (!nominal) continue;
+    const offset = run.spec.width_error_nm;
+    const corners = [-offset, offset].map(corner => ({ corner, points: spectrumAt(run, width, corner)?.points }));
+    for (const { corner, points } of corners) {
+      for (const [index, point] of (points ?? []).entries()) {
+        const delta = point.er_db - nominal[index].er_db;
+        if (!worst || Math.abs(delta) > Math.abs(worst.delta)) {
+          worst = { width, corner, wavelength: point.wavelength_nm, delta, nominal: nominal[index].er_db };
+        }
+      }
+    }
+  }
+  return worst;
 }
 
 export interface PairedDifference {
@@ -190,8 +235,8 @@ export function compareSpec(current?: Spec, baseline?: Spec): SpecDifference[] {
     ['input_mode', '输入模式', s => s.input_mode],
     ['drive_policy', '驱动策略', s => s.drive_policy],
     ['metric', '指标定义', s => s.metric],
-    ['goals.nominal_er_db', '名义 ER 门槛', s => `≥ ${s.goals.nominal_er_db} dB`],
-    ['goals.max_delta_er_db', '最大 ΔER 门槛', s => `≤ ${s.goals.max_delta_er_db} dB`],
+    ['goals.nominal_er_db', '名义对比度门槛', s => `≥ ${s.goals.nominal_er_db} dB`],
+    ['goals.max_delta_er_db', '对比度最大变化门槛', s => `≤ ${s.goals.max_delta_er_db} dB`],
     ['goals.max_il_db', '名义 IL 门槛', s => `≤ ${s.goals.max_il_db} dB`],
     ['max_trials', '计划工况', s => `${s.max_trials}`],
     ['execution_mode', '执行模式', s => s.execution_mode],
@@ -233,10 +278,10 @@ export function numericalObservations(run?: Run, selectedWidths: number[] = []):
   const lowER = metrics.reduce((a, b) => a.er_min_db < b.er_min_db ? a : b);
   const highIL = metrics.reduce((a, b) => a.il_max_db > b.il_max_db ? a : b);
   const highDelta = metrics.reduce((a, b) => a.er_change_max_db > b.er_change_max_db ? a : b);
-  const review = (goal: string) => `基于运行 ${run.id} 的已保存规范与结果，${goal}。保持输入模式、目标输出和名义驱动策略；请先给出下一轮参数与工况预算供我审核，不要直接执行，也不要仅凭 ER 曲线推断模式或损耗机理。`;
+  const review = (goal: string) => `基于运行 ${run.id} 的已保存规范与结果，${goal}。保持输入模式、目标输出和名义驱动策略；请先给出下一轮参数与工况预算供我审核，不要直接执行，也不要仅凭两口对比度曲线推断模式或损耗机理。`;
   return [...observations,
-    { id: 'er', tone: lowER.er_min_db < spec.goals.nominal_er_db ? 'warning' : 'neutral', title: `最低名义 ER：${lowER.er_min_db.toFixed(2)} dB`, detail: `w = ${lowER.width_um} μm；全采样波段的名义最小值，目标 ≥ ${spec.goals.nominal_er_db} dB。`, request: review(`关注 w=${lowER.width_um} μm 的名义 ER 薄弱波段，提出一个有对照的局部复核方案`) },
-    { id: 'variation', tone: highDelta.er_change_max_db > spec.goals.max_delta_er_db ? 'warning' : 'neutral', title: `最大配对 ΔER：${highDelta.er_change_max_db.toFixed(2)} dB`, detail: `w = ${highDelta.width_um} μm；±${spec.width_error_nm} nm 与名义工况在相同波长逐点比较，门槛 ≤ ${spec.goals.max_delta_er_db} dB。`, request: review(`围绕 w=${highDelta.width_um} μm 的工艺敏感性提出局部参数复核，并保留原运行作为对照`) },
+    { id: 'er', tone: lowER.er_min_db < spec.goals.nominal_er_db ? 'warning' : 'neutral', title: `最低名义对比度：${lowER.er_min_db.toFixed(2)} dB`, detail: `w = ${lowER.width_um} μm；全采样波段的名义最小值，目标 ≥ ${spec.goals.nominal_er_db} dB。`, request: review(`关注 w=${lowER.width_um} μm 的名义对比度薄弱波段，提出一个有对照的局部复核方案`) },
+    { id: 'variation', tone: highDelta.er_change_max_db > spec.goals.max_delta_er_db ? 'warning' : 'neutral', title: `对比度最大变化：${highDelta.er_change_max_db.toFixed(2)} dB`, detail: `w = ${highDelta.width_um} μm；±${spec.width_error_nm} nm 与名义工况在相同波长逐点比较，门槛 ≤ ${spec.goals.max_delta_er_db} dB。`, request: review(`围绕 w=${highDelta.width_um} μm 的工艺敏感性提出局部参数复核，并保留原运行作为对照`) },
     { id: 'il', tone: highIL.il_max_db > spec.goals.max_il_db ? 'warning' : 'neutral', title: `最大名义 IL：${highIL.il_max_db.toFixed(3)} dB`, detail: `w = ${highIL.width_um} μm；目标输出 P3 的名义最大插损，门槛 ≤ ${spec.goals.max_il_db} dB。`, request: review(`检查 w=${highIL.width_um} μm 的 P3 归一化功率和 IL 目标，列出仍缺少的物理证据`) },
   ];
 }

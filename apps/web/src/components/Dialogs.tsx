@@ -5,7 +5,7 @@ import type { Asset, Run, RuntimeStatus, WorkerStatus } from '../types';
 import { getToken, setToken } from '../api';
 import { formatBytes, formatTime, StatusBadge } from './RunStatus';
 
-export const exampleRequest = '比较 1.35、1.5、1.75、2 μm 四种 MZI 干涉臂宽度。干涉臂长 200 μm，波段 1500–1600 nm，TE0 输入。分别计算名义和单臂 ±10 nm 工况，保持名义驱动不变。名义最差 ER 目标 30 dB，最大 ER 变化不超过 5 dB，名义插损不超过 1 dB。';
+export const exampleRequest = '比较 1.35、1.5、1.75、2 μm 四种 MZI 干涉臂宽度。干涉臂长 200 μm，波段 1500–1600 nm，TE0 输入。分别计算名义和单臂 ±10 nm 工况，保持名义驱动不变。名义最低对比度目标 30 dB，最大对比度变化不超过 5 dB，名义插损不超过 1 dB。';
 
 export function Modal({ title, subtitle, onClose, children, wide = false }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -41,7 +41,7 @@ export function TokenDialog({ onClose, onSaved }: { onClose: () => void; onSaved
 }
 
 export function GuideDialog({ onClose }: { onClose: () => void }) {
-  return <Modal title="工作台使用指南" subtitle="先规划，再确认；每次迭代保留实验来源。" onClose={onClose}><div className="guide-content"><BookOpen size={25} /><h3>开始第一组实验</h3><ol><li>在右侧 Pi 面板输入目标，选择规划模式和执行环境。</li><li>生成计划后核对波段、臂宽、工艺偏差与目标，确认并执行。</li><li>在光谱和候选表中联动选择，或从结果派生下一次实验。</li><li>选择两次实验查看规范与数值差异，再导出 JSON 记录。</li></ol><h3>键盘与比较</h3><p>Cmd / Ctrl + K 打开指令栏，Escape 关闭。按住 Cmd / Ctrl 点击另一个实验，将它设为比较基线；也可以使用左栏的“比较实验”按钮。</p><h3>结果来源</h3><p>离线演示使用固定模板与解析模型。Pi 提供真实规划；Lumerical FDTD 需要已适配的 .fsp 工程与本地执行器。来源和验证状态会随记录保留。</p><p className="muted">运行完成、满足设计目标与科学复核分别记录。结构、场数据和资源信息只显示执行器实际返回的内容。</p></div><footer className="modal-actions"><button className="button button-primary" onClick={onClose}>返回工作台</button></footer></Modal>;
+  return <Modal title="工作台使用指南" subtitle="先规划，再确认；每次迭代保留实验来源。" onClose={onClose}><div className="guide-content"><BookOpen size={25} /><h3>开始第一组实验</h3><ol><li>选择“生成示例计划”或“自定义计划”。自定义计划可选择 Pi 和已连接的 FDTD 执行器。</li><li>生成计划后核对波段、臂宽、工艺偏差与目标，确认并执行。</li><li>在光谱和候选表中联动选择，或从结果派生下一次实验。</li><li>选择两次实验查看规范与数值差异，再导出 JSON 记录。</li></ol><h3>键盘与比较</h3><p>Cmd / Ctrl + K 打开指令栏，Escape 关闭。按住 Cmd / Ctrl 点击另一个实验，将它设为比较基线；也可以使用左栏的“比较”按钮。</p><h3>复核外部光谱</h3><p>打开“光谱复核”，下载 MMI 或 MZI 示例 CSV。按表头填入线性功率，上传后可查看最差波长、缺失采样与数值门槛。复核只读取文件，不创建计算任务。</p><h3>结果来源</h3><p>离线演示使用固定模板与解析模型。Pi 提供真实规划；Lumerical FDTD 需要已适配的 .fsp 工程与本地执行器。来源和验证状态会随记录保留。</p><p className="muted">运行完成、满足设计目标与科学复核分别记录。结构、场数据和资源信息只显示执行器实际返回的内容。</p></div><footer className="modal-actions"><button className="button button-primary" onClick={onClose}>返回工作台</button></footer></Modal>;
 }
 
 export function CompareDialog({ run, runs, compareID, onSelect, onClose }: { run: Run; runs: Run[]; compareID?: string; onSelect: (id: string) => void; onClose: () => void }) {
