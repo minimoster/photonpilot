@@ -54,6 +54,12 @@ func (a *API) approveRun(w http.ResponseWriter, r *http.Request) {
 		if approved.ExecutionMode != run.ExecutionMode || approved.SourceAssetID != run.SourceAssetID {
 			return httpError{400, "immutable_policy", "Review cannot change the authorized execution mode or source asset"}
 		}
+		if run.ParentRunID != "" && run.LineageMaxTrials > 0 {
+			parent := s.Runs[run.ParentRunID]
+			if parent.Spec == nil || !sameFrozen(approved, *parent.Spec) {
+				return httpError{400, "frozen_conditions", "Review cannot alter frozen lineage conditions"}
+			}
+		}
 		if err := ValidateSpec(approved, run.Budget); err != nil {
 			return httpError{400, "invalid_spec", err.Error()}
 		}

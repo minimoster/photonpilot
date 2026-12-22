@@ -13,6 +13,8 @@ export interface PlanRequest {
   source_asset_id?: string;
   assets?: Array<{ id: string; name: string; kind?: string; size?: number; sha256?: string }>;
   parent_evidence?: ParentEvidence;
+  project_id?: string;
+  frozen_spec?: ExperimentSpec;
 }
 export interface ExperimentSpec {
   version: '1.0';

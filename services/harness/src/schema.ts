@@ -24,7 +24,7 @@ function keys(value: Record<string, unknown>, allowed: string[], field: string) 
 
 export function parseRequest(value: unknown): PlanRequest {
   const o = object(value, 'request');
-  keys(o, ['run_id', 'request', 'workflow', 'runtime', 'execution_mode', 'budget', 'source_asset_id', 'assets', 'parent_evidence'], 'request');
+  keys(o, ['run_id', 'request', 'workflow', 'runtime', 'execution_mode', 'budget', 'source_asset_id', 'assets', 'parent_evidence', 'project_id', 'frozen_spec'], 'request');
   const budget = object(o.budget, 'budget');
   keys(budget, ['max_trials', 'timeout_seconds'], 'budget');
   const parsed: PlanRequest = {
@@ -44,6 +44,14 @@ export function parseRequest(value: unknown): PlanRequest {
     });
   }
   if (o.parent_evidence !== undefined) parsed.parent_evidence = parseParentEvidence(o.parent_evidence);
+  if (o.project_id !== undefined || o.frozen_spec !== undefined) {
+    if (!parsed.parent_evidence) throw new HarnessError('INVALID_PLAN', 'Scoped planning requires a parent');
+    parsed.project_id=text(o.project_id,'project_id',1,128);
+    const frozen=object(o.frozen_spec,'frozen_spec');
+    const widths=frozen.widths_um;
+    if(!Array.isArray(widths)||!widths.length) throw new HarnessError('INVALID_PLAN','Missing frozen width');
+    parsed.frozen_spec=parseSpec({...frozen,widths_um:[widths[0]],max_trials:3},parsed);
+  }
   return parsed;
 }
 

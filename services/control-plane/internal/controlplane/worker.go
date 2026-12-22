@@ -234,6 +234,7 @@ func (a *API) complete(w http.ResponseWriter, r *http.Request) {
 		run.Status = "completed"
 		run.UpdatedAt = time.Now().UTC()
 		s.Runs[run.ID] = run
+		saveLessons(s, run)
 		worker := s.Workers[in.WorkerID]
 		worker.Status = "idle"
 		worker.LastSeen = run.UpdatedAt

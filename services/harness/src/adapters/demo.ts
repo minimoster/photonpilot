@@ -19,6 +19,9 @@ export class DemoAdapter implements PlannerAdapter {
         : `派生时状态为 ${parent.status}，没有已归档指标`;
       assumptions.push(`父实验 ${parent.run_id}：${evidence}。本轮离线规划使用固定采样模板。`);
     }
+    if (request.frozen_spec) {
+      return {runtime:'demo',summary:'离线固定对照：只改变候选臂宽，保留父实验的冻结条件。',spec:{...request.frozen_spec,widths_um:widths,max_trials:3*widths.length,assumptions}};
+    }
     return {
       runtime: 'demo',
       summary: `已建立 ${widths.length} 个臂宽、每个 3 个工艺角点的模板实验计划（共 ${widths.length * 3} 次）。${request.execution_mode === 'demo' ? '运行将生成明确标注的解析演示数据。' : '实际求解需要配置并验证本地 Lumerical 适配器。'}`,

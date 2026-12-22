@@ -146,3 +146,20 @@ spectra are rejected at ingestion. Older stored results remain readable.
 Missing TE1 and held-out data are skipped. Missing Lumerical telemetry or
 native coverage requires review, and real solver results remain inconclusive
 even when their available checks pass. No fabricated telemetry or sign-off.
+
+## Opt-in controlled lineage
+
+The user API may set a positive root-level `lineage_max_trials`. The Go store
+atomically reserves each submitted run's full authorized trial budget,
+including failed or cancelled reservations (no refund or implicit retry).
+Children cannot change the cap and must retain the direct parent's wavelength
+grid, input/metric/drive, arm length, corner magnitude, goals, execution mode
+and source asset. Go forces review and rechecks immutability at approval.
+Legacy runs with no cap preserve the v0.2 route.
+
+The Harness-token-only internal endpoint is scoped to an active planning
+request and its same-project ancestors. It never returns raw spectra, files or
+credentials. Pi tools inspect the direct parent, read bounded diagnostics and
+call a fixed offline width suggester. The host sends bounded typed JSON,
+removes service/model keys from the subprocess environment, and passes
+arguments separately. Lessons are persisted evidence references, not chat text.

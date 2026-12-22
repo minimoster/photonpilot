@@ -185,15 +185,16 @@ func member(v string, values ...string) bool {
 }
 func (a *API) createRun(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Title         string `json:"title"`
-		Request       string `json:"request"`
-		Workflow      string `json:"workflow"`
-		Runtime       string `json:"runtime"`
-		ExecutionMode string `json:"execution_mode"`
-		Budget        Budget `json:"budget"`
-		SourceAssetID string `json:"source_asset_id"`
-		ParentRunID   string `json:"parent_run_id"`
-		RequireReview bool   `json:"require_review"`
+		Title            string `json:"title"`
+		Request          string `json:"request"`
+		Workflow         string `json:"workflow"`
+		Runtime          string `json:"runtime"`
+		ExecutionMode    string `json:"execution_mode"`
+		Budget           Budget `json:"budget"`
+		SourceAssetID    string `json:"source_asset_id"`
+		ParentRunID      string `json:"parent_run_id"`
+		RequireReview    bool   `json:"require_review"`
+		LineageMaxTrials int    `json:"lineage_max_trials"`
 	}
 	if !decode(w, r, &in, 1<<20) {
 		return
@@ -230,6 +231,9 @@ func (a *API) createRun(w http.ResponseWriter, r *http.Request) {
 			return notFound()
 		}
 		if err := validateRunParent(s, run); err != nil {
+			return err
+		}
+		if err := reserveLineage(s, &run, in.LineageMaxTrials); err != nil {
 			return err
 		}
 		if run.ParentRunID != "" {
@@ -270,6 +274,12 @@ func (a *API) plan(run Run) {
 	payload := map[string]any{"run_id": run.ID, "request": run.Request, "workflow": run.Workflow, "runtime": run.Runtime, "execution_mode": run.ExecutionMode, "budget": run.Budget, "assets": projectAssets(st, run.ProjectID)}
 	if run.ParentEvidence != nil {
 		payload["parent_evidence"] = run.ParentEvidence
+		if run.LineageMaxTrials > 0 {
+			payload["project_id"] = run.ProjectID
+			frozen := *st.Runs[run.ParentRunID].Spec
+			frozen.Assumptions = nil
+			payload["frozen_spec"] = frozen
+		}
 	}
 	if run.SourceAssetID != "" {
 		payload["source_asset_id"] = run.SourceAssetID
@@ -329,6 +339,17 @@ func (a *API) plan(run Run) {
 		r := s.Runs[run.ID]
 		if r.Status != "planning" {
 			return nil
+		}
+		if r.ParentRunID != "" && r.LineageMaxTrials > 0 {
+			parent := s.Runs[r.ParentRunID]
+			if parent.Spec == nil || !sameFrozen(out.Spec, *parent.Spec) {
+				r.Status = "failed"
+				r.Error = "Derived plan changed frozen conditions"
+				r.UpdatedAt = time.Now().UTC()
+				s.Runs[r.ID] = r
+				addEvent(s, r.ID, "failed", r.Error, nil)
+				return nil
+			}
 		}
 		r.Spec = &out.Spec
 		r.Status = "queued"

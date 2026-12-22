@@ -125,24 +125,25 @@ func snapshotParent(parent Run) *ParentEvidence {
 }
 
 type Run struct {
-	ID             string          `json:"id"`
-	ProjectID      string          `json:"project_id"`
-	Title          string          `json:"title"`
-	Request        string          `json:"request"`
-	Workflow       string          `json:"workflow"`
-	Runtime        string          `json:"runtime"`
-	ExecutionMode  string          `json:"execution_mode"`
-	Status         string          `json:"status"`
-	Budget         Budget          `json:"budget"`
-	SourceAssetID  string          `json:"source_asset_id,omitempty"`
-	ParentRunID    string          `json:"parent_run_id,omitempty"`
-	ParentEvidence *ParentEvidence `json:"parent_evidence,omitempty"`
-	RequireReview  bool            `json:"require_review"`
-	Spec           *Spec           `json:"spec,omitempty"`
-	Result         *Result         `json:"result,omitempty"`
-	Error          string          `json:"error,omitempty"`
-	CreatedAt      time.Time       `json:"created_at"`
-	UpdatedAt      time.Time       `json:"updated_at"`
+	ID               string          `json:"id"`
+	ProjectID        string          `json:"project_id"`
+	Title            string          `json:"title"`
+	Request          string          `json:"request"`
+	Workflow         string          `json:"workflow"`
+	Runtime          string          `json:"runtime"`
+	ExecutionMode    string          `json:"execution_mode"`
+	Status           string          `json:"status"`
+	Budget           Budget          `json:"budget"`
+	SourceAssetID    string          `json:"source_asset_id,omitempty"`
+	ParentRunID      string          `json:"parent_run_id,omitempty"`
+	LineageMaxTrials int             `json:"lineage_max_trials,omitempty"`
+	ParentEvidence   *ParentEvidence `json:"parent_evidence,omitempty"`
+	RequireReview    bool            `json:"require_review"`
+	Spec             *Spec           `json:"spec,omitempty"`
+	Result           *Result         `json:"result,omitempty"`
+	Error            string          `json:"error,omitempty"`
+	CreatedAt        time.Time       `json:"created_at"`
+	UpdatedAt        time.Time       `json:"updated_at"`
 }
 type Event struct {
 	ID        int64     `json:"id"`
@@ -181,6 +182,7 @@ type State struct {
 	Workers     map[string]WorkerStatus `json:"workers"`
 	Leases      map[string]Lease        `json:"leases"`
 	Events      []Event                 `json:"events"`
+	Lessons     map[string]Lesson       `json:"lessons,omitempty"`
 	NextEventID int64                   `json:"next_event_id"`
 }
 

@@ -151,6 +151,7 @@ func (a *API) Handler() http.Handler {
 	root.Handle("/api/", http.StripPrefix("/api", mux))
 	root.Handle("/worker/", mux)
 	root.Handle("/health", mux)
+	root.HandleFunc("GET /internal/projects/{project}/plans/{plan}/runs/{run}", a.inspectLineage)
 	return a.middleware(root)
 }
 func constantEqual(a, b string) bool { return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1 }
@@ -200,6 +201,10 @@ func (a *API) middleware(next http.Handler) http.Handler {
 			return
 		}
 		if r.URL.Path == "/health" || r.URL.Path == "/api/health" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, "/internal/") {
 			next.ServeHTTP(w, r)
 			return
 		}

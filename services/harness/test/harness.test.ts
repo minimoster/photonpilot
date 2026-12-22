@@ -237,3 +237,30 @@ test('HTTP service authenticates, bounds payloads, and returns a usable plan', a
   } finally { await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve())); }
 });
 
+
+test('scoped Pi domain round: inspect, diagnose, optimize, learned evidence, preserves frozen spec', async () => {
+  const spec=(await proposal()).spec;
+  const q=request({runtime:'pi',project_id:'project-a',frozen_spec:spec,parent_evidence:{run_id:'parent',status:'completed',execution_mode:'demo'}});
+  const d=createDomainTools(q,new AbortController().signal,{
+    async inspect(id) {
+      if(id!=='parent')throw new Error('scope denied');
+      return {run_id:id,parent_run_id:'',status:'completed',history:[{width_um:2,score:2,physics_status:'screened'}],lessons:[],diagnostics:{worst_paired_wavelength_nm:1550}};
+    },
+    async suggest(history,n) {
+      assert.deepEqual(history,[{width_um:2,score:2,physics_status:'screened'}]);
+      assert.equal(n,1);
+      return [{widths_um:[2.1],predicted_mean:2.3,uncertainty:0.1,reason:'fixture'}];
+    },
+  });
+  const call=async (name:string,args:unknown)=>d.tools.find(x=>x.name===name)!.execute('call',args);
+  await call('read_simulation_contract',{});
+  await assert.rejects(call('inspect_run',{run_id:'foreign'}),/scope denied/);
+  await call('inspect_run',{run_id:'parent'});
+  const found=await call('read_physics_diagnostics',{run_id:'parent'});
+  assert.match(found.content[0].text,/1550/);
+  await call('propose_next_experiment',{parent_run_id:'parent',count:1});
+  assert.deepEqual(d.result().spec.wavelength_nm,spec.wavelength_nm);
+  assert.deepEqual(d.result().spec.widths_um,[2.1]);
+  assert.equal(d.result().spec.max_trials,3);
+});
+
