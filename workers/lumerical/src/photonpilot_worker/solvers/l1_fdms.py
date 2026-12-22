@@ -135,4 +135,3 @@ def simulate(spec):
         solver_telemetry=dict(residual=worst,diverged=False,status="converged" if worst<=1e-6 else "not_converged"),
         model_assumptions=["Symmetric silica-clad 220 nm TE slab EIM; scalar lateral Dirichlet finite difference, dx=35 nm; no vector/polarization or bend model.","Mode overlap assumes centered abrupt transitions from 500 nm access waveguide, not measured bend leakage.", "Ideal constant MMI splitting; fixed nominal phase, no per-corner retuning.", "Steady 2D thermal with Si/SiO2 bulk conductivities, fixed-temperature outer walls; bulk thermo-optic coefficient and unity overlap."])
     return r
-

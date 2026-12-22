@@ -91,3 +91,7 @@ PostgreSQL事务队列、对象存储、组织/项目RBAC、OIDC登录、审计�
 - 不使用任意shell作为Agent的默认通用工具。
 - 只将可重复测试、带来源的结果写入经验记忆。
 - 选定一个任务做完，再扩大范围。
+
+## v0.3.1 本地交接（2026-12-22）
+
+WP1–WP5 按顺序提交，详细验收见 [verification.md](verification.md)。当前是本地分支，未推送。B5 仍是代理保真基准（20 个固定种子）；开放 L1 是标记为 needs_review 的 EIM/有限差分/TMM 与简化热传导，不能冒充原生 Lumerical。优先做真实 MODE/HEAT 对照与网格收敛，而非扩大不合格样本的结论。Windows 可设 PHOTONPILOT_L1_PYTHON 为可信的 .venv-physics/Scripts/python.exe，仅 L1 子进程使用；普通 Worker 保持原解释器。运行 L1 集成检查时另设 PHOTONPILOT_TEST_L1=1。

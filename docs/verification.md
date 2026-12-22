@@ -125,3 +125,36 @@ Set `GO_BIN` or `PYTHON_BIN` if the compiler/interpreter is not on PATH. The roo
 ## Next acceptance gates
 
 First complete the v0.2 browser checklist, then validate one real nominal `.fsp` against manual Lumerical output on the target workstation. After that, validate a small real Pi planning request and the three physical width corners before adding result-driven multi-turn optimization. Separate numerical transport correctness from mesh, mode, material and thermal calibration.
+
+## v0.3.1 acceptance (2026-12-22, Windows local checkout)
+
+Branch: `feat/v03-physics-closed-loop`, base `dd093a1`. The five work packages were committed in order: WP1 `da88f03`, WP2 `d2a0ffb`, WP3 `fb0d8f8`, WP4 `dc5b691`, WP5 `d6a1c57`. This verification-only commit records results generated against WP5. No Git push or operation on the separate E: checkout was performed.
+
+| Acceptance command | Observed outcome |
+|---|---|
+| `npm run check` | PASS: TypeScript typecheck/build, web 16/16, harness 18/18, Go tests and vet, Python 38/39 passed with one Linux-only skip. |
+| `npm run test:integration` | PASS: actual Go HTTP / harness / Python worker / web proxy path, lineage, 6- and 18-unit child budgets, open numerical L1 evidence and cancellation. |
+| `cd services/control-plane && go test ./...` | PASS in the root check; standalone Go test also run. |
+| `go test -race ./...` | NOT RUN: Windows Go reports CGO_ENABLED=0 and no GCC on PATH; WSL has GCC but no Go toolchain (the former temporary toolchain is absent). |
+| Linux worker regression | PASS: all five WorkerProtocolTests under HermesUbuntu, including the process-group regression skipped on Windows. |
+| `python -m photonpilot_worker.cli bench --suite mini` | PASS: 7.038 s; JSON/Markdown refreshed with all 20 B5 seeds; actual numerical B6 enabled. |
+
+### WP1–WP2 regressions
+
+The HTTP completion test persists a finite 1.02 total-power sample as physically invalid and retains its energy failure and Lesson instead of rejecting the payload or accepting forged claims. Three valid candidates remain independently eligible when a fourth exceeds the mode-leakage gate. Effective cost-rate admission is checked even without an explicit tier; the read-only MCP, null arguments, path confinement, lesson tools, and empty optimizer response tests are covered. On the original B1–B4 trap regression, gated unsafe encounters were 1/3/2/3 of 12, unsafe accepted 0 and best qualified scores did not decrease. With the revised smooth B2 and isolated B4a/B4b fixtures, gated encounters (B2/B3/B4a/B4b) are 3/2/3/3; gated unsafe accepted remains zero versus 10/7/11/9 ungated.
+
+### WP3–WP4 benchmark outcomes
+
+`benchmarks/photonbench_mini/results/latest_report.md` is the readable report and `latest_report.json` retains every seed and detailed traces. B5 joint width/length search on 20 fixed seeds, budget 700 proxy cost units:
+
+| Method | Success@Cap | Mean | Median | P90 | Failure-capped mean | Mean best qualified score |
+|---|---:|---:|---:|---:|---:|---:|
+| Random | 5% | 500 | 500 | 500 | 690 | 0.770 |
+| Ungated optimizer | 35% | 414.286 | 500 | 600 | 600 | 0.773 |
+| Gated adaptive | 45% | 163.778 | 126 | 246 | 458.7 | 0.702 |
+
+Mean/median/P90 and mean best score above condition on success; failure-capped cost assigns the budget ceiling to every unsuccessful seed. 11/20 gated seeds still fail. B5 is a synthetic optical proxy benchmark, not a real high-fidelity solver comparison. B6 uses actual SciPy steady thermal solves: minimum sampled Pπ 47.7077 mW, crosstalk 1.9738%; no candidate meets the unchanged 23 mW power gate.
+
+The open L1 independent reference at 2 µm width, 200 µm arm length, ±5 nm, 101 wavelength samples is stored in `benchmarks/photonbench_mini/results/l1_fdms_reference.json`. ERmin 31.4003 dB, ILmax 4.8354 dB, ΔERmax 7.6528 dB, hidden held-out corner 7.5397 dB, eigen residual 7.959e-13; candidate rejected. Numerical Pπ 51.1673 mW, crosstalk 2.3240%. The solver uses scalar effective-index finite differences, ideal MMI TMM and a simplified steady thermal cross-section. It is not a full-vector FDE, calibrated HEAT, FDTD, foundry or fabricated-device result. Numerical overlap is a centered interface estimate and cannot prove bend leakage. Mesh convergence and cross-validation against native tools remain pending. Provenance is `l1-fdms-tmm` / `needs_review`; no commercial solver was started, no paid model was called.
+
+Windows used the existing NumPy 2.5.2 / SciPy 1.18.1 installation via the ignored `.venv-physics` Python 3.13 virtual environment (system-site-packages). The supervisor retains its existing Python interpreter; `PHOTONPILOT_L1_PYTHON` selects the trusted L1 subprocess interpreter only. Set `PHOTONPILOT_TEST_L1=1` with that variable for the integration test. For the mini benchmark from the repo root use `PYTHONPATH=workers/lumerical/src` and a Python interpreter containing the optional physics dependencies. Without them the numerical L1 explicitly reports dependency_missing, not a demo fallback. No Meep run, live Pi request, native solver, browser visual QA or optional B5 full physical reference was performed.

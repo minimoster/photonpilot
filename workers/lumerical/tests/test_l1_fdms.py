@@ -29,4 +29,3 @@ class FDMS(unittest.TestCase):
         self.assertEqual(r["validation_status"],"needs_review")
         self.assertEqual(r["evidence_bundle"]["gates"][2]["status"],"pass")
         self.assertTrue(r["mode_data"])
-
