@@ -103,6 +103,32 @@ def thermal(width, length, pitch=8., step=.25):
     p=dt/(up-lo)*length*1e-6*1000
     return dict(width_um=width,p_pi_mw=p,relative_thermal_crosstalk=lo/up,thermal_residual=float(np.linalg.norm(A@u-rhs)/np.linalg.norm(rhs)))
 
+# Explicit model assumptions, not calibrated taper/bend parameters.
+TAPER_LENGTH_UM=15.0
+ADIABATIC_SCALE_UM=5.0
+DELTA_X_UM=.10  # 100 nm equivalent lateral-offset stress, not etch-width tolerance
+ALPHA_DB_PER_CM=2.0
+
+def interface_overlap(width,wl,delta_x=DELTA_X_UM):
+    """Perturbed overlap from numerical eigenvectors; no empirical TE1 curve."""
+    np,_,_=deps()
+    if not math.isfinite(delta_x) or abs(delta_x)>.5:raise ValueError("invalid lateral offset")
+    n0,n1,res,v0,v1=solve_modes(width,wl)
+    _,_,rinc,inc,_=solve_modes(.50,wl)
+    x=(np.arange(len(inc))-(len(inc)-1)/2)*.035
+    shifted=np.interp(x-delta_x,x,inc,left=0.,right=0.)
+    shifted=shifted/np.linalg.norm(shifted)
+    a=float(abs(np.vdot(v0,shifted))**2)
+    b=float(abs(np.vdot(v1,shifted))**2) if n1 is not None else 0.
+    return n0,n1,max(res,rinc),a,b
+
+def taper_efficiency(o0,o1):
+    # Per-transition TE0 power: mode-mismatch not already assigned to TE1
+    # is suppressed by a finite-length adiabatic heuristic. TE1 stress is
+    # not suppressed, providing a conservative separate leakage diagnostic.
+    suppression=1/(1+(TAPER_LENGTH_UM/ADIABATIC_SCALE_UM)**2)
+    return max(0.,min(1.,1-o1-max(0.,1-o0-o1)*suppression))
+
 def simulate(spec):
     np,_,_=deps();validate_spec(spec)
     if spec.get("fidelity_tier")!="L1_fast_physics" or spec["execution_mode"]!="demo":raise ValueError("explicit offline L1 tier required")
@@ -111,21 +137,21 @@ def simulate(spec):
     error=spec["width_error_nm"];L=spec["arm_length_um"];primary=[];held=[];leak=[];hleak=[];native=[];mode_data={};worst=0.
     def modes(w,nm):
         nonlocal worst
-        n0,n1,res,v0,v1=solve_modes(w,nm/1000)
-        incident=solve_modes(.50,nm/1000)[3]
-        a=float(abs(np.vdot(v0,incident))**2);b=float(abs(np.vdot(v1,incident))**2) if n1 is not None else 0.
+        n0,n1,res,a,b=interface_overlap(w,nm/1000)
         worst=max(worst,res)
         mode_data[(w,nm)]=dict(width_um=w,wavelength_nm=nm,te0_neff=n0,te1_neff=n1,eigen_residual=res,te0_overlap=a,te1_overlap=b)
-        return n0,a,b
+        return n0,taper_efficiency(a,b),b
     for w in spec["widths_um"]:
         def points(a,b):
             rows=[];le=[]
             for nm in grid:
                 n1,o1,l1=modes(w+a/1000,nm);n2,o2,l2=modes(w+b/1000,nm)
                 phase=2*math.pi*L*(n1-n2)/(nm/1000)+.036
-                # MMI transfer assumed constant: ideal input, 52/48 output,
-                # abrupt symmetric mode-overlap losses at the two interfaces.
-                aa=o1/math.sqrt(2);bb=o2/math.sqrt(2)
+                # Each arm has two tapers; o1/o2 is power per taper.
+                # The field amplitude through two tapers is eta, times
+                # sqrt(propagation power); ideal input and 52/48 output MMI.
+                propagation=10**(-ALPHA_DB_PER_CM*(L+2*TAPER_LENGTH_UM)*1e-4/10)
+                aa=o1*math.sqrt(propagation/2);bb=o2*math.sqrt(propagation/2)
                 p3=abs(math.sqrt(.52)*aa*complex(math.cos(phase),math.sin(phase))+math.sqrt(.48)*bb)**2
                 p4=abs(math.sqrt(.48)*aa*complex(math.cos(phase),math.sin(phase))-math.sqrt(.52)*bb)**2
                 rows.append(power_point(nm,p3,p4));le.append(max(l1,l2))
@@ -141,5 +167,5 @@ def simulate(spec):
     r.update(validation_status="needs_review",summary="Numerical scalar EIM/finite-difference/TMM and steady thermal model; requires mesh and physical model review.",
         fidelity_tier="L1_fast_physics",estimated_unit_cost=10,solver_adapter="l1-fdms-tmm",native_spectra=native,te1_leakage=leak+hleak,heldout_spectra=held,thermal_estimates=heats,mode_data=list(mode_data.values()),
         solver_telemetry=dict(residual=worst,diverged=False,status="converged" if worst<=1e-6 else "not_converged"),
-        model_assumptions=["Symmetric silica-clad 220 nm TE slab EIM; scalar lateral Dirichlet finite difference, dx=35 nm; no vector/polarization or bend model.","Mode overlap assumes centered abrupt transitions from 500 nm access waveguide, not measured bend leakage.", "Ideal constant MMI splitting; fixed nominal phase, no per-corner retuning.", "Steady 2D cell-centred thermal FVM, 220 nm Si and SiO2 subcell volume-fraction conductivity, harmonic face flux; bottom T=0, top and both side faces adiabatic; 3 um x 250 nm heater at y=1 um, bulk thermo-optic coefficient and unity overlap."])
+        model_assumptions=["Symmetric silica-clad 220 nm TE slab EIM; scalar lateral Dirichlet finite difference, dx=35 nm; no vector/polarization or bend model.","15 um per taper; TE0 per-transition power eta=1-b-(1-a-b)/(1+(15/5)^2), where a,b are shifted fundamental-to-TE0/TE1 overlap powers; 5 um adiabatic scale and 2 dB/cm propagation loss are illustrative assumptions, not solved taper transmission. Fixed 100 nm equivalent lateral-offset stress (not linewidth error) by interpolating the numerical input eigenfield; TE1 is zero only at EIM cutoff, otherwise raw perturbed overlap, not actual bend leakage or a monotone width law.", "Ideal constant MMI splitting; fixed nominal phase, no per-corner retuning.", "Steady 2D cell-centred thermal FVM, 220 nm Si and SiO2 subcell volume-fraction conductivity, harmonic face flux; bottom T=0, top and both side faces adiabatic; 3 um x 250 nm heater at y=1 um, bulk thermo-optic coefficient and unity overlap."])
     return r

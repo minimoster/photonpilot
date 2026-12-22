@@ -1,6 +1,6 @@
 import importlib.util,unittest
 from unittest.mock import patch
-from photonpilot_worker.solvers.l1_fdms import material_indices,solve_modes,thermal,simulate,DependencyMissing,deps
+from photonpilot_worker.solvers.l1_fdms import material_indices,solve_modes,thermal,simulate,DependencyMissing,deps,interface_overlap,taper_efficiency
 from photonpilot_worker.physics_gates import attach_evidence
 from test_science import spec
 
@@ -42,3 +42,23 @@ class FDMS(unittest.TestCase):
             self.assertLess(r["thermal_residual"],1e-6)
         coarse=thermal(2.,200);fine=thermal(2.,200,step=.125)
         self.assertLess(abs(coarse["p_pi_mw"]-fine["p_pi_mw"])/fine["p_pi_mw"],.05)
+
+    @unittest.skipUnless(importlib.util.find_spec("scipy") and importlib.util.find_spec("numpy"),"physics dependencies missing")
+    def test_taper_and_asymmetric_mode_gate(self):
+        cutoff=interface_overlap(.3,1.55)
+        self.assertIsNone(cutoff[1]);self.assertEqual(cutoff[4],0.)
+        centered=interface_overlap(3.,1.55,delta_x=0.)
+        stress=interface_overlap(3.,1.55)
+        self.assertLess(centered[4],1e-12)
+        self.assertGreater(stress[4],.01)
+        self.assertLess(interface_overlap(3.,1.55,delta_x=.025)[4],stress[4])
+        self.assertLessEqual(taper_efficiency(stress[3],stress[4])+stress[4],1.)
+        s=spec();s.update(widths_um=[2.,2.6,3.],arm_length_um=200.,max_trials=9,width_error_nm=5,fidelity_tier="L1_fast_physics",max_cost_units=90)
+        s["wavelength_nm"]["points"]=3
+        r=attach_evidence(s,simulate(s))
+        self.assertTrue(.2<r["metrics"][0]["il_max_db"]<1.)
+        for m in r["metrics"][1:]:
+            self.assertIn("higher_order_mode_leakage",m["failed_gates"])
+        self.assertEqual(r["evidence_bundle"]["gates"][1]["status"],"fail")
+        self.assertEqual(r["evidence_bundle"]["gates"][0]["status"],"pass")
+        self.assertEqual(r["validation_status"],"needs_review")
