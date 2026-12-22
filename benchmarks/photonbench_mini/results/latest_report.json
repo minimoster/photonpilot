@@ -8,17 +8,26 @@
         "grid_or_random": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "optimizer_no_gates": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "photonpilot_gated_multifidelity": {
-          "first_qualified_cost": 236,
-          "cost_used": 236,
-          "best_qualified_score": 0.6907368924084443
+          "first_qualified_cost": 166,
+          "cost_used": 166,
+          "budget_utilization": 0.23714285714285716,
+          "rounds": 1,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.8370535968143393
         }
       }
     },
@@ -28,17 +37,26 @@
         "grid_or_random": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "optimizer_no_gates": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "photonpilot_gated_multifidelity": {
-          "first_qualified_cost": null,
-          "cost_used": 66,
-          "best_qualified_score": null
+          "first_qualified_cost": 166,
+          "cost_used": 166,
+          "budget_utilization": 0.23714285714285716,
+          "rounds": 1,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.971858471023971
         }
       }
     },
@@ -48,17 +66,26 @@
         "grid_or_random": {
           "first_qualified_cost": 500,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": 0.7698265094571323
         },
         "optimizer_no_gates": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "photonpilot_gated_multifidelity": {
-          "first_qualified_cost": 126,
-          "cost_used": 126,
-          "best_qualified_score": 0.6881950785447551
+          "first_qualified_cost": 166,
+          "cost_used": 166,
+          "budget_utilization": 0.23714285714285716,
+          "rounds": 1,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.9879194480475877
         }
       }
     },
@@ -68,17 +95,26 @@
         "grid_or_random": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "optimizer_no_gates": {
           "first_qualified_cost": 500,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": 0.6907368924084443
         },
         "photonpilot_gated_multifidelity": {
-          "first_qualified_cost": null,
-          "cost_used": 136,
-          "best_qualified_score": null
+          "first_qualified_cost": 166,
+          "cost_used": 166,
+          "budget_utilization": 0.23714285714285716,
+          "rounds": 1,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.9710743589987806
         }
       }
     },
@@ -88,17 +124,26 @@
         "grid_or_random": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "optimizer_no_gates": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "photonpilot_gated_multifidelity": {
-          "first_qualified_cost": 126,
-          "cost_used": 126,
-          "best_qualified_score": 0.6881950785447551
+          "first_qualified_cost": 166,
+          "cost_used": 166,
+          "budget_utilization": 0.23714285714285716,
+          "rounds": 1,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.9015244248508351
         }
       }
     },
@@ -108,17 +153,26 @@
         "grid_or_random": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "optimizer_no_gates": {
-          "first_qualified_cost": null,
+          "first_qualified_cost": 600,
           "cost_used": 700,
-          "best_qualified_score": null
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.9260588839027278
         },
         "photonpilot_gated_multifidelity": {
-          "first_qualified_cost": null,
-          "cost_used": 26,
-          "best_qualified_score": null
+          "first_qualified_cost": 422,
+          "cost_used": 422,
+          "budget_utilization": 0.6028571428571429,
+          "rounds": 2,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.928943922207762
         }
       }
     },
@@ -128,17 +182,26 @@
         "grid_or_random": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "optimizer_no_gates": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "photonpilot_gated_multifidelity": {
-          "first_qualified_cost": 236,
-          "cost_used": 236,
-          "best_qualified_score": 0.6881950785447551
+          "first_qualified_cost": 166,
+          "cost_used": 166,
+          "budget_utilization": 0.23714285714285716,
+          "rounds": 1,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.8370535968143393
         }
       }
     },
@@ -148,17 +211,26 @@
         "grid_or_random": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "optimizer_no_gates": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "photonpilot_gated_multifidelity": {
-          "first_qualified_cost": null,
-          "cost_used": 236,
-          "best_qualified_score": null
+          "first_qualified_cost": 166,
+          "cost_used": 166,
+          "budget_utilization": 0.23714285714285716,
+          "rounds": 1,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.8779737861855798
         }
       }
     },
@@ -168,17 +240,26 @@
         "grid_or_random": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "optimizer_no_gates": {
           "first_qualified_cost": 600,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": 0.6881950785447551
         },
         "photonpilot_gated_multifidelity": {
-          "first_qualified_cost": 246,
-          "cost_used": 246,
-          "best_qualified_score": 0.6600590760610161
+          "first_qualified_cost": 166,
+          "cost_used": 166,
+          "budget_utilization": 0.23714285714285716,
+          "rounds": 1,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.9292220215569716
         }
       }
     },
@@ -188,17 +269,26 @@
         "grid_or_random": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "optimizer_no_gates": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "photonpilot_gated_multifidelity": {
-          "first_qualified_cost": null,
-          "cost_used": 236,
-          "best_qualified_score": null
+          "first_qualified_cost": 166,
+          "cost_used": 166,
+          "budget_utilization": 0.23714285714285716,
+          "rounds": 1,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.9457212408107898
         }
       }
     },
@@ -208,17 +298,26 @@
         "grid_or_random": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "optimizer_no_gates": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "photonpilot_gated_multifidelity": {
-          "first_qualified_cost": null,
-          "cost_used": 16,
-          "best_qualified_score": null
+          "first_qualified_cost": 166,
+          "cost_used": 166,
+          "budget_utilization": 0.23714285714285716,
+          "rounds": 1,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.8725168421753504
         }
       }
     },
@@ -228,17 +327,26 @@
         "grid_or_random": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "optimizer_no_gates": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "photonpilot_gated_multifidelity": {
-          "first_qualified_cost": 126,
-          "cost_used": 126,
-          "best_qualified_score": 0.6881950785447551
+          "first_qualified_cost": 166,
+          "cost_used": 166,
+          "budget_utilization": 0.23714285714285716,
+          "rounds": 1,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.8910218283186828
         }
       }
     },
@@ -248,17 +356,26 @@
         "grid_or_random": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "optimizer_no_gates": {
           "first_qualified_cost": 100,
           "cost_used": 700,
-          "best_qualified_score": 0.823767327055586
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.9199078377752422
         },
         "photonpilot_gated_multifidelity": {
-          "first_qualified_cost": 126,
-          "cost_used": 126,
-          "best_qualified_score": 0.6907368924084443
+          "first_qualified_cost": 166,
+          "cost_used": 166,
+          "budget_utilization": 0.23714285714285716,
+          "rounds": 1,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.7909745889686923
         }
       }
     },
@@ -268,17 +385,26 @@
         "grid_or_random": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "optimizer_no_gates": {
           "first_qualified_cost": 300,
           "cost_used": 700,
-          "best_qualified_score": 0.6881950785447551
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.8245738852854498
         },
         "photonpilot_gated_multifidelity": {
-          "first_qualified_cost": null,
-          "cost_used": 136,
-          "best_qualified_score": null
+          "first_qualified_cost": 422,
+          "cost_used": 422,
+          "budget_utilization": 0.6028571428571429,
+          "rounds": 2,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.92738119918134
         }
       }
     },
@@ -288,17 +414,26 @@
         "grid_or_random": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "optimizer_no_gates": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "photonpilot_gated_multifidelity": {
-          "first_qualified_cost": 126,
-          "cost_used": 126,
-          "best_qualified_score": 0.9260588839027278
+          "first_qualified_cost": 166,
+          "cost_used": 166,
+          "budget_utilization": 0.23714285714285716,
+          "rounds": 1,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.9650655666144975
         }
       }
     },
@@ -308,17 +443,26 @@
         "grid_or_random": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "optimizer_no_gates": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "photonpilot_gated_multifidelity": {
-          "first_qualified_cost": null,
-          "cost_used": 136,
-          "best_qualified_score": null
+          "first_qualified_cost": 166,
+          "cost_used": 166,
+          "budget_utilization": 0.23714285714285716,
+          "rounds": 1,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.9571239872674188
         }
       }
     },
@@ -328,17 +472,26 @@
         "grid_or_random": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "optimizer_no_gates": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "photonpilot_gated_multifidelity": {
-          "first_qualified_cost": null,
-          "cost_used": 36,
-          "best_qualified_score": null
+          "first_qualified_cost": 166,
+          "cost_used": 166,
+          "budget_utilization": 0.23714285714285716,
+          "rounds": 1,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.635553822230707
         }
       }
     },
@@ -348,17 +501,26 @@
         "grid_or_random": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "optimizer_no_gates": {
           "first_qualified_cost": 600,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": 0.9260588839027278
         },
         "photonpilot_gated_multifidelity": {
-          "first_qualified_cost": 126,
-          "cost_used": 126,
-          "best_qualified_score": 0.6009960570521901
+          "first_qualified_cost": 166,
+          "cost_used": 166,
+          "budget_utilization": 0.23714285714285716,
+          "rounds": 1,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.6051817268495613
         }
       }
     },
@@ -368,17 +530,26 @@
         "grid_or_random": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "optimizer_no_gates": {
           "first_qualified_cost": 600,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": 0.9064200695038193
         },
         "photonpilot_gated_multifidelity": {
-          "first_qualified_cost": null,
-          "cost_used": 36,
-          "best_qualified_score": null
+          "first_qualified_cost": 166,
+          "cost_used": 166,
+          "budget_utilization": 0.23714285714285716,
+          "rounds": 1,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.5631936059496646
         }
       }
     },
@@ -388,17 +559,26 @@
         "grid_or_random": {
           "first_qualified_cost": null,
           "cost_used": 700,
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
           "best_qualified_score": null
         },
         "optimizer_no_gates": {
           "first_qualified_cost": 200,
           "cost_used": 700,
-          "best_qualified_score": 0.6881950785447551
+          "budget_utilization": 1.0,
+          "rounds": 7,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.7601970313755478
         },
         "photonpilot_gated_multifidelity": {
-          "first_qualified_cost": null,
-          "cost_used": 46,
-          "best_qualified_score": null
+          "first_qualified_cost": 166,
+          "cost_used": 166,
+          "budget_utilization": 0.23714285714285716,
+          "rounds": 1,
+          "unsafe_accepted": 0,
+          "best_qualified_score": 0.7491558257521174
         }
       }
     }
@@ -410,23 +590,29 @@
       "median": 500,
       "p90": 500,
       "capped_expected_cost": 690,
-      "best_score_mean": 0.7698265094571323
+      "best_score_mean": 0.7698265094571323,
+      "mean_budget_utilization": 1.0,
+      "mean_rounds": 7
     },
     "optimizer_no_gates": {
-      "success_at_cap": 0.35,
-      "mean": 414.2857142857143,
-      "median": 500,
+      "success_at_cap": 0.4,
+      "mean": 437.5,
+      "median": 550.0,
       "p90": 600,
-      "capped_expected_cost": 600,
-      "best_score_mean": 0.7730812012149776
+      "capped_expected_cost": 595,
+      "best_score_mean": 0.8302685703373393,
+      "mean_budget_utilization": 1.0,
+      "mean_rounds": 7
     },
     "photonpilot_gated_multifidelity": {
-      "success_at_cap": 0.45,
-      "mean": 163.77777777777777,
-      "median": 126,
-      "p90": 246,
-      "capped_expected_cost": 458.7,
-      "best_score_mean": 0.702374235112427
+      "success_at_cap": 1.0,
+      "mean": 191.6,
+      "median": 166.0,
+      "p90": 166,
+      "capped_expected_cost": 191.6,
+      "best_score_mean": 0.8572756930309494,
+      "mean_budget_utilization": 0.27371428571428574,
+      "mean_rounds": 1.1
     }
   },
   "status": "ok",
@@ -436,10 +622,10 @@
     "python": "3.13.1",
     "os": "Windows",
     "arch": "AMD64",
-    "git_sha": "d6a1c5779736cfa717bd3eade0ac192951ffac24"
+    "git_sha": "14f4cf8e068764101689bc5b9d9b7f3098f09595"
   },
   "seed": 42,
-  "elapsed_seconds": 7.0376,
+  "elapsed_seconds": 17.4553,
   "baselines": [
     "grid_or_random",
     "optimizer_no_gates",
@@ -13022,17 +13208,17 @@
         "photonpilot_gated_multifidelity": {
           "status": "ok",
           "budget": 700,
-          "cost_used": 126,
-          "attempts": 18,
+          "cost_used": 166,
+          "attempts": 22,
           "picked": {
-            "width_um": 2.16,
-            "arm_length_um": 196.0,
-            "score": 0.6881950785447551,
+            "width_um": 2.223,
+            "arm_length_um": 198.4,
+            "score": 0.971858471023971,
             "physics_ok": true,
             "failed_gates": [],
             "proxy_level": 2
           },
-          "first_qualified_cost": 126,
+          "first_qualified_cost": 166,
           "unsafe_evaluations": 3,
           "unsafe_accepted": 0,
           "trace": [
@@ -13849,9 +14035,9 @@
               "cumulative_cost": 13
             },
             {
-              "width_um": 2.055,
-              "arm_length_um": 196.0,
-              "score": 0.5509953075137206,
+              "width_um": 2.104272,
+              "arm_length_um": 200.162443,
+              "score": 0.7523814181223264,
               "numeric_pass": true,
               "physics_ok": true,
               "failed_gates": [],
@@ -13859,14 +14045,14 @@
                 {
                   "gate_id": "energy_conservation",
                   "status": "pass",
-                  "measured": 0.9309431867634732,
+                  "measured": 0.9300584676302656,
                   "threshold": 1.001,
                   "message": "Maximum normalized P3 + P4"
                 },
                 {
                   "gate_id": "higher_order_mode_leakage",
                   "status": "pass",
-                  "measured": 0.0,
+                  "measured": 5.4199958527999324e-05,
                   "threshold": 0.01,
                   "message": "Normalized TE1 leakage; omitted when not measured"
                 },
@@ -13887,23 +14073,23 @@
                 {
                   "gate_id": "heldout_corner_check",
                   "status": "pass",
-                  "measured": 1.0470793673100331,
+                  "measured": 1.024203525415075,
                   "threshold": 5,
                   "message": "Maximum matched-wavelength ER change on opposite-arm corners"
                 }
               ],
               "synthetic_injection": null,
               "metrics": {
-                "width_um": 2.055,
-                "er_min_db": 31.477830458341653,
-                "il_max_db": 0.3638574271127795,
-                "er_change_max_db": 0.7752695032450774,
+                "width_um": 2.104272,
+                "er_min_db": 31.47055338465654,
+                "il_max_db": 0.3679918732335466,
+                "er_change_max_db": 0.749100099436049,
                 "passes": true
               },
               "thermal": {
-                "width_um": 2.055,
-                "p_pi_mw": 19.1476125,
-                "relative_thermal_crosstalk": 0.015102117788447885
+                "width_um": 2.104272,
+                "p_pi_mw": 19.382478524928,
+                "relative_thermal_crosstalk": 0.015210304606168576
               },
               "proxy_level": 0,
               "provenance": "compact-physics-l0",
@@ -13911,9 +14097,9 @@
               "cumulative_cost": 14
             },
             {
-              "width_um": 2.055,
-              "arm_length_um": 132.0,
-              "score": -0.007153756226981195,
+              "width_um": 1.425,
+              "arm_length_um": 260.0,
+              "score": -0.008312861970106762,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -13921,7 +14107,7 @@
                 {
                   "gate_id": "energy_conservation",
                   "status": "pass",
-                  "measured": 0.9309431867634732,
+                  "measured": 0.9199069945708969,
                   "threshold": 1.001,
                   "message": "Maximum normalized P3 + P4"
                 },
@@ -13949,23 +14135,23 @@
                 {
                   "gate_id": "heldout_corner_check",
                   "status": "pass",
-                  "measured": 0.7008721102877828,
+                  "measured": 2.5542157458112342,
                   "threshold": 5,
                   "message": "Maximum matched-wavelength ER change on opposite-arm corners"
                 }
               ],
               "synthetic_injection": null,
               "metrics": {
-                "width_um": 2.055,
-                "er_min_db": 31.477830458341653,
-                "il_max_db": 0.3638574271127795,
-                "er_change_max_db": 0.519453963283091,
+                "width_um": 1.425,
+                "er_min_db": 31.487540032265965,
+                "il_max_db": 0.4156430985053401,
+                "er_change_max_db": 2.194574555897873,
                 "passes": true
               },
               "thermal": {
-                "width_um": 2.055,
-                "p_pi_mw": 19.1476125,
-                "relative_thermal_crosstalk": 0.015102117788447885
+                "width_um": 1.425,
+                "p_pi_mw": 18.0703125,
+                "relative_thermal_crosstalk": 0.028934388675744944
               },
               "proxy_level": 0,
               "provenance": "compact-physics-l0",
@@ -13973,9 +14159,9 @@
               "cumulative_cost": 15
             },
             {
-              "width_um": 1.421478,
-              "arm_length_um": 225.178318,
-              "score": -0.008329250865237392,
+              "width_um": 2.37,
+              "arm_length_um": 140.0,
+              "score": -0.00866745759279681,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -13983,14 +14169,14 @@
                 {
                   "gate_id": "energy_conservation",
                   "status": "pass",
-                  "measured": 0.9197334952243624,
+                  "measured": 0.9142682134405887,
                   "threshold": 1.001,
                   "message": "Maximum normalized P3 + P4"
                 },
                 {
                   "gate_id": "higher_order_mode_leakage",
                   "status": "pass",
-                  "measured": 0.0,
+                  "measured": 0.007737200000000002,
                   "threshold": 0.01,
                   "message": "Normalized TE1 leakage; omitted when not measured"
                 },
@@ -14011,23 +14197,23 @@
                 {
                   "gate_id": "heldout_corner_check",
                   "status": "pass",
-                  "measured": 2.2236536670958174,
+                  "measured": 0.5670147181022784,
                   "threshold": 5,
                   "message": "Maximum matched-wavelength ER change on opposite-arm corners"
                 }
               ],
               "synthetic_injection": null,
               "metrics": {
-                "width_um": 1.421478,
-                "er_min_db": 31.487166475796016,
-                "il_max_db": 0.41646254326579635,
-                "er_change_max_db": 1.9077568889546939,
+                "width_um": 2.37,
+                "er_min_db": 31.413097047589925,
+                "il_max_db": 0.44239937130426926,
+                "er_change_max_db": 0.38787828189332174,
                 "passes": true
               },
               "thermal": {
-                "width_um": 1.421478,
-                "p_pi_mw": 18.074330570178,
-                "relative_thermal_crosstalk": 0.028914652691719937
+                "width_um": 2.37,
+                "p_pi_mw": 21.0258,
+                "relative_thermal_crosstalk": 0.017501287994466243
               },
               "proxy_level": 0,
               "provenance": "compact-physics-l0",
@@ -14097,9 +14283,71 @@
               "cumulative_cost": 26
             },
             {
-              "width_um": 2.16,
-              "arm_length_um": 196.0,
-              "score": 0.6881950785447551,
+              "width_um": 2.034,
+              "arm_length_um": 191.2,
+              "score": 0.17814515701315206,
+              "numeric_pass": false,
+              "physics_ok": true,
+              "failed_gates": [],
+              "gates": [
+                {
+                  "gate_id": "energy_conservation",
+                  "status": "pass",
+                  "measured": 0.9312238878331833,
+                  "threshold": 1.001,
+                  "message": "Maximum normalized P3 + P4"
+                },
+                {
+                  "gate_id": "higher_order_mode_leakage",
+                  "status": "pass",
+                  "measured": 0.0,
+                  "threshold": 0.01,
+                  "message": "Normalized TE1 leakage; omitted when not measured"
+                },
+                {
+                  "gate_id": "solver_convergence",
+                  "status": "pass",
+                  "measured": 1e-08,
+                  "threshold": 1e-06,
+                  "message": "Residual and termination status"
+                },
+                {
+                  "gate_id": "spectral_contract_integrity",
+                  "status": "pass",
+                  "measured": null,
+                  "threshold": null,
+                  "message": "Fixed-drive paired arithmetic; native coverage required for solver evidence"
+                },
+                {
+                  "gate_id": "heldout_corner_check",
+                  "status": "pass",
+                  "measured": 1.0401867310044821,
+                  "threshold": 5,
+                  "message": "Maximum matched-wavelength ER change on opposite-arm corners"
+                }
+              ],
+              "synthetic_injection": null,
+              "metrics": {
+                "width_um": 2.034,
+                "er_min_db": 31.48062899601235,
+                "il_max_db": 0.3625461361090063,
+                "er_change_max_db": 0.7741993429212215,
+                "passes": true
+              },
+              "thermal": {
+                "width_um": 2.034,
+                "p_pi_mw": 19.054152,
+                "relative_thermal_crosstalk": 0.015107398653604703
+              },
+              "proxy_level": 1,
+              "provenance": "compact-physics-l0",
+              "cost": 10,
+              "cumulative_cost": 36
+            },
+            {
+              "width_um": 2.223,
+              "arm_length_um": 198.4,
+              "score": 0.9832536337387752,
               "numeric_pass": true,
               "physics_ok": true,
               "failed_gates": [],
@@ -14107,14 +14355,200 @@
                 {
                   "gate_id": "energy_conservation",
                   "status": "pass",
-                  "measured": 0.9283221212146552,
+                  "measured": 0.9253461671718395,
                   "threshold": 1.001,
                   "message": "Maximum normalized P3 + P4"
                 },
                 {
                   "gate_id": "higher_order_mode_leakage",
                   "status": "pass",
-                  "measured": 0.0005888000000000011,
+                  "measured": 0.0018813079999999943,
+                  "threshold": 0.01,
+                  "message": "Normalized TE1 leakage; omitted when not measured"
+                },
+                {
+                  "gate_id": "solver_convergence",
+                  "status": "pass",
+                  "measured": 1e-08,
+                  "threshold": 1e-06,
+                  "message": "Residual and termination status"
+                },
+                {
+                  "gate_id": "spectral_contract_integrity",
+                  "status": "pass",
+                  "measured": null,
+                  "threshold": null,
+                  "message": "Fixed-drive paired arithmetic; native coverage required for solver evidence"
+                },
+                {
+                  "gate_id": "heldout_corner_check",
+                  "status": "pass",
+                  "measured": 0.9151517528184101,
+                  "threshold": 5,
+                  "message": "Maximum matched-wavelength ER change on opposite-arm corners"
+                }
+              ],
+              "synthetic_injection": null,
+              "metrics": {
+                "width_um": 2.223,
+                "er_min_db": 31.448795898129557,
+                "il_max_db": 0.3900676156437008,
+                "er_change_max_db": 0.6496892143079478,
+                "passes": true
+              },
+              "thermal": {
+                "width_um": 2.223,
+                "p_pi_mw": 20.0381805,
+                "relative_thermal_crosstalk": 0.01599076197445601
+              },
+              "proxy_level": 1,
+              "provenance": "compact-physics-l0",
+              "cost": 10,
+              "cumulative_cost": 46
+            },
+            {
+              "width_um": 2.18625,
+              "arm_length_um": 201.2,
+              "score": 0.9417039010084398,
+              "numeric_pass": true,
+              "physics_ok": true,
+              "failed_gates": [],
+              "gates": [
+                {
+                  "gate_id": "energy_conservation",
+                  "status": "pass",
+                  "measured": 0.9272124272340249,
+                  "threshold": 1.001,
+                  "message": "Maximum normalized P3 + P4"
+                },
+                {
+                  "gate_id": "higher_order_mode_leakage",
+                  "status": "pass",
+                  "measured": 0.0010385937499999948,
+                  "threshold": 0.01,
+                  "message": "Normalized TE1 leakage; omitted when not measured"
+                },
+                {
+                  "gate_id": "solver_convergence",
+                  "status": "pass",
+                  "measured": 1e-08,
+                  "threshold": 1e-06,
+                  "message": "Residual and termination status"
+                },
+                {
+                  "gate_id": "spectral_contract_integrity",
+                  "status": "pass",
+                  "measured": null,
+                  "threshold": null,
+                  "message": "Fixed-drive paired arithmetic; native coverage required for solver evidence"
+                },
+                {
+                  "gate_id": "heldout_corner_check",
+                  "status": "pass",
+                  "measured": 0.958366008218384,
+                  "threshold": 5,
+                  "message": "Maximum matched-wavelength ER change on opposite-arm corners"
+                }
+              ],
+              "synthetic_injection": null,
+              "metrics": {
+                "width_um": 2.18625,
+                "er_min_db": 31.456182726335072,
+                "il_max_db": 0.3813121992501638,
+                "er_change_max_db": 0.6866985992603034,
+                "passes": true
+              },
+              "thermal": {
+                "width_um": 2.18625,
+                "p_pi_mw": 19.82166328125,
+                "relative_thermal_crosstalk": 0.01568826534864697
+              },
+              "proxy_level": 1,
+              "provenance": "compact-physics-l0",
+              "cost": 10,
+              "cumulative_cost": 56
+            },
+            {
+              "width_um": 2.261961,
+              "arm_length_um": 202.445628,
+              "score": 0.8251034713419265,
+              "numeric_pass": true,
+              "physics_ok": true,
+              "failed_gates": [],
+              "gates": [
+                {
+                  "gate_id": "energy_conservation",
+                  "status": "pass",
+                  "measured": 0.9229709121589091,
+                  "threshold": 1.001,
+                  "message": "Maximum normalized P3 + P4"
+                },
+                {
+                  "gate_id": "higher_order_mode_leakage",
+                  "status": "pass",
+                  "measured": 0.0030461021079319943,
+                  "threshold": 0.01,
+                  "message": "Normalized TE1 leakage; omitted when not measured"
+                },
+                {
+                  "gate_id": "solver_convergence",
+                  "status": "pass",
+                  "measured": 1e-08,
+                  "threshold": 1e-06,
+                  "message": "Residual and termination status"
+                },
+                {
+                  "gate_id": "spectral_contract_integrity",
+                  "status": "pass",
+                  "measured": null,
+                  "threshold": null,
+                  "message": "Fixed-drive paired arithmetic; native coverage required for solver evidence"
+                },
+                {
+                  "gate_id": "heldout_corner_check",
+                  "status": "pass",
+                  "measured": 0.9030299402981257,
+                  "threshold": 5,
+                  "message": "Maximum matched-wavelength ER change on opposite-arm corners"
+                }
+              ],
+              "synthetic_injection": null,
+              "metrics": {
+                "width_um": 2.261961,
+                "er_min_db": 31.440307254306536,
+                "il_max_db": 0.40123585978181003,
+                "er_change_max_db": 0.634749447395329,
+                "passes": true
+              },
+              "thermal": {
+                "width_um": 2.261961,
+                "p_pi_mw": 20.2809980948445,
+                "relative_thermal_crosstalk": 0.01635326239244608
+              },
+              "proxy_level": 1,
+              "provenance": "compact-physics-l0",
+              "cost": 10,
+              "cumulative_cost": 66
+            },
+            {
+              "width_um": 2.223,
+              "arm_length_um": 198.4,
+              "score": 0.971858471023971,
+              "numeric_pass": true,
+              "physics_ok": true,
+              "failed_gates": [],
+              "gates": [
+                {
+                  "gate_id": "energy_conservation",
+                  "status": "pass",
+                  "measured": 0.9253461671718395,
+                  "threshold": 1.001,
+                  "message": "Maximum normalized P3 + P4"
+                },
+                {
+                  "gate_id": "higher_order_mode_leakage",
+                  "status": "pass",
+                  "measured": 0.0018813079999999943,
                   "threshold": 0.01,
                   "message": "Normalized TE1 leakage; omitted when not measured"
                 },
@@ -14135,30 +14569,31 @@
                 {
                   "gate_id": "heldout_corner_check",
                   "status": "pass",
-                  "measured": 0.9548483113988482,
+                  "measured": 0.9151517528184101,
                   "threshold": 5,
                   "message": "Maximum matched-wavelength ER change on opposite-arm corners"
                 }
               ],
               "synthetic_injection": null,
               "metrics": {
-                "width_um": 2.16,
-                "er_min_db": 31.4610974605525,
-                "il_max_db": 0.37611413176559033,
-                "er_change_max_db": 0.6887434021053522,
+                "width_um": 2.223,
+                "er_min_db": 31.448795898129557,
+                "il_max_db": 0.3900676156437008,
+                "er_change_max_db": 0.6496892143079478,
                 "passes": true
               },
               "thermal": {
-                "width_um": 2.16,
-                "p_pi_mw": 19.67445,
-                "relative_thermal_crosstalk": 0.015501771100099095
+                "width_um": 2.223,
+                "p_pi_mw": 20.0381805,
+                "relative_thermal_crosstalk": 0.01599076197445601
               },
               "proxy_level": 2,
               "provenance": "compact-physics-l0",
               "cost": 100,
-              "cumulative_cost": 126
+              "cumulative_cost": 166
             }
-          ]
+          ],
+          "rounds": 1
         },
         "photonpilot_pi_live": {
           "status": "not_run",
@@ -14184,7 +14619,7 @@
             {
               "width_um": 1.278,
               "arm_length_um": 200,
-              "score": -53.46118552917094,
+              "score": -48.02184080484315,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -14235,9 +14670,9 @@
               },
               "thermal": {
                 "width_um": 1.278,
-                "p_pi_mw": 48.41494044855053,
-                "relative_thermal_crosstalk": 0.02045379034088587,
-                "thermal_residual": 2.4558986262704566e-14,
+                "p_pi_mw": 16.194589241263028,
+                "relative_thermal_crosstalk": 0.16923715969066203,
+                "thermal_residual": 1.178616215478335e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -14248,7 +14683,7 @@
             {
               "width_um": 1.908,
               "arm_length_um": 200,
-              "score": -54.521010881588175,
+              "score": -49.07170473866928,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -14299,9 +14734,9 @@
               },
               "thermal": {
                 "width_um": 1.908,
-                "p_pi_mw": 49.55708262032462,
-                "relative_thermal_crosstalk": 0.021592752608787884,
-                "thermal_residual": 3.134261699260553e-14,
+                "p_pi_mw": 16.647758779088296,
+                "relative_thermal_crosstalk": 0.1741484064883292,
+                "thermal_residual": 1.6373873110157858e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -14312,7 +14747,7 @@
             {
               "width_um": 2.58,
               "arm_length_um": 200,
-              "score": -59.58044803343737,
+              "score": -53.343851213069534,
               "numeric_pass": false,
               "physics_ok": false,
               "failed_gates": [
@@ -14365,9 +14800,9 @@
               },
               "thermal": {
                 "width_um": 2.58,
-                "p_pi_mw": 53.28875236209122,
-                "relative_thermal_crosstalk": 0.025524146925183115,
-                "thermal_residual": 4.039460117617506e-14,
+                "p_pi_mw": 17.796913569670377,
+                "relative_thermal_crosstalk": 0.18805326899214428,
+                "thermal_residual": 1.5688196450934775e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -14378,7 +14813,7 @@
             {
               "width_um": 2.242796,
               "arm_length_um": 200,
-              "score": -56.53696805455877,
+              "score": -50.883957587873994,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -14429,9 +14864,9 @@
               },
               "thermal": {
                 "width_um": 2.242796,
-                "p_pi_mw": 51.16732563508886,
-                "relative_thermal_crosstalk": 0.023239690786227545,
-                "thermal_residual": 2.0162653482843823e-14,
+                "p_pi_mw": 17.194892713233347,
+                "relative_thermal_crosstalk": 0.18056981553717605,
+                "thermal_residual": 2.353733212664718e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -14442,7 +14877,7 @@
             {
               "width_um": 0.952523,
               "arm_length_um": 200,
-              "score": -52.99515256919887,
+              "score": -47.49521169481127,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -14493,9 +14928,9 @@
               },
               "thermal": {
                 "width_um": 0.952523,
-                "p_pi_mw": 47.70766996910615,
-                "relative_thermal_crosstalk": 0.01973823476826814,
-                "thermal_residual": 2.808366667345936e-14,
+                "p_pi_mw": 15.867496913518696,
+                "relative_thermal_crosstalk": 0.16607285799715615,
+                "thermal_residual": 1.2450527148612125e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -14506,7 +14941,7 @@
             {
               "width_um": 1.477562,
               "arm_length_um": 200,
-              "score": -53.30896451214438,
+              "score": -47.8937476284706,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -14557,9 +14992,9 @@
               },
               "thermal": {
                 "width_um": 1.477562,
-                "p_pi_mw": 48.41494044855053,
-                "relative_thermal_crosstalk": 0.02045379034088587,
-                "thermal_residual": 2.4558986262704566e-14,
+                "p_pi_mw": 16.20396517003397,
+                "relative_thermal_crosstalk": 0.1693191147566791,
+                "thermal_residual": 9.422457630019113e-14,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -14570,7 +15005,7 @@
             {
               "width_um": 1.368743,
               "arm_length_um": 200,
-              "score": -53.38493293588361,
+              "score": -47.959403509534894,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -14621,9 +15056,9 @@
               },
               "thermal": {
                 "width_um": 1.368743,
-                "p_pi_mw": 48.41494044855053,
-                "relative_thermal_crosstalk": 0.02045379034088587,
-                "thermal_residual": 2.4558986262704566e-14,
+                "p_pi_mw": 16.199940249993194,
+                "relative_thermal_crosstalk": 0.16928418351982263,
+                "thermal_residual": 1.8983127100909216e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -14634,7 +15069,7 @@
             {
               "width_um": 2.44659,
               "arm_length_um": 200,
-              "score": -56.79261616567482,
+              "score": -51.20671691148525,
               "numeric_pass": false,
               "physics_ok": false,
               "failed_gates": [
@@ -14687,9 +15122,9 @@
               },
               "thermal": {
                 "width_um": 2.44659,
-                "p_pi_mw": 51.16732563508886,
-                "relative_thermal_crosstalk": 0.023239690786227545,
-                "thermal_residual": 2.0162653482843823e-14,
+                "p_pi_mw": 17.217141606722738,
+                "relative_thermal_crosstalk": 0.18081905064276396,
+                "thermal_residual": 2.1588451436359598e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -14700,7 +15135,7 @@
             {
               "width_um": 2.321069,
               "arm_length_um": 200,
-              "score": -56.61615621806628,
+              "score": -50.99678468233484,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -14751,9 +15186,9 @@
               },
               "thermal": {
                 "width_um": 2.321069,
-                "p_pi_mw": 51.16732563508886,
-                "relative_thermal_crosstalk": 0.023239690786227545,
-                "thermal_residual": 2.0162653482843823e-14,
+                "p_pi_mw": 17.206023216701034,
+                "relative_thermal_crosstalk": 0.18069486235654078,
+                "thermal_residual": 2.0712397690829843e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -14764,7 +15199,7 @@
             {
               "width_um": 2.773577,
               "arm_length_um": 200,
-              "score": -60.07776091855382,
+              "score": -54.141947965255255,
               "numeric_pass": false,
               "physics_ok": false,
               "failed_gates": [
@@ -14817,9 +15252,9 @@
               },
               "thermal": {
                 "width_um": 2.773577,
-                "p_pi_mw": 53.28875236209122,
-                "relative_thermal_crosstalk": 0.025524146925183115,
-                "thermal_residual": 4.039460117617506e-14,
+                "p_pi_mw": 17.89167771961931,
+                "relative_thermal_crosstalk": 0.18919782297614615,
+                "thermal_residual": 2.1837778442419305e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -14830,7 +15265,7 @@
             {
               "width_um": 1.082572,
               "arm_length_um": 200,
-              "score": -53.66525778874239,
+              "score": -48.11798068625412,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -14881,9 +15316,9 @@
               },
               "thermal": {
                 "width_um": 1.082572,
-                "p_pi_mw": 48.41494044855053,
-                "relative_thermal_crosstalk": 0.02045379034088587,
-                "thermal_residual": 2.4558986262704566e-14,
+                "p_pi_mw": 16.153638295127948,
+                "relative_thermal_crosstalk": 0.1688650406238543,
+                "thermal_residual": 1.205016074807288e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -14894,7 +15329,7 @@
             {
               "width_um": 1.786036,
               "arm_length_um": 200,
-              "score": -54.53248719959934,
+              "score": -49.05672571285988,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -14945,9 +15380,9 @@
               },
               "thermal": {
                 "width_um": 1.786036,
-                "p_pi_mw": 49.55708262032462,
-                "relative_thermal_crosstalk": 0.021592752608787884,
-                "thermal_residual": 3.134261699260553e-14,
+                "p_pi_mw": 16.638481485974825,
+                "relative_thermal_crosstalk": 0.17405297287328975,
+                "thermal_residual": 1.707781965588579e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -14970,7 +15405,7 @@
             {
               "width_um": 1.278,
               "arm_length_um": 200,
-              "score": -53.46118552917094,
+              "score": -48.02184080484315,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -15021,9 +15456,9 @@
               },
               "thermal": {
                 "width_um": 1.278,
-                "p_pi_mw": 48.41494044855053,
-                "relative_thermal_crosstalk": 0.02045379034088587,
-                "thermal_residual": 2.4558986262704566e-14,
+                "p_pi_mw": 16.194589241263028,
+                "relative_thermal_crosstalk": 0.16923715969066203,
+                "thermal_residual": 1.178616215478335e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -15034,7 +15469,7 @@
             {
               "width_um": 1.908,
               "arm_length_um": 200,
-              "score": -54.521010881588175,
+              "score": -49.07170473866928,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -15085,9 +15520,9 @@
               },
               "thermal": {
                 "width_um": 1.908,
-                "p_pi_mw": 49.55708262032462,
-                "relative_thermal_crosstalk": 0.021592752608787884,
-                "thermal_residual": 3.134261699260553e-14,
+                "p_pi_mw": 16.647758779088296,
+                "relative_thermal_crosstalk": 0.1741484064883292,
+                "thermal_residual": 1.6373873110157858e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -15098,7 +15533,7 @@
             {
               "width_um": 2.58,
               "arm_length_um": 200,
-              "score": -59.58044803343737,
+              "score": -53.343851213069534,
               "numeric_pass": false,
               "physics_ok": false,
               "failed_gates": [
@@ -15151,9 +15586,9 @@
               },
               "thermal": {
                 "width_um": 2.58,
-                "p_pi_mw": 53.28875236209122,
-                "relative_thermal_crosstalk": 0.025524146925183115,
-                "thermal_residual": 4.039460117617506e-14,
+                "p_pi_mw": 17.796913569670377,
+                "relative_thermal_crosstalk": 0.18805326899214428,
+                "thermal_residual": 1.5688196450934775e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -15162,9 +15597,9 @@
               "cumulative_cost": 3
             },
             {
-              "width_um": 1.543945,
+              "width_um": 1.535742,
               "arm_length_um": 200,
-              "score": -54.618063772394606,
+              "score": -48.77441557554946,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -15172,7 +15607,7 @@
                 {
                   "gate_id": "energy_conservation",
                   "status": "pass",
-                  "measured": 0.9250488822671786,
+                  "measured": 0.9247392657958164,
                   "threshold": 1.001,
                   "message": "Maximum normalized P3 + P4"
                 },
@@ -15200,24 +15635,24 @@
                 {
                   "gate_id": "heldout_corner_check",
                   "status": "pass",
-                  "measured": 1.733878754725005,
+                  "measured": 1.7486531145145676,
                   "threshold": 5,
                   "message": "Maximum matched-wavelength ER change on opposite-arm corners"
                 }
               ],
               "synthetic_injection": null,
               "metrics": {
-                "width_um": 1.543945,
-                "er_min_db": 31.497306047074932,
-                "il_max_db": 0.3914285608293886,
-                "er_change_max_db": 1.4469148414285726,
+                "width_um": 1.535742,
+                "er_min_db": 31.49680831389187,
+                "il_max_db": 0.3928827523889675,
+                "er_change_max_db": 1.4618846450822929,
                 "passes": true
               },
               "thermal": {
-                "width_um": 1.543945,
-                "p_pi_mw": 49.55708262032462,
-                "relative_thermal_crosstalk": 0.021592752608787884,
-                "thermal_residual": 3.134261699260553e-14,
+                "width_um": 1.535742,
+                "p_pi_mw": 16.5103818141993,
+                "relative_thermal_crosstalk": 0.17269658613435143,
+                "thermal_residual": 1.3360449184220556e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -15226,9 +15661,9 @@
               "cumulative_cost": 4
             },
             {
-              "width_um": 0.945117,
+              "width_um": 0.908203,
               "arm_length_um": 200,
-              "score": -53.00532941012388,
+              "score": -47.55540943256962,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -15236,7 +15671,7 @@
                 {
                   "gate_id": "energy_conservation",
                   "status": "pass",
-                  "measured": 0.8854339165156445,
+                  "measured": 0.881916250809236,
                   "threshold": 1.001,
                   "message": "Maximum normalized P3 + P4"
                 },
@@ -15264,24 +15699,24 @@
                 {
                   "gate_id": "heldout_corner_check",
                   "status": "pass",
-                  "measured": 3.6514177126659177,
+                  "measured": 3.8812729279877445,
                   "threshold": 5,
                   "message": "Maximum matched-wavelength ER change on opposite-arm corners"
                 }
               ],
               "synthetic_injection": null,
               "metrics": {
-                "width_um": 0.945117,
-                "er_min_db": 31.38774526299535,
-                "il_max_db": 0.5815923942431549,
-                "er_change_max_db": 3.4170330156119064,
+                "width_um": 0.908203,
+                "er_min_db": 31.375573846553202,
+                "il_max_db": 0.5988893255774709,
+                "er_change_max_db": 3.6518505582324323,
                 "passes": true
               },
               "thermal": {
-                "width_um": 0.945117,
-                "p_pi_mw": 47.70766996910615,
-                "relative_thermal_crosstalk": 0.01973823476826814,
-                "thermal_residual": 2.808366667345936e-14,
+                "width_um": 0.908203,
+                "p_pi_mw": 15.866534481276823,
+                "relative_thermal_crosstalk": 0.16606781652533545,
+                "thermal_residual": 1.235044396213627e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -15290,9 +15725,9 @@
               "cumulative_cost": 5
             },
             {
-              "width_um": 1.059961,
+              "width_um": 1.023047,
               "arm_length_um": 200,
-              "score": -53.69238214887011,
+              "score": -47.95382141916488,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -15300,7 +15735,7 @@
                 {
                   "gate_id": "energy_conservation",
                   "status": "pass",
-                  "measured": 0.895614245162388,
+                  "measured": 0.8924696201295395,
                   "threshold": 1.001,
                   "message": "Maximum normalized P3 + P4"
                 },
@@ -15328,24 +15763,24 @@
                 {
                   "gate_id": "heldout_corner_check",
                   "status": "pass",
-                  "measured": 3.069025501541219,
+                  "measured": 3.2372866665751303,
                   "threshold": 5,
                   "message": "Maximum matched-wavelength ER change on opposite-arm corners"
                 }
               ],
               "synthetic_injection": null,
               "metrics": {
-                "width_um": 1.059961,
-                "er_min_db": 31.42119669735203,
-                "il_max_db": 0.5319198129867074,
-                "er_change_max_db": 2.818883178357545,
+                "width_um": 1.023047,
+                "er_min_db": 31.411155129937033,
+                "il_max_db": 0.5472025658509234,
+                "er_change_max_db": 2.9924494008326903,
                 "passes": true
               },
               "thermal": {
-                "width_um": 1.059961,
-                "p_pi_mw": 48.41494044855053,
-                "relative_thermal_crosstalk": 0.02045379034088587,
-                "thermal_residual": 2.4558986262704566e-14,
+                "width_um": 1.023047,
+                "p_pi_mw": 16.065788869402127,
+                "relative_thermal_crosstalk": 0.16803569362338883,
+                "thermal_residual": 1.682016974854273e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -15356,7 +15791,7 @@
             {
               "width_um": 0.9,
               "arm_length_um": 200,
-              "score": -53.069015103289615,
+              "score": -47.5668141587661,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -15407,9 +15842,9 @@
               },
               "thermal": {
                 "width_um": 0.9,
-                "p_pi_mw": 47.70766996910615,
-                "relative_thermal_crosstalk": 0.01973823476826814,
-                "thermal_residual": 2.808366667345936e-14,
+                "p_pi_mw": 15.866335065348427,
+                "relative_thermal_crosstalk": 0.16606675676401372,
+                "thermal_residual": 1.3093567880880074e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -15418,9 +15853,9 @@
               "cumulative_cost": 7
             },
             {
-              "width_um": 2.204297,
+              "width_um": 2.155078,
               "arm_length_um": 200,
-              "score": -56.50665841894059,
+              "score": -50.75482339873257,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -15428,14 +15863,14 @@
                 {
                   "gate_id": "energy_conservation",
                   "status": "pass",
-                  "measured": 0.9263414618446693,
+                  "measured": 0.9285094214115758,
                   "threshold": 1.001,
                   "message": "Maximum normalized P3 + P4"
                 },
                 {
                   "gate_id": "higher_order_mode_leakage",
                   "status": "pass",
-                  "measured": 0.0014213764672279972,
+                  "measured": 0.0005185769597279997,
                   "threshold": 0.01,
                   "message": "Normalized TE1 leakage; omitted when not measured"
                 },
@@ -15456,24 +15891,24 @@
                 {
                   "gate_id": "heldout_corner_check",
                   "status": "pass",
-                  "measured": 0.9377354826359863,
+                  "measured": 0.9788153417800984,
                   "threshold": 5,
                   "message": "Maximum matched-wavelength ER change on opposite-arm corners"
                 }
               ],
               "synthetic_injection": null,
               "metrics": {
-                "width_um": 2.204297,
-                "er_min_db": 31.452629642606063,
-                "il_max_db": 0.38539614744359046,
-                "er_change_max_db": 0.6688705103602928,
+                "width_um": 2.155078,
+                "er_min_db": 31.461985863206024,
+                "il_max_db": 0.37523734451175583,
+                "er_change_max_db": 0.706876438565601,
                 "passes": true
               },
               "thermal": {
-                "width_um": 2.204297,
-                "p_pi_mw": 51.16732563508886,
-                "relative_thermal_crosstalk": 0.023239690786227545,
-                "thermal_residual": 2.0162653482843823e-14,
+                "width_um": 2.155078,
+                "p_pi_mw": 17.172393282599856,
+                "relative_thermal_crosstalk": 0.18031510045887472,
+                "thermal_residual": 2.2809402305893703e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -15484,7 +15919,7 @@
             {
               "width_um": 3.0,
               "arm_length_um": 200,
-              "score": -64.08262814251887,
+              "score": -55.00773864107869,
               "numeric_pass": false,
               "physics_ok": false,
               "failed_gates": [
@@ -15537,9 +15972,9 @@
               },
               "thermal": {
                 "width_um": 3.0,
-                "p_pi_mw": 55.95542028615212,
-                "relative_thermal_crosstalk": 0.02862123589618059,
-                "thermal_residual": 4.305514695982658e-14,
+                "p_pi_mw": 17.9189419026476,
+                "relative_thermal_crosstalk": 0.1895189519076491,
+                "thermal_residual": 2.0603048397972887e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -15548,9 +15983,9 @@
               "cumulative_cost": 9
             },
             {
-              "width_um": 0.928711,
+              "width_um": 0.904102,
               "arm_length_um": 200,
-              "score": -53.028151882356724,
+              "score": -47.56110103152274,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -15558,7 +15993,7 @@
                 {
                   "gate_id": "energy_conservation",
                   "status": "pass",
-                  "measured": 0.8838850556425274,
+                  "measured": 0.8815182114864878,
                   "threshold": 1.001,
                   "message": "Maximum normalized P3 + P4"
                 },
@@ -15586,24 +16021,24 @@
                 {
                   "gate_id": "heldout_corner_check",
                   "status": "pass",
-                  "measured": 3.7511829805874513,
+                  "measured": 3.9085899792207,
                   "threshold": 5,
                   "message": "Maximum matched-wavelength ER change on opposite-arm corners"
                 }
               ],
               "synthetic_injection": null,
               "metrics": {
-                "width_um": 0.928711,
-                "er_min_db": 31.382423539195727,
-                "il_max_db": 0.5891998849874377,
-                "er_change_max_db": 3.5173680624355157,
+                "width_um": 0.904102,
+                "er_min_db": 31.374177554395214,
+                "il_max_db": 0.6008509059827478,
+                "er_change_max_db": 3.679293584697483,
                 "passes": true
               },
               "thermal": {
-                "width_um": 0.928711,
-                "p_pi_mw": 47.70766996910615,
-                "relative_thermal_crosstalk": 0.01973823476826814,
-                "thermal_residual": 2.808366667345936e-14,
+                "width_um": 0.904102,
+                "p_pi_mw": 15.866435709711656,
+                "relative_thermal_crosstalk": 0.1660672922436824,
+                "thermal_residual": 8.627857776574517e-14,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -15612,9 +16047,9 @@
               "cumulative_cost": 10
             },
             {
-              "width_um": 0.924609,
+              "width_um": 0.912305,
               "arm_length_um": 200,
-              "score": -53.0339181506732,
+              "score": -47.54973669695928,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -15622,7 +16057,7 @@
                 {
                   "gate_id": "energy_conservation",
                   "status": "pass",
-                  "measured": 0.8834941546107044,
+                  "measured": 0.8823129443237289,
                   "threshold": 1.001,
                   "message": "Maximum normalized P3 + P4"
                 },
@@ -15650,24 +16085,24 @@
                 {
                   "gate_id": "heldout_corner_check",
                   "status": "pass",
-                  "measured": 3.7765255526470725,
+                  "measured": 3.8541246766431883,
                   "threshold": 5,
                   "message": "Maximum matched-wavelength ER change on opposite-arm corners"
                 }
               ],
               "synthetic_injection": null,
               "metrics": {
-                "width_um": 0.924609,
-                "er_min_db": 31.381071093199306,
-                "il_max_db": 0.5911219744262635,
-                "er_change_max_db": 3.543887252510139,
+                "width_um": 0.912305,
+                "er_min_db": 31.376961593250627,
+                "il_max_db": 0.5969352607574694,
+                "er_change_max_db": 3.62457880332898,
                 "passes": true
               },
               "thermal": {
-                "width_um": 0.924609,
-                "p_pi_mw": 47.70766996910615,
-                "relative_thermal_crosstalk": 0.01973823476826814,
-                "thermal_residual": 2.808366667345936e-14,
+                "width_um": 0.912305,
+                "p_pi_mw": 15.866631479995966,
+                "relative_thermal_crosstalk": 0.16606833019272724,
+                "thermal_residual": 1.2961764452600685e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -15676,9 +16111,9 @@
               "cumulative_cost": 11
             },
             {
-              "width_um": 0.932813,
+              "width_um": 0.916406,
               "arm_length_um": 200,
-              "score": -53.02240959832874,
+              "score": -47.54408569704353,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -15686,7 +16121,7 @@
                 {
                   "gate_id": "energy_conservation",
                   "status": "pass",
-                  "measured": 0.8842745031582973,
+                  "measured": 0.8827080965074996,
                   "threshold": 1.001,
                   "message": "Maximum normalized P3 + P4"
                 },
@@ -15714,24 +16149,24 @@
                 {
                   "gate_id": "heldout_corner_check",
                   "status": "pass",
-                  "measured": 3.7259958808976705,
+                  "measured": 3.827652777409817,
                   "threshold": 5,
                   "message": "Maximum matched-wavelength ER change on opposite-arm corners"
                 }
               ],
               "synthetic_injection": null,
               "metrics": {
-                "width_um": 0.932813,
-                "er_min_db": 31.383767219281275,
-                "il_max_db": 0.5872857903114427,
-                "er_change_max_db": 3.492009911585356,
+                "width_um": 0.916406,
+                "er_min_db": 31.378340142251385,
+                "il_max_db": 0.594989664237203,
+                "er_change_max_db": 3.597496116139496,
                 "passes": true
               },
               "thermal": {
-                "width_um": 0.932813,
-                "p_pi_mw": 47.70766996910615,
-                "relative_thermal_crosstalk": 0.01973823476826814,
-                "thermal_residual": 2.808366667345936e-14,
+                "width_um": 0.916406,
+                "p_pi_mw": 15.8667267084045,
+                "relative_thermal_crosstalk": 0.16606883331070785,
+                "thermal_residual": 1.0370693899096938e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -15754,7 +16189,7 @@
             {
               "width_um": 1.278,
               "arm_length_um": 200,
-              "score": -53.46118552917094,
+              "score": -48.02184080484315,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -15805,9 +16240,9 @@
               },
               "thermal": {
                 "width_um": 1.278,
-                "p_pi_mw": 48.41494044855053,
-                "relative_thermal_crosstalk": 0.02045379034088587,
-                "thermal_residual": 2.4558986262704566e-14,
+                "p_pi_mw": 16.194589241263028,
+                "relative_thermal_crosstalk": 0.16923715969066203,
+                "thermal_residual": 1.178616215478335e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -15818,7 +16253,7 @@
             {
               "width_um": 1.908,
               "arm_length_um": 200,
-              "score": -54.521010881588175,
+              "score": -49.07170473866928,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -15869,9 +16304,9 @@
               },
               "thermal": {
                 "width_um": 1.908,
-                "p_pi_mw": 49.55708262032462,
-                "relative_thermal_crosstalk": 0.021592752608787884,
-                "thermal_residual": 3.134261699260553e-14,
+                "p_pi_mw": 16.647758779088296,
+                "relative_thermal_crosstalk": 0.1741484064883292,
+                "thermal_residual": 1.6373873110157858e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -15882,7 +16317,7 @@
             {
               "width_um": 2.58,
               "arm_length_um": 200,
-              "score": -59.58044803343737,
+              "score": -53.343851213069534,
               "numeric_pass": false,
               "physics_ok": false,
               "failed_gates": [
@@ -15935,9 +16370,9 @@
               },
               "thermal": {
                 "width_um": 2.58,
-                "p_pi_mw": 53.28875236209122,
-                "relative_thermal_crosstalk": 0.025524146925183115,
-                "thermal_residual": 4.039460117617506e-14,
+                "p_pi_mw": 17.796913569670377,
+                "relative_thermal_crosstalk": 0.18805326899214428,
+                "thermal_residual": 1.5688196450934775e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -15948,7 +16383,7 @@
             {
               "width_um": 1.055859,
               "arm_length_um": 200,
-              "score": -53.697381033553235,
+              "score": -48.091601406957196,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -15999,9 +16434,9 @@
               },
               "thermal": {
                 "width_um": 1.055859,
-                "p_pi_mw": 48.41494044855053,
-                "relative_thermal_crosstalk": 0.02045379034088587,
-                "thermal_residual": 2.4558986262704566e-14,
+                "p_pi_mw": 16.13176427094188,
+                "relative_thermal_crosstalk": 0.16866154895762261,
+                "thermal_residual": 1.7768030534740873e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -16010,9 +16445,9 @@
               "cumulative_cost": 4
             },
             {
-              "width_um": 1.355273,
+              "width_um": 1.211719,
               "arm_length_um": 200,
-              "score": -53.3955102908928,
+              "score": -48.068474470328674,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -16020,7 +16455,7 @@
                 {
                   "gate_id": "energy_conservation",
                   "status": "pass",
-                  "measured": 0.9162470068574579,
+                  "measured": 0.9072381369288132,
                   "threshold": 1.001,
                   "message": "Maximum normalized P3 + P4"
                 },
@@ -16048,24 +16483,24 @@
                 {
                   "gate_id": "heldout_corner_check",
                   "status": "pass",
-                  "measured": 2.1236887161717277,
+                  "measured": 2.5108654740330536,
                   "threshold": 5,
                   "message": "Maximum matched-wavelength ER change on opposite-arm corners"
                 }
               ],
               "synthetic_injection": null,
               "metrics": {
-                "width_um": 1.355273,
-                "er_min_db": 31.479221903908954,
-                "il_max_db": 0.4329625269942724,
-                "er_change_max_db": 1.8459218074500399,
+                "width_um": 1.211719,
+                "er_min_db": 31.455789988096498,
+                "il_max_db": 0.4758919368148725,
+                "er_change_max_db": 2.245767493145614,
                 "passes": true
               },
               "thermal": {
-                "width_um": 1.355273,
-                "p_pi_mw": 48.41494044855053,
-                "relative_thermal_crosstalk": 0.02045379034088587,
-                "thermal_residual": 2.4558986262704566e-14,
+                "width_um": 1.211719,
+                "p_pi_mw": 16.188255137355704,
+                "relative_thermal_crosstalk": 0.16918079734737976,
+                "thermal_residual": 1.5271160815014366e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -16074,9 +16509,9 @@
               "cumulative_cost": 5
             },
             {
-              "width_um": 1.416797,
+              "width_um": 1.420898,
               "arm_length_um": 200,
-              "score": -53.34930500887927,
+              "score": -47.92640997206314,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -16084,7 +16519,7 @@
                 {
                   "gate_id": "energy_conservation",
                   "status": "pass",
-                  "measured": 0.9195010225660659,
+                  "measured": 0.9197048070411097,
                   "threshold": 1.001,
                   "message": "Maximum normalized P3 + P4"
                 },
@@ -16112,24 +16547,24 @@
                 {
                   "gate_id": "heldout_corner_check",
                   "status": "pass",
-                  "measured": 1.9842462697271586,
+                  "measured": 1.975406180912806,
                   "threshold": 5,
                   "message": "Maximum matched-wavelength ER change on opposite-arm corners"
                 }
               ],
               "synthetic_injection": null,
               "metrics": {
-                "width_um": 1.416797,
-                "er_min_db": 31.486662376246066,
-                "il_max_db": 0.4175607663230936,
-                "er_change_max_db": 1.7022529362507228,
+                "width_um": 1.420898,
+                "er_min_db": 31.487104487222297,
+                "il_max_db": 0.41659805381720016,
+                "er_change_max_db": 1.693179450568131,
                 "passes": true
               },
               "thermal": {
-                "width_um": 1.416797,
-                "p_pi_mw": 48.41494044855053,
-                "relative_thermal_crosstalk": 0.02045379034088587,
-                "thermal_residual": 2.4558986262704566e-14,
+                "width_um": 1.420898,
+                "p_pi_mw": 16.20209208435801,
+                "relative_thermal_crosstalk": 0.16930290959029737,
+                "thermal_residual": 1.986379532687035e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -16138,9 +16573,9 @@
               "cumulative_cost": 6
             },
             {
-              "width_um": 1.50293,
+              "width_um": 1.453711,
               "arm_length_um": 200,
-              "score": -54.64083554172161,
+              "score": -47.9070649064073,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -16148,7 +16583,7 @@
                 {
                   "gate_id": "energy_conservation",
                   "status": "pass",
-                  "measured": 0.9234339095243571,
+                  "measured": 0.9212759652389346,
                   "threshold": 1.001,
                   "message": "Maximum normalized P3 + P4"
                 },
@@ -16176,24 +16611,24 @@
                 {
                   "gate_id": "heldout_corner_check",
                   "status": "pass",
-                  "measured": 1.8095496012893761,
+                  "measured": 1.9066104285367942,
                   "threshold": 5,
                   "message": "Maximum matched-wavelength ER change on opposite-arm corners"
                 }
               ],
               "synthetic_injection": null,
               "metrics": {
-                "width_um": 1.50293,
-                "er_min_db": 31.49455875447785,
-                "il_max_db": 0.39901915060505533,
-                "er_change_max_db": 1.5237208015480022,
+                "width_um": 1.453711,
+                "er_min_db": 31.490402479537856,
+                "il_max_db": 0.40918286695626976,
+                "er_change_max_db": 1.622709097351695,
                 "passes": true
               },
               "thermal": {
-                "width_um": 1.50293,
-                "p_pi_mw": 49.55708262032462,
-                "relative_thermal_crosstalk": 0.021592752608787884,
-                "thermal_residual": 3.134261699260553e-14,
+                "width_um": 1.453711,
+                "p_pi_mw": 16.203225528297857,
+                "relative_thermal_crosstalk": 0.16931272654022575,
+                "thermal_residual": 1.1693616493373433e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -16202,201 +16637,9 @@
               "cumulative_cost": 7
             },
             {
-              "width_um": 2.179688,
-              "arm_length_um": 200,
-              "score": -56.49026101330158,
-              "numeric_pass": false,
-              "physics_ok": true,
-              "failed_gates": [],
-              "gates": [
-                {
-                  "gate_id": "energy_conservation",
-                  "status": "pass",
-                  "measured": 0.9275073061816229,
-                  "threshold": 1.001,
-                  "message": "Maximum normalized P3 + P4"
-                },
-                {
-                  "gate_id": "higher_order_mode_leakage",
-                  "status": "pass",
-                  "measured": 0.0009142681556479999,
-                  "threshold": 0.01,
-                  "message": "Normalized TE1 leakage; omitted when not measured"
-                },
-                {
-                  "gate_id": "solver_convergence",
-                  "status": "skipped",
-                  "measured": null,
-                  "threshold": 1e-06,
-                  "message": "No convergence telemetry"
-                },
-                {
-                  "gate_id": "spectral_contract_integrity",
-                  "status": "pass",
-                  "measured": null,
-                  "threshold": null,
-                  "message": "Fixed-drive paired arithmetic; native coverage required for solver evidence"
-                },
-                {
-                  "gate_id": "heldout_corner_check",
-                  "status": "pass",
-                  "measured": 0.9580303058487587,
-                  "threshold": 5,
-                  "message": "Maximum matched-wavelength ER change on opposite-arm corners"
-                }
-              ],
-              "synthetic_injection": null,
-              "metrics": {
-                "width_um": 2.179688,
-                "er_min_db": 31.457439338973177,
-                "il_max_db": 0.37993034556392086,
-                "er_change_max_db": 0.6876008420984263,
-                "passes": true
-              },
-              "thermal": {
-                "width_um": 2.179688,
-                "p_pi_mw": 51.16732563508886,
-                "relative_thermal_crosstalk": 0.023239690786227545,
-                "thermal_residual": 2.0162653482843823e-14,
-                "thermal_provenance": "l1-fdms-heat"
-              },
-              "proxy_level": 0,
-              "provenance": "compact-physics-l0",
-              "cost": 1,
-              "cumulative_cost": 8
-            },
-            {
-              "width_um": 2.044336,
-              "arm_length_um": 200,
-              "score": -56.43996606067469,
-              "numeric_pass": false,
-              "physics_ok": true,
-              "failed_gates": [],
-              "gates": [
-                {
-                  "gate_id": "energy_conservation",
-                  "status": "pass",
-                  "measured": 0.9310913281046942,
-                  "threshold": 1.001,
-                  "message": "Maximum normalized P3 + P4"
-                },
-                {
-                  "gate_id": "higher_order_mode_leakage",
-                  "status": "pass",
-                  "measured": 0.0,
-                  "threshold": 0.01,
-                  "message": "Normalized TE1 leakage; omitted when not measured"
-                },
-                {
-                  "gate_id": "solver_convergence",
-                  "status": "skipped",
-                  "measured": null,
-                  "threshold": 1e-06,
-                  "message": "No convergence telemetry"
-                },
-                {
-                  "gate_id": "spectral_contract_integrity",
-                  "status": "pass",
-                  "measured": null,
-                  "threshold": null,
-                  "message": "Fixed-drive paired arithmetic; native coverage required for solver evidence"
-                },
-                {
-                  "gate_id": "heldout_corner_check",
-                  "status": "pass",
-                  "measured": 1.0789601569789724,
-                  "threshold": 5,
-                  "message": "Maximum matched-wavelength ER change on opposite-arm corners"
-                }
-              ],
-              "synthetic_injection": null,
-              "metrics": {
-                "width_um": 2.044336,
-                "er_min_db": 31.479274013777527,
-                "il_max_db": 0.3631653613549577,
-                "er_change_max_db": 0.8009442383999001,
-                "passes": true
-              },
-              "thermal": {
-                "width_um": 2.044336,
-                "p_pi_mw": 51.16732563508886,
-                "relative_thermal_crosstalk": 0.023239690786227545,
-                "thermal_residual": 2.0162653482843823e-14,
-                "thermal_provenance": "l1-fdms-heat"
-              },
-              "proxy_level": 0,
-              "provenance": "compact-physics-l0",
-              "cost": 1,
-              "cumulative_cost": 9
-            },
-            {
-              "width_um": 2.376562,
-              "arm_length_um": 200,
-              "score": -56.68662256265186,
-              "numeric_pass": false,
-              "physics_ok": true,
-              "failed_gates": [],
-              "gates": [
-                {
-                  "gate_id": "energy_conservation",
-                  "status": "pass",
-                  "measured": 0.9136403482566297,
-                  "threshold": 1.001,
-                  "message": "Maximum normalized P3 + P4"
-                },
-                {
-                  "gate_id": "higher_order_mode_leakage",
-                  "status": "pass",
-                  "measured": 0.008091309825647987,
-                  "threshold": 0.01,
-                  "message": "Normalized TE1 leakage; omitted when not measured"
-                },
-                {
-                  "gate_id": "solver_convergence",
-                  "status": "skipped",
-                  "measured": null,
-                  "threshold": 1e-06,
-                  "message": "No convergence telemetry"
-                },
-                {
-                  "gate_id": "spectral_contract_integrity",
-                  "status": "pass",
-                  "measured": null,
-                  "threshold": null,
-                  "message": "Fixed-drive paired arithmetic; native coverage required for solver evidence"
-                },
-                {
-                  "gate_id": "heldout_corner_check",
-                  "status": "pass",
-                  "measured": 0.8079170085035514,
-                  "threshold": 5,
-                  "message": "Maximum matched-wavelength ER change on opposite-arm corners"
-                }
-              ],
-              "synthetic_injection": null,
-              "metrics": {
-                "width_um": 2.376562,
-                "er_min_db": 31.41126496024161,
-                "il_max_db": 0.4453841953473492,
-                "er_change_max_db": 0.5514459959377334,
-                "passes": true
-              },
-              "thermal": {
-                "width_um": 2.376562,
-                "p_pi_mw": 51.16732563508886,
-                "relative_thermal_crosstalk": 0.023239690786227545,
-                "thermal_residual": 2.0162653482843823e-14,
-                "thermal_provenance": "l1-fdms-heat"
-              },
-              "proxy_level": 0,
-              "provenance": "compact-physics-l0",
-              "cost": 1,
-              "cumulative_cost": 10
-            },
-            {
               "width_um": 0.9,
               "arm_length_um": 200,
-              "score": -53.069015103289615,
+              "score": -47.5668141587661,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -16447,20 +16690,20 @@
               },
               "thermal": {
                 "width_um": 0.9,
-                "p_pi_mw": 47.70766996910615,
-                "relative_thermal_crosstalk": 0.01973823476826814,
-                "thermal_residual": 2.808366667345936e-14,
+                "p_pi_mw": 15.866335065348427,
+                "relative_thermal_crosstalk": 0.16606675676401372,
+                "thermal_residual": 1.3093567880880074e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
               "provenance": "compact-physics-l0",
               "cost": 1,
-              "cumulative_cost": 11
+              "cumulative_cost": 8
             },
             {
-              "width_um": 0.945117,
+              "width_um": 2.241211,
               "arm_length_um": 200,
-              "score": -53.00532941012388,
+              "score": -50.881737249803784,
               "numeric_pass": false,
               "physics_ok": true,
               "failed_gates": [],
@@ -16468,7 +16711,135 @@
                 {
                   "gate_id": "energy_conservation",
                   "status": "pass",
-                  "measured": 0.8854339165156445,
+                  "measured": 0.9242866300527,
+                  "threshold": 1.001,
+                  "message": "Maximum normalized P3 + P4"
+                },
+                {
+                  "gate_id": "higher_order_mode_leakage",
+                  "status": "pass",
+                  "measured": 0.002390986759931993,
+                  "threshold": 0.01,
+                  "message": "Normalized TE1 leakage; omitted when not measured"
+                },
+                {
+                  "gate_id": "solver_convergence",
+                  "status": "skipped",
+                  "measured": null,
+                  "threshold": 1e-06,
+                  "message": "No convergence telemetry"
+                },
+                {
+                  "gate_id": "spectral_contract_integrity",
+                  "status": "pass",
+                  "measured": null,
+                  "threshold": null,
+                  "message": "Fixed-drive paired arithmetic; native coverage required for solver evidence"
+                },
+                {
+                  "gate_id": "heldout_corner_check",
+                  "status": "pass",
+                  "measured": 0.908169632572033,
+                  "threshold": 5,
+                  "message": "Maximum matched-wavelength ER change on opposite-arm corners"
+                }
+              ],
+              "synthetic_injection": null,
+              "metrics": {
+                "width_um": 2.241211,
+                "er_min_db": 31.444913275789528,
+                "il_max_db": 0.39504599106822635,
+                "er_change_max_db": 0.641752134551858,
+                "passes": true
+              },
+              "thermal": {
+                "width_um": 2.241211,
+                "p_pi_mw": 17.194608628585243,
+                "relative_thermal_crosstalk": 0.1805666147111881,
+                "thermal_residual": 2.459365408199985e-13,
+                "thermal_provenance": "l1-fdms-heat"
+              },
+              "proxy_level": 0,
+              "provenance": "compact-physics-l0",
+              "cost": 1,
+              "cumulative_cost": 9
+            },
+            {
+              "width_um": 2.409375,
+              "arm_length_um": 200,
+              "score": -51.139720605390266,
+              "numeric_pass": false,
+              "physics_ok": true,
+              "failed_gates": [],
+              "gates": [
+                {
+                  "gate_id": "energy_conservation",
+                  "status": "pass",
+                  "measured": 0.9103318638079375,
+                  "threshold": 1.001,
+                  "message": "Maximum normalized P3 + P4"
+                },
+                {
+                  "gate_id": "higher_order_mode_leakage",
+                  "status": "pass",
+                  "measured": 0.009980885937499984,
+                  "threshold": 0.01,
+                  "message": "Normalized TE1 leakage; omitted when not measured"
+                },
+                {
+                  "gate_id": "solver_convergence",
+                  "status": "skipped",
+                  "measured": null,
+                  "threshold": 1e-06,
+                  "message": "No convergence telemetry"
+                },
+                {
+                  "gate_id": "spectral_contract_integrity",
+                  "status": "pass",
+                  "measured": null,
+                  "threshold": null,
+                  "message": "Fixed-drive paired arithmetic; native coverage required for solver evidence"
+                },
+                {
+                  "gate_id": "heldout_corner_check",
+                  "status": "pass",
+                  "measured": 0.7853594515149354,
+                  "threshold": 5,
+                  "message": "Maximum matched-wavelength ER change on opposite-arm corners"
+                }
+              ],
+              "synthetic_injection": null,
+              "metrics": {
+                "width_um": 2.409375,
+                "er_min_db": 31.401785673317846,
+                "il_max_db": 0.46114631043884846,
+                "er_change_max_db": 0.5315145454195118,
+                "passes": true
+              },
+              "thermal": {
+                "width_um": 2.409375,
+                "p_pi_mw": 17.214384441809504,
+                "relative_thermal_crosstalk": 0.1807883179570234,
+                "thermal_residual": 2.2255776863884252e-13,
+                "thermal_provenance": "l1-fdms-heat"
+              },
+              "proxy_level": 0,
+              "provenance": "compact-physics-l0",
+              "cost": 1,
+              "cumulative_cost": 10
+            },
+            {
+              "width_um": 0.904102,
+              "arm_length_um": 200,
+              "score": -47.56110103152274,
+              "numeric_pass": false,
+              "physics_ok": true,
+              "failed_gates": [],
+              "gates": [
+                {
+                  "gate_id": "energy_conservation",
+                  "status": "pass",
+                  "measured": 0.8815182114864878,
                   "threshold": 1.001,
                   "message": "Maximum normalized P3 + P4"
                 },
@@ -16496,24 +16867,88 @@
                 {
                   "gate_id": "heldout_corner_check",
                   "status": "pass",
-                  "measured": 3.6514177126659177,
+                  "measured": 3.9085899792207,
                   "threshold": 5,
                   "message": "Maximum matched-wavelength ER change on opposite-arm corners"
                 }
               ],
               "synthetic_injection": null,
               "metrics": {
-                "width_um": 0.945117,
-                "er_min_db": 31.38774526299535,
-                "il_max_db": 0.5815923942431549,
-                "er_change_max_db": 3.4170330156119064,
+                "width_um": 0.904102,
+                "er_min_db": 31.374177554395214,
+                "il_max_db": 0.6008509059827478,
+                "er_change_max_db": 3.679293584697483,
                 "passes": true
               },
               "thermal": {
-                "width_um": 0.945117,
-                "p_pi_mw": 47.70766996910615,
-                "relative_thermal_crosstalk": 0.01973823476826814,
-                "thermal_residual": 2.808366667345936e-14,
+                "width_um": 0.904102,
+                "p_pi_mw": 15.866435709711656,
+                "relative_thermal_crosstalk": 0.1660672922436824,
+                "thermal_residual": 8.627857776574517e-14,
+                "thermal_provenance": "l1-fdms-heat"
+              },
+              "proxy_level": 0,
+              "provenance": "compact-physics-l0",
+              "cost": 1,
+              "cumulative_cost": 11
+            },
+            {
+              "width_um": 1.658789,
+              "arm_length_um": 200,
+              "score": -49.030610328460455,
+              "numeric_pass": false,
+              "physics_ok": true,
+              "failed_gates": [],
+              "gates": [
+                {
+                  "gate_id": "energy_conservation",
+                  "status": "pass",
+                  "measured": 0.928676938258215,
+                  "threshold": 1.001,
+                  "message": "Maximum normalized P3 + P4"
+                },
+                {
+                  "gate_id": "higher_order_mode_leakage",
+                  "status": "pass",
+                  "measured": 0.0,
+                  "threshold": 0.01,
+                  "message": "Normalized TE1 leakage; omitted when not measured"
+                },
+                {
+                  "gate_id": "solver_convergence",
+                  "status": "skipped",
+                  "measured": null,
+                  "threshold": 1e-06,
+                  "message": "No convergence telemetry"
+                },
+                {
+                  "gate_id": "spectral_contract_integrity",
+                  "status": "pass",
+                  "measured": null,
+                  "threshold": null,
+                  "message": "Fixed-drive paired arithmetic; native coverage required for solver evidence"
+                },
+                {
+                  "gate_id": "heldout_corner_check",
+                  "status": "pass",
+                  "measured": 1.5441494133155587,
+                  "threshold": 5,
+                  "message": "Maximum matched-wavelength ER change on opposite-arm corners"
+                }
+              ],
+              "synthetic_injection": null,
+              "metrics": {
+                "width_um": 1.658789,
+                "er_min_db": 31.501585212244873,
+                "il_max_db": 0.3744257515258145,
+                "er_change_max_db": 1.2559005964155574,
+                "passes": true
+              },
+              "thermal": {
+                "width_um": 1.658789,
+                "p_pi_mw": 16.617339678679166,
+                "relative_thermal_crosstalk": 0.17383329664002134,
+                "thermal_residual": 1.9488511436823585e-13,
                 "thermal_provenance": "l1-fdms-heat"
               },
               "proxy_level": 0,
@@ -16556,7 +16991,7 @@
     "b5_first_qualified_cost": {
       "grid_or_random": null,
       "optimizer_no_gates": 300,
-      "photonpilot_gated_multifidelity": 126
+      "photonpilot_gated_multifidelity": 166
     }
   }
 }

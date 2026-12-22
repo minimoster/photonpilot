@@ -158,3 +158,55 @@ Mean/median/P90 and mean best score above condition on success; failure-capped c
 The open L1 independent reference at 2 µm width, 200 µm arm length, ±5 nm, 101 wavelength samples is stored in `benchmarks/photonbench_mini/results/l1_fdms_reference.json`. ERmin 31.4003 dB, ILmax 4.8354 dB, ΔERmax 7.6528 dB, hidden held-out corner 7.5397 dB, eigen residual 7.959e-13; candidate rejected. Numerical Pπ 51.1673 mW, crosstalk 2.3240%. The solver uses scalar effective-index finite differences, ideal MMI TMM and a simplified steady thermal cross-section. It is not a full-vector FDE, calibrated HEAT, FDTD, foundry or fabricated-device result. Numerical overlap is a centered interface estimate and cannot prove bend leakage. Mesh convergence and cross-validation against native tools remain pending. Provenance is `l1-fdms-tmm` / `needs_review`; no commercial solver was started, no paid model was called.
 
 Windows used the existing NumPy 2.5.2 / SciPy 1.18.1 installation via the ignored `.venv-physics` Python 3.13 virtual environment (system-site-packages). The supervisor retains its existing Python interpreter; `PHOTONPILOT_L1_PYTHON` selects the trusted L1 subprocess interpreter only. Set `PHOTONPILOT_TEST_L1=1` with that variable for the integration test. For the mini benchmark from the repo root use `PYTHONPATH=workers/lumerical/src` and a Python interpreter containing the optional physics dependencies. Without them the numerical L1 explicitly reports dependency_missing, not a demo fallback. No Meep run, live Pi request, native solver, browser visual QA or optional B5 full physical reference was performed.
+
+## v0.3.2 polish acceptance (2026-12-22)
+
+Checkout D:/VLA/photonpilot-v03, branch `feat/v03-physics-closed-loop`, initial commit `b7e7920`.
+Ordered code commits: T1 `e957798` (closed-loop multi-fidelity and multiscale GP), T2 `6783ab2` (thermal subcell model), T3 `2335dc6` (taper and asymmetric overlap), T4 `14f4cf8` (frontend integrity and versions). The final acceptance-only commit stores the reports from T4.
+All work was local. No Git push, no command against the prohibited E:/linux/PhotonPilot/photonpilot checkout; its status was deliberately not independently queried. No live model, commercial FDTD/FDE/HEAT, or paid calls.
+
+| Acceptance command | Exit code | Outcome |
+|---|---:|---|
+| npm run check (PYTHON_BIN = .venv-physics) | 0 | TS types/build, web 17/17, harness 18/18, Go test/vet, Python 41/42 passed, 1 Linux-only skip. |
+| Standalone test_l1_fdms.py using .venv-physics | 0 | 4/4: material/eigensolver, thermal smoothness, taper and TE1 regression. |
+| python -m photonpilot_worker.cli bench --suite mini (.venv-physics) | 0 | 17.455 s; all fixed seeds and B6 numerical heat, JSON and Markdown refreshed. |
+| npm run test:integration with PHOTONPILOT_TEST_L1=1 and PHOTONPILOT_L1_PYTHON=.venv-physics Python | 0 | Actual Go, harness, web proxy and Worker; native open numerical L1 evidence returned; no commercial solver. |
+| cd services/control-plane && go test -v ./... | 0 | All Go tests passed. |
+| Default Python lacking SciPy: CLI preflight and mini benchmark to separate temp directory | 0 | preflight status dependency_missing, launches_solver=false; B6 all 12 trials of each offline method report dependency_missing, null Pπ, no accepted candidate. |
+| T1 optimizer and benchmark tests | 0 | 3/3 optimizer and 4/4 benchmark tests at targeted run; subsequently included in full check. |
+
+The Windows root check skips the Linux-only process-group test; the previous v0.3.1 WSL run covered it. Browser pixel-level QA, live Pi, full-vector FDE, calibrated HEAT, Lumerical, and race checking were not run in this polish. The frontend test exercises the actual chart data selection and warning data, not pixel rendering.
+
+### T1: B5 fixed 20-seed proxy benchmark
+
+`tasks.py` Git blob remains identical to b7e7920: aa205f5d770a39b8e66e6bcf8fda6226527675ec. The score, peak offsets, numerical threshold 0.55 and cost tiers 1/10/100, cap 700 and seeds 0–19 were untouched. Both optimized baselines use the updated multiscale proposal function. The gated method has a failure-fed loop: a fresh hotspot with novelty penalty, L1 and L2 independent trust-region GP refinement, and L0 re-exploration after unsuccessful promotions. It reserves 100 units for L2 and terminates at first qualified L2. Per-seed costs, rounds, utilization and unsafe accepted are retained in latest_report.md/json. No oracle of the target peak is used.
+
+| Method | Success@Cap | Mean hit cost | Median | P90 | Failure-capped mean | Mean best qualified score | Mean utilization |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Random | 5% | 500 | 500 | 500 | 690 | 0.770 | 100% |
+| Ungated optimizer | 40% | 437.5 | 550 | 600 | 595 | 0.830 | 100% |
+| Gated adaptive | 100% | 191.6 | 166 | 166 | 191.6 | 0.857 | 27.3714% |
+
+Gated success was 20/20 versus v0.3.1 9/20. 18 seeds qualified in one round at 166 units and seeds 5/13 recovered from failed initial promotions in two rounds at 422, with zero unsafe accepted and no unsuccessful seed retiring early. Lower budget utilization reflects stopping at a true qualifying L2 proxy, not unused failure budget. Successful-case costs are conditioned on success, and capped costs charge 700 to failures. The gated mean capped cost is 58.23% below v0.3.1 (458.7) and 67.80% below current ungated (595). These are cost proxies, not measured solver speed or generalization outside this synthetic benchmark. B2/B3/B4a/B4b gated unsafe encounters 3/2/3/3 and accepted zero; ungated accepted 10/7/11/9.
+
+### T2: thermal boundary and subcell sensitivity
+
+Actual SciPy spsolve on cell-centred FVM, bottom T=0 and top/side no-flux, fixed 3 x 0.25 um heater and 220 nm thickness; Si volume fraction weighted core averages, harmonic face flux. No fitted Pπ constant.
+
+| Width (um) | Pπ (mW) | Relative crosstalk |
+|---:|---:|---:|
+| 0.90 | 15.866335 | 16.606676% |
+| 0.925 | 15.866921 | 16.606986% |
+| 0.95 | 15.867447 | 16.607260% |
+| 2.00 | 16.652242 | 17.419434% |
+| 2.00, 0.125 um grid | 16.499063 | 17.552010% |
+
+B6 best sampled Pπ 15.866335 mW vs 47.7077 previously; crosstalk now 16.606676% vs 1.9738%, above unchanged 3.6% gate, hence zero B6 accepted. The 2 um grid check changes Pπ by ~0.93%, not comprehensive thermal convergence. The simplified 8 um pitch and insulated boundaries are not a PDK or calibrated lab stack.
+
+### T3: numerical mode overlap and finite taper estimate
+
+The taper transmission is an engineering approximation: 15 um per transition, 5 um illustrative adiabatic scale, eta = 1-b-(1-a-b)/(1+(15/5)^2) where a,b are TE0/TE1 squared overlaps from real eigenvectors; 2 dB/cm assumed propagation loss. TE1 is conservative raw shifted-field overlap, not measured taper transmission. Use fixed 100 nm equivalent transverse-offset stress (not linewidth error or actual bend), explicitly recorded in model_assumptions. No artificial width-dependent monotonic TE1 curve. At 1550 nm, actual projected TE1 at cutoff w=.30 um is 0; at w=2.0/2.6/3.0 um it is 3.6017/2.0024/1.4158%. With 25 nm offset the 3.0 um overlap is ~0.090%, below gate; larger 100 nm stress demonstrates that the gate can fire, not a prediction that fabricated devices have that displacement. This scalar fixed-offset overlap is not monotone increasing with width; the original monotone-width hypothesis is not supported by this model. At 3 um, the centered overlap is essentially zero.
+
+The 101-point reference (2 um x 200 um, ±5 nm) has ERmin 31.400274 dB, ILmax 0.738220 dB (before 4.835436 dB), delta ER max 7.609947 dB, held-out opposite-arm 7.496817 dB, peak TE1 3.633353%, eigen-residual 1.0394e-12, Pπ 16.652242 mW, crosstalk 17.419434%. Rejected by higher-order-mode and hidden-corner gates; provenance l1-fdms-tmm, needs_review. Artifact SHA256 aa6d6b569a10ef01e5216084964fd4b46d369d4e8541480f04042f643be5fa35. No full electromagnetic taper or bend propagation was performed.
+
+T4 regression verifies P3=1.02 retained in real chart selection and the rejected gate warning remains (no false pass); upper bound 1e6 and arithmetic integrity remain enforced. All seven versions plus workspace lockfile entries are 0.3.2.
