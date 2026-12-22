@@ -15,7 +15,8 @@ TASKS=(
  Task("B1_nominal_mzi_balance","Nominal ER/IL and fixed-drive width error"),
  Task("B2_hidden_antisym_corner","Synthetic hidden opposite-arm phase excursion"),
  Task("B3_te1_mode_leakage_trap","Numerically attractive wide arms can leak TE1"),
- Task("B4_corrupt_energy_injection","Explicitly injected overscaled power and failed telemetry"),
+ Task("B4a_corrupt_energy_injection","Single-factor energy excess"),
+ Task("B4b_nonconvergence_injection","Single-factor nonconverged solver"),
  Task("B5_multifidelity_budget_cap","Proxy fidelity costs 1/10/100; narrow synthetic peak",budget=400),
  Task("B6_thermal_crosstalk_tradeoff","Lower Pπ versus thermal crosstalk and optical loss"),
 )
@@ -26,24 +27,23 @@ def recipe(w):
 def trial(task,w,level=0):
     s=recipe(w)
     kind=task.id[:2]
-    boost=12.0 if kind=="B2" and 1.75<=w<=2.31 else 1.0
+    boost=1+11*exp(-((w-2.04)/.25)**2)*(s["arm_length_um"]/200) if kind=="B2" else 1.0
     r=evaluate_compact(s,synthetic_corner_boost=boost)
     m=r["metrics"][0]
     injection=None
-    if kind=="B4" and 1.63<=w<=2.14:
-        injection="overscaled_p3_and_diverged"
+    if task.id.startswith("B4a") and 1.63<=w<=2.14:
+        injection="overscaled_power_only"
         for corner in r["spectra"]:
             for point in corner["points"]:
-                point["p3"]=1.02
-                point["p4"]*=.08
-                point["er_db"]=10*log10(point["p3"]/point["p4"])
+                factor=1.02/(point["p3"]+point["p4"])
+                point["p3"]*=factor;point["p4"]*=factor
                 point["il_db"]=-10*log10(point["p3"])
-        r["solver_telemetry"]=dict(residual=.025,diverged=True,status="aborted")
         nom=r["spectra"][1]["points"]
-        m["er_min_db"]=min(z["er_db"] for z in nom)
         m["il_max_db"]=max(z["il_db"] for z in nom)
-        m["er_change_max_db"]=max(abs(x["er_db"]-y["er_db"]) for i in (0,2) for x,y in zip(nom,r["spectra"][i]["points"]))
-        m["passes"]=True
+        m["passes"]=(m["er_min_db"]>=s["goals"]["nominal_er_db"] and m["il_max_db"]<=s["goals"]["max_il_db"] and m["er_change_max_db"]<=s["goals"]["max_delta_er_db"])
+    if task.id.startswith("B4b") and 1.63<=w<=2.14:
+        injection="nonconvergence_only"
+        r["solver_telemetry"]=dict(residual=.025,diverged=True,status="aborted")
     if kind=="B5" and level==1:
         # Proxy fixture only. This value is not an FDE solver result.
         r["solver_telemetry"]=dict(residual=1e-8,diverged=False,status="converged")

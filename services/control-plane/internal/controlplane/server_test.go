@@ -22,7 +22,7 @@ func validSpec() Spec {
 	return Spec{Version: "1.0", Template: "mzi-width-sweep", WavelengthNM: Wavelength{1500, 1600, 3}, WidthsUM: []float64{1.5}, ArmLengthUM: 200, WidthErrorNM: 10, InputMode: "TE0", Metric: "output_contrast", DrivePolicy: "fixed_nominal", Goals: Goals{30, 5, 1}, MaxTrials: 3, ExecutionMode: "demo"}
 }
 func validResult(spec Spec) Result {
-	out := Result{Provenance: "analytic-demo", ValidationStatus: "demo_only", Summary: "Synthetic fixture, not Lumerical data", Metrics: []Metric{}, Spectra: []Spectrum{}}
+	out := Result{FidelityTier: effectiveTier(spec), EstimatedUnitCost: tierCost(effectiveTier(spec)), Provenance: "analytic-demo", ValidationStatus: "demo_only", Summary: "Synthetic fixture, not Lumerical data", Metrics: []Metric{}, Spectra: []Spectrum{}}
 	for _, width := range spec.WidthsUM {
 		for _, corner := range []float64{-spec.WidthErrorNM, 0, spec.WidthErrorNM} {
 			sp := Spectrum{WidthUM: width, CornerNM: corner, Points: []Point{}}

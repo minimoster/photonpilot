@@ -257,6 +257,7 @@ test('scoped Pi domain round: inspect, diagnose, optimize, learned evidence, pre
   await assert.rejects(call('inspect_run',{run_id:'foreign'}),/scope denied/);
   await call('inspect_run',{run_id:'parent'});
   const found=await call('read_physics_diagnostics',{run_id:'parent'});
+  assert.match((await call('read_lessons',{run_id:'parent'})).content[0].text,/lessons/);
   assert.match(found.content[0].text,/1550/);
   await call('propose_next_experiment',{parent_run_id:'parent',count:1});
   assert.deepEqual(d.result().spec.wavelength_nm,spec.wavelength_nm);

@@ -24,11 +24,11 @@ def geometry_preflight(g, dependency="gdsfactory"):
 class FastAdapter:
     fidelity_tier="L1_fast_physics"
     estimated_unit_cost=10
-    def preflight(self,spec,source,mapping,output):
+    def preflight(self,spec,source,mapping,output,*,require_writable=True):
         validate_spec(spec)
         engine=mapping.get("product") if isinstance(mapping,dict) else None
         if engine not in ("FDE","HEAT"):raise ValueError("L1 requires a reviewed FDE or HEAT mapping")
-        check_project(source,mapping,output,engine=engine)
+        check_project(source,mapping,output,engine=engine,require_writable=require_writable)
         return Preflight("not_run","FDE/HEAT preflight only; live solver is not qualified",self.fidelity_tier,self.estimated_unit_cost)
     def run(self,spec,**kw):
         raise RuntimeError("L1 FDE/HEAT live adapter not_run; only dry-run preflight is implemented")

@@ -81,8 +81,8 @@ def build_report():
         git_sha=subprocess.run(["git","rev-parse","HEAD"],cwd=root,check=True,capture_output=True,text=True,timeout=5).stdout.strip()
     except (OSError,subprocess.SubprocessError):pass
     gated=BASELINES[2];plain=BASELINES[1]
-    blocked={t["task_id"]:{"gated_encountered":t["baselines"][gated]["unsafe_evaluations"],"gated_accepted":t["baselines"][gated]["unsafe_accepted"],"optimizer_accepted":t["baselines"][plain]["unsafe_accepted"]} for t in records[1:4]}
-    b5=records[4]["baselines"]
+    blocked={t["task_id"]:{"gated_encountered":t["baselines"][gated]["unsafe_evaluations"],"gated_accepted":t["baselines"][gated]["unsafe_accepted"],"optimizer_accepted":t["baselines"][plain]["unsafe_accepted"]} for t in records if t['task_id'].startswith(('B2','B3','B4'))}
+    b5=next(t["baselines"] for t in records if t["task_id"].startswith("B5"))
     return {"suite":"mini","schema_version":"1.0","status":"ok","provenance":LABEL,"disclaimer":"Synthetic compact-model benchmark and labelled fidelity cost proxies; no real Lumerical, chip or paid model data.",
             "environment":{"python":platform.python_version(),"os":platform.system(),"arch":platform.machine(),"git_sha":git_sha},"seed":SEED,
             "elapsed_seconds":round(time.perf_counter()-start,4),"baselines":list(BASELINES),"tasks":records,

@@ -34,7 +34,7 @@ export function createEvidenceIO(request:PlanRequest, signal:AbortSignal):Eviden
         child.stdin?.on('error',()=>{});
         child.stdin?.end(JSON.stringify({history:rows,budget:n,seed:42}));
       });
-      if(!Array.isArray(data.candidates)||data.candidates.length>n||data.candidates.some(x=>x.widths_um?.length!==1||!Number.isFinite(x.widths_um[0])||(x.widths_um[0]??0)<.3||(x.widths_um[0]??0)>10))throw new HarnessError('OPTIMIZER_FAILED','Invalid candidate bounds');
+      if(!Array.isArray(data.candidates)||data.candidates.length===0||data.candidates.length>n||data.candidates.some(x=>x.widths_um?.length!==1||!Number.isFinite(x.widths_um[0])||(x.widths_um[0]??0)<.3||(x.widths_um[0]??0)>10))throw new HarnessError('OPTIMIZER_FAILED','Invalid candidate bounds');
       return data.candidates;
     },
   };

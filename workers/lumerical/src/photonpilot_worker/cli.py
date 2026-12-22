@@ -21,13 +21,13 @@ def read_json(path):
     if len(data)>MAX_FILE:raise ValueError("JSON input exceeds 32 MiB")
     return json.loads(data.decode("utf-8-sig"),parse_constant=no_constant)
 
-def preflight(spec, mapping=None, source=None, output=None):
+def preflight(spec, mapping=None, source=None, output=None, *, require_writable=True):
     validate_spec(spec)
     adapter=select(spec)
     if spec["execution_mode"]=="demo":
         if mapping is not None or source is not None:raise ValueError("L0 does not take a native project or mapping")
         return {"status":"pass","fidelity_tier":adapter.fidelity_tier,"estimated_unit_cost":adapter.estimated_unit_cost,"launches_solver":False}
-    return {**asdict(adapter.preflight(spec,source,mapping,output)), "launches_solver":False}
+    return {**asdict(adapter.preflight(spec,source,mapping,output,require_writable=require_writable)), "launches_solver":False}
 
 def gate_result(payload):
     if not isinstance(payload,dict) or set(payload)!={"spec","result"}:raise ValueError("gate expects exactly spec and result")
@@ -73,7 +73,12 @@ def main(argv=None):
             spec=read_json(spec_path)
             m=read_json(a.mapping) if a.mapping else None
             source=a.source
-            if source is None and isinstance(m,dict) and "source" in m:source=Path(a.mapping).parent/m["source"]
+            if isinstance(m,dict) and "source" in m:
+                rel=Path(m["source"])
+                root=Path(a.mapping).resolve().parent
+                if rel.is_absolute() or rel.drive or not (root/rel).resolve().is_relative_to(root):
+                    raise ValueError("mapping source escapes the approved mapping directory")
+                if source is None:source=(root/rel).resolve()
             out=a.output_dir or spec_path.parent
             outdata=preflight(spec,m,source,out)
         elif a.command=="gate":outdata=gate_result(read_json(a.result))
@@ -85,7 +90,7 @@ def main(argv=None):
         if a.command=="gate" and a.output:write_new(a.output,blob)
         print(blob)
         return 0
-    except (OSError,TypeError,ValueError,KeyError,OverflowError,AttributeError) as e:
+    except (OSError,TypeError,ValueError,KeyError,OverflowError,AttributeError,RecursionError,RuntimeError) as e:
         print(json.dumps({"status":"error","error":str(e)[:300]},ensure_ascii=True))
         return 2
 

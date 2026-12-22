@@ -86,3 +86,14 @@ func TestWidthSpecificGate(t *testing.T) {
 		}
 	}
 }
+
+func TestImplicitTierCannotBypassCost(t *testing.T) {
+	s := validSpec()
+	if ValidateSpec(s, Budget{MaxTrials: 3, TimeoutSeconds: 30, MaxCostUnits: 2}) == nil {
+		t.Fatal("implicit demo bypass")
+	}
+	s.ExecutionMode = "lumerical"
+	if ValidateSpec(s, Budget{MaxTrials: 3, TimeoutSeconds: 30, MaxCostUnits: 299}) == nil {
+		t.Fatal("implicit native bypass")
+	}
+}

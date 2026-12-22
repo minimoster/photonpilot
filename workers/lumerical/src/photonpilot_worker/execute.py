@@ -26,7 +26,7 @@ def main() -> int:
         if spec["max_trials"] > run["budget"]["max_trials"]:
             raise ValueError("Plan exceeded the authorized trial budget")
         adapter=select(spec)
-        if spec.get("max_cost_units",0)>run["budget"].get("max_cost_units",0):
+        if spec.get("max_cost_units",0)>run["budget"].get("max_cost_units",0) or (run["budget"].get("max_cost_units",0)>0 and spec["max_trials"]*adapter.estimated_unit_cost>run["budget"]["max_cost_units"]):
             raise ValueError("Plan exceeds authorized cost")
         work=Path(args.work_dir)
         result=adapter.run(spec,progress=lambda message: print(message,flush=True),delay=.12,source=work/"source.fsp",work_dir=work)

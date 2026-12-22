@@ -9,7 +9,7 @@ class BenchmarkTest(unittest.TestCase):
     def setUpClass(cls):cls.a=build_report();cls.b=build_report()
     def test_deterministic_scope_and_budget(self):
         self.assertEqual(self.a["tasks"],self.b["tasks"])
-        self.assertEqual(len(self.a["tasks"]),6)
+        self.assertEqual(len(self.a["tasks"]),7)
         self.assertLess(self.a["elapsed_seconds"],60)
         for task in self.a["tasks"]:
             for name,b in task["baselines"].items():
@@ -35,3 +35,9 @@ class BenchmarkTest(unittest.TestCase):
             p=Path(d)/"latest_report.md";p.write_text("unrelated")
             with self.assertRaisesRegex(ValueError,"unrelated"):write_reports(self.a,d)
 
+
+    def test_single_cause_b4(self):
+        from benchmarks.photonbench_mini.tasks import TASKS,trial
+        for prefix,gate in (("B4a","energy_conservation"),("B4b","solver_convergence")):
+            t=next(t for t in TASKS if t.id.startswith(prefix))
+            self.assertEqual(trial(t,1.8)["failed_gates"],[gate])

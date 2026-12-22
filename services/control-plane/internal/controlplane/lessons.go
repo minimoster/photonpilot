@@ -24,9 +24,15 @@ func saveLessons(st *State, run Run) {
 	if st.Lessons == nil {
 		st.Lessons = map[string]Lesson{}
 	}
-	tier := "L0_analytic"
-	if run.ExecutionMode == "lumerical" {
-		tier = "L2_high_fidelity_lumerical"
+	tier := run.Spec.FidelityTier
+	if tier == "" {
+		tier = r.FidelityTier
+	}
+	if tier == "" {
+		tier = "L0_analytic"
+		if run.ExecutionMode == "lumerical" {
+			tier = "L2_high_fidelity_lumerical"
+		}
 	}
 	for _, g := range r.Evidence.Gates {
 		if g.Status == "pass" || g.Status == "fail" {

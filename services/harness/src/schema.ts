@@ -83,6 +83,8 @@ export function parseSpec(value: unknown, request: PlanRequest): ExperimentSpec 
     const rate={L0_analytic:1,L1_fast_physics:10,L2_high_fidelity_lumerical:100}[spec.fidelity_tier];
     if ((rate===1)!==(spec.execution_mode==='demo') || spec.max_trials*rate>spec.max_cost_units)throw new HarnessError('INVALID_PLAN','Fidelity and authorized cost do not match');
   }
+  const effectiveRate=spec.fidelity_tier?{L0_analytic:1,L1_fast_physics:10,L2_high_fidelity_lumerical:100}[spec.fidelity_tier]:spec.execution_mode==='demo'?1:100;
+  if (request.budget.max_cost_units!==undefined && spec.max_trials*effectiveRate>request.budget.max_cost_units)throw new HarnessError('INVALID_PLAN','Effective cost exceeds authorized budget');
   if (spec.wavelength_nm.start >= spec.wavelength_nm.stop) throw new HarnessError('INVALID_PLAN', 'wavelength range must increase');
   if (spec.widths_um.length * 3 !== spec.max_trials) throw new HarnessError('TRIAL_COUNT_MISMATCH', 'max_trials must equal exactly three fixed corners per width');
   if (spec.execution_mode !== request.execution_mode) throw new HarnessError('MODE_MISMATCH', 'The planner cannot change the authorized execution mode');

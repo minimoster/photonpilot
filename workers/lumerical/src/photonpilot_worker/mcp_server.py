@@ -50,7 +50,7 @@ def dispatch(name,args,root):
         if root is None or not isinstance(source,str) or not FILENAME.fullmatch(source):raise ValueError("native preflight requires an allowed project filename")
         file=(root/source).resolve()
         if file.parent!=root:raise ValueError("source is outside the authorized project directory")
-        return preflight(spec,args.get("mapping"),file,root)
+        return preflight(spec,args.get("mapping"),file,root,require_writable=False)
     if name=="run_physics_gates":
         r=gate_result(args)
     else:
@@ -93,7 +93,10 @@ def serve(reader,writer,root=None):
             elif method=="tools/call":
                 try:
                     if not isinstance(params.get("name"),str) or set(params)-{"name","arguments","_meta"}:raise ValueError("unexpected tool call parameters")
-                    result=dispatch(params["name"],params.get("arguments",{}),root)
+                    args=params.get("arguments")
+                    if args is None:args={}
+                    if not isinstance(args,dict):error(id,-32602,"Invalid tool arguments");continue
+                    result=dispatch(params["name"],args,root)
                     out={"content":[{"type":"text","text":json.dumps(result,ensure_ascii=True,allow_nan=False)}],"isError":False}
                 except (OSError,TypeError,ValueError,KeyError,OverflowError,AttributeError,RecursionError):
                     # No private paths, exception payloads, credentials or environment values.

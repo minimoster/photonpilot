@@ -19,3 +19,11 @@ class CliTest(unittest.TestCase):
             self.assertTrue((d/"checked.json").is_file())
             self.assertEqual(call("photonpilot_worker.cli","gate","--result",d/"input.json","--output",d/"checked.json").returncode,2)
 
+
+    def test_mapping_path_escape(self):
+        with tempfile.TemporaryDirectory() as path:
+            d=Path(path);s=spec();(d/"spec.json").write_text(json.dumps(s))
+            for invalid in ("../elsewhere.fsp",str((d/"x.fsp").resolve())):
+                (d/"mapping.json").write_text(json.dumps({"source":invalid}))
+                r=call("photonpilot_worker.cli","preflight","--spec",d/"spec.json","--mapping",d/"mapping.json")
+                self.assertEqual(r.returncode,2);self.assertIn("escapes",json.loads(r.stdout)["error"])

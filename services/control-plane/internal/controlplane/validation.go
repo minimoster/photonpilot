@@ -19,7 +19,19 @@ func tierCost(t string) int {
 	}
 	return 0
 }
+func effectiveTier(s Spec) string {
+	if s.FidelityTier != "" {
+		return s.FidelityTier
+	}
+	if s.ExecutionMode == "demo" {
+		return "L0_analytic"
+	}
+	return "L2_high_fidelity_lumerical"
+}
 func ValidateSpec(s Spec, b Budget) error {
+	if b.MaxCostUnits > 0 && (tierCost(effectiveTier(s)) == 0 || s.MaxTrials > b.MaxCostUnits/tierCost(effectiveTier(s))) {
+		return fmt.Errorf("plan exceeds authorized effective cost budget")
+	}
 	if s.FidelityTier != "" || s.MaxCostUnits != 0 {
 		cost := tierCost(s.FidelityTier)
 		if cost == 0 || (s.ExecutionMode == "demo") != (cost == 1) || s.MaxCostUnits < 1 || s.MaxCostUnits > 1000000 || s.MaxCostUnits > b.MaxCostUnits || s.MaxTrials > s.MaxCostUnits/cost {
@@ -85,7 +97,7 @@ func ValidateResult(result Result, s Spec) error {
 	} else if result.Provenance != "lumerical" || result.ValidationStatus != "needs_review" {
 		return fmt.Errorf("real solver results require lumerical/needs_review provenance")
 	}
-	if s.FidelityTier != "" && (result.FidelityTier != s.FidelityTier || result.EstimatedUnitCost != tierCost(s.FidelityTier)) {
+	if result.FidelityTier != effectiveTier(s) || result.EstimatedUnitCost != tierCost(effectiveTier(s)) {
 		return fmt.Errorf("result fidelity/cost mismatch")
 	}
 	if len(result.Summary) > 12000 {

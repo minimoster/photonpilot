@@ -14,7 +14,7 @@ export function buildPrompt(request: PlanRequest): string {
     assets_metadata_only: request.assets ?? [],
   };
   const followUp = request.frozen_spec
-    ? '\nFor this budgeted derivative, call read_simulation_contract, inspect_run on the direct parent, read_physics_diagnostics, then propose_next_experiment. Cite real run IDs and measured fields. Missing telemetry or unmeasured corners are hypotheses. Do not change frozen conditions. Do not call propose_experiment for this derivative.'
+    ? '\nFor this budgeted derivative, call read_simulation_contract, inspect_run on the direct parent, read_physics_diagnostics, read_lessons, then propose_next_experiment. Cite real run IDs and measured fields. Missing telemetry or unmeasured corners are hypotheses. Do not change frozen conditions. Do not call propose_experiment for this derivative.'
     : request.parent_evidence
     ? '\nFor this derived run, call read_result_summary before propose_experiment. Cite the parent run ID and its source in the summary. Use recorded widths and paired metrics to explain the next sampling choice against the parent goals. If there are no metrics, state the recorded status. Identify new predictions as hypotheses. Check for changed source asset, band, geometry, goals or solver mode before comparing runs.'
     : '';

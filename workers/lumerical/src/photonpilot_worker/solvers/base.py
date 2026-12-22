@@ -17,7 +17,7 @@ class Preflight:
     fidelity_tier: str
     estimated_unit_cost: int
 
-def check_project(source, mapper, output, *, engine):
+def check_project(source, mapper, output, *, engine, require_writable=True):
     """File/mapping checks only: never load a solver, GUI, script or project."""
     if engine not in ("FDE","HEAT","FDTD"): raise ValueError("unsupported engine")
     valid_suffix={"FDE":".lms","FDTD":".fsp","HEAT":".ldev"}[engine]
@@ -43,6 +43,6 @@ def check_project(source, mapper, output, *, engine):
                 raise ValueError(f"missing mapping {key}")
     import os
     out=Path(output)
-    if not out.is_dir() or not os.access(out,os.W_OK):
+    if not out.is_dir() or (require_writable and not os.access(out,os.W_OK)):
         raise ValueError("output directory is not writable")
 
