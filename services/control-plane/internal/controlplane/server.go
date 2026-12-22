@@ -61,6 +61,9 @@ func (c Config) Validate() error {
 	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil {
 		return errors.New("HARNESS_URL must be an HTTP(S) URL without credentials")
 	}
+	if c.HarnessToken != "" && len(c.HarnessToken) < 16 {
+		return errors.New("HARNESS_TOKEN must be at least 16 characters when enabled")
+	}
 	if c.HarnessToken != "" && (constantEqual(c.HarnessToken, c.WorkerToken) || constantEqual(c.HarnessToken, c.APIToken)) {
 		return errors.New("HARNESS_TOKEN must be distinct from user and worker tokens")
 	}
@@ -123,7 +126,7 @@ func (a *API) Close() {
 func (a *API) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, 200, map[string]string{"status": "ok", "version": "0.3.0", "store": "file"})
+		writeJSON(w, 200, map[string]string{"status": "ok", "version": "0.3.1", "store": "file"})
 	})
 	mux.HandleFunc("GET /projects", a.listProjects)
 	mux.HandleFunc("POST /projects", a.createProject)

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "photonpilot-worker"
-version = "0.3.0"
+version = "0.3.1"
 description = "Leased simulation worker and transparent analytic demo for PhotonPilot"
 requires-python = ">=3.11"
 dependencies = []

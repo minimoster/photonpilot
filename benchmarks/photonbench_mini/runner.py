@@ -106,7 +106,7 @@ def build_report():
         hits=sorted(r["first_qualified_cost"] for r in v if r["first_qualified_cost"] is not None)
         scores=[r["best_qualified_score"] for r in v if r["best_qualified_score"] is not None]
         agg[method]={"success_at_cap":len(hits)/len(v),"mean":mean(hits) if hits else None,"median":median(hits) if hits else None,"p90":hits[ceil(len(hits)*.9)-1] if hits else None,"capped_expected_cost":mean([r["first_qualified_cost"] if r["first_qualified_cost"] is not None else task.budget for r in v]),"best_score_mean":mean(scores) if scores else None}
-    return {"suite":"mini","schema_version":"1.1","b5_seed_runs":seed_rows,"b5_statistics":agg,"status":"ok","provenance":LABEL,"disclaimer":"Synthetic compact-model benchmark and labelled fidelity cost proxies; no real Lumerical, chip or paid model data.",
+    return {"suite":"mini","schema_version":"1.1","b5_seed_runs":seed_rows,"b5_statistics":agg,"status":"ok","provenance":LABEL,"disclaimer":"Synthetic optical compact-model benchmark and labelled fidelity cost proxies; B6 uses a simplified numerical steady-state heat solver when dependencies are available. No real Lumerical, chip or paid model data.",
             "environment":{"python":platform.python_version(),"os":platform.system(),"arch":platform.machine(),"git_sha":git_sha},"seed":SEED,
             "elapsed_seconds":round(time.perf_counter()-start,4),"baselines":list(BASELINES),"tasks":records,
             "findings":{"gate_traps":blocked,"b5_first_qualified_cost":{k:b5[k].get("first_qualified_cost") for k in BASELINES[:3]}}}

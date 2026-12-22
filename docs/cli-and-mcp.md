@@ -32,3 +32,5 @@ directory. This preflight checks existence, mapping and path properties and
 never reads project content or invokes the solver. MCP writes no files, does
 not start subprocesses, and never returns environment values or credentials.
 L1/FDTD live qualification remains separate.
+
+For an explicit offline L1 run, install the physics extra in a dedicated virtual environment. PHOTONPILOT_L1_PYTHON may specify a host-approved interpreter for only the L1 child when the main worker uses a different Python. No model or spec can select arbitrary executables.

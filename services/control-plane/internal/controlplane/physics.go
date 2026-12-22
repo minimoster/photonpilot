@@ -79,22 +79,30 @@ func reviewPhysics(result *Result, s Spec, sourceSHA string) error {
 	if !good || n == 0 || total > 1.001 {
 		status = "fail"
 	}
-	add("energy_conservation", status, ref(total), ref(1.001), "Maximum normalized P3 + P4")
+	measured := ref(total)
+	if !good || n == 0 || !finite(total) {
+		measured = nil
+	}
+	add("energy_conservation", status, measured, ref(1.001), "Maximum normalized P3 + P4")
 	status = "skipped"
 	var pmax *float64
 	if result.TE1Leakage != nil {
 		status = "pass"
 		m := 0.
+		valid := true
 		for _, v := range result.TE1Leakage {
 			m = math.Max(m, v)
 			if !within(v, 0, 1) {
+				valid = false
 				status = "fail"
 			}
 		}
 		if len(result.TE1Leakage) != n || m > .01 {
 			status = "fail"
 		}
-		pmax = ref(m)
+		if valid && len(result.TE1Leakage) == n && n > 0 {
+			pmax = ref(m)
+		}
 	}
 	add("higher_order_mode_leakage", status, pmax, ref(.01), "Maximum TE1 leakage")
 	real := result.Provenance == "lumerical" || result.Provenance == "l1-fdms-tmm"

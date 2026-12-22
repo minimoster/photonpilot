@@ -4,7 +4,7 @@ from pathlib import Path
 
 def markdown(data):
     rows=["# PhotonBench-Mini","",data["disclaimer"],"",f"Seed: {data['seed']}; Git: {data['environment']['git_sha'] or 'unavailable'}; elapsed: {data['elapsed_seconds']:.3f} s.","",
-          "| Task | Baseline | Cost / cap | Picked width (µm) | Physics audit | Unsafe accepted | Cost to first qualified |",
+          "| Task | Baseline | Cost / cap | Picked width / length (µm) | Physics audit | Unsafe accepted | Cost to first qualified |",
           "|---|---|---:|---:|---|---:|---:|"]
     for task in data["tasks"]:
         for name,r in task["baselines"].items():
@@ -13,7 +13,7 @@ def markdown(data):
                 rows.append(f"| {task['task_id']} | {name} | — | — | not_run | — | — |");continue
             pick=r["picked"]
             verdict="no candidate" if pick is None else "pass" if pick["physics_ok"] else "INVALID"
-            w=f"{pick['width_um']:.4f}" if pick else "—"
+            w=f"{pick['width_um']:.4f} / {pick['arm_length_um']:.2f}" if pick else "—"
             rows.append(f"| {task['task_id']} | {name} | {r['cost_used']} / {r['budget']} | {w} | {verdict} | {r['unsafe_accepted']} | {val(r['first_qualified_cost'])} |")
     rows.extend(("", "## How to read the comparison", "",
         "All methods share the same task, acceptance criteria and budget ceiling. Ungated methods retain their numerical decisions; their picks are independently audited afterwards.",
@@ -25,6 +25,20 @@ def markdown(data):
         keys=("success_at_cap","mean","median","p90","capped_expected_cost","best_score_mean")
         rows.append("| "+method+" | "+" | ".join("—" if stats[k] is None else f"{stats[k]:.3f}" for k in keys)+" |")
     rows += ["","Every seed outcome is retained in JSON. Costs are proxy units, not seconds."]
+    rows += ["", "## B6: numerical steady-state heat (simplified boundaries)", "",
+             "| Baseline | Lowest sampled Pπ (mW) | Width (µm) | Crosstalk (%) |", "|---|---:|---:|---:|"]
+    for task in data["tasks"]:
+        if not task["task_id"].startswith("B6"):
+            continue
+        for name,r in task["baselines"].items():
+            values=[z for z in r.get("trace",[]) if z["thermal"].get("thermal_provenance")=="l1-fdms-heat"]
+            if values:
+                best=min(values,key=lambda z:z["thermal"]["p_pi_mw"])
+                t=best["thermal"]
+                rows.append(f"| {name} | {t['p_pi_mw']:.4f} | {best['width_um']:.4f} | {100*t['relative_thermal_crosstalk']:.4f} |")
+            else:
+                rows.append(f"| {name} | — | — | — |")
+    rows += ["", "B6 optical gates use compact-model data; heat values are numerical model outputs, not a calibrated HEAT or chip result. The Pπ acceptance threshold remains 23 mW."]
     return "\n".join(rows)
 
 def write_reports(data,target):

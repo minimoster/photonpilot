@@ -86,7 +86,7 @@ def serve(reader,writer,root=None):
                 v=params.get("protocolVersion")
                 if not isinstance(v,str):raise ValueError("protocolVersion required")
                 initialized=True
-                out={"protocolVersion":v if v in VERSIONS else VERSIONS[-1],"capabilities":{"tools":{"listChanged":False}},"serverInfo":{"name":"photonpilot","version":"0.3.0"}}
+                out={"protocolVersion":v if v in VERSIONS else VERSIONS[-1],"capabilities":{"tools":{"listChanged":False}},"serverInfo":{"name":"photonpilot","version":"0.3.1"}}
             elif method=="ping":out={}
             elif not initialized:error(id,-32002,"Not initialized");continue
             elif method=="tools/list":out={"tools":[{"name":k,"description":NAMES[k],"inputSchema":v} for k,v in SCHEMAS.items()]}

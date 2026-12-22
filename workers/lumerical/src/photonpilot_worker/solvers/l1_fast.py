@@ -7,6 +7,7 @@ def geometry_preflight(g, dependency="gdsfactory"):
     if dependency not in ("gdsfactory","meep"): raise ValueError("unsupported geometry dependency")
     if find_spec(dependency) is None:
         return {"status":"dependency_missing","dependency":dependency}
+    if dependency=="meep":return {"status":"not_run","dependency":dependency,"message":"No Meep solver integration is implemented"}
     if not isinstance(g,dict) or set(g)!={"gap_um","radius_um","taper_length_um","port_offset_um","width_um"}:
         raise ValueError("expected only typed geometry parameters")
     a={k:finite(v,k) for k,v in g.items()}

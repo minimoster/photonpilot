@@ -19,7 +19,7 @@ export function createHarnessServer(service = new PlannerService(), token = proc
   async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const path = new URL(req.url ?? '/', 'http://localhost').pathname;
     try {
-      if (req.method === 'GET' && path === '/health') { reply(res, 200, { status: 'ok', version: '0.2.0', service: 'agent-harness' }); return; }
+      if (req.method === 'GET' && path === '/health') { reply(res, 200, { status: 'ok', version: '0.3.1', service: 'agent-harness' }); return; }
       // This is an internal service. Browser callers must use the Go control plane.
       if (req.headers.origin) throw new HarnessError('FORBIDDEN_ORIGIN', 'Call the harness through the control plane', 403);
       if (token && !constantTimeToken(req.headers.authorization ?? '', `Bearer ${token}`)) throw new HarnessError('UNAUTHORIZED', 'Valid harness service token required', 401);
