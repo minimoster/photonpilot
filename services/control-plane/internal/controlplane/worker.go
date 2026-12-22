@@ -227,6 +227,9 @@ func (a *API) complete(w http.ResponseWriter, r *http.Request) {
 		if err = ValidateResult(in.Result, *run.Spec); err != nil {
 			return httpError{400, "invalid_result", err.Error()}
 		}
+		if err = reviewPhysics(&in.Result, *run.Spec, s.Assets[run.SourceAssetID].SHA256); err != nil {
+			return httpError{400, "invalid_result", err.Error()}
+		}
 		run.Result = &in.Result
 		run.Status = "completed"
 		run.UpdatedAt = time.Now().UTC()

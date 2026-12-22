@@ -8,6 +8,7 @@ import traceback
 from pathlib import Path
 
 from . import demo, lumerical
+from .physics_gates import attach_evidence
 
 
 def main() -> int:
@@ -28,7 +29,7 @@ def main() -> int:
             result = demo.simulate(spec, progress=lambda message: print(message, flush=True), delay=0.12)
         else:
             result = lumerical.simulate(spec, Path(args.work_dir) / "source.fsp", Path(args.work_dir))
-        payload = {"result": result}
+        payload = {"result": attach_evidence(spec, result)}
     except Exception as exc:
         payload = {"error": f"{type(exc).__name__}: {exc}"[:1500]}
         # Full diagnostics stay on the isolated worker, not in public provider traces.

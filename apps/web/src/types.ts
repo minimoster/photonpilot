@@ -21,10 +21,14 @@ export interface Spec {
   assumptions?: string[];
   source_asset_id?: string;
 }
-export interface Metric { width_um: number; er_min_db: number; il_max_db: number; er_change_max_db: number; passes: boolean }
+export interface Metric { width_um: number; er_min_db: number; il_max_db: number; er_change_max_db: number; passes: boolean; numeric_passes?: boolean }
 export interface Point { wavelength_nm: number; p3: number; p4: number; er_db: number; il_db: number }
 export interface Spectrum { width_um: number; corner_nm: number; points: Point[] }
+export interface PhysicsGate { gate_id: string; status: 'pass' | 'fail' | 'skipped' | 'needs_review'; measured: number | null; threshold: number | null; message: string }
+export interface PhysicsEvidence { rubric_version: string; claims: { metric: string; gate_ids: string[] }[]; gates: PhysicsGate[]; artifact_sha256: string; verdict: 'supported' | 'rejected' | 'inconclusive' }
 export interface Result {
+  physics_status?: 'screened' | 'physically_invalid' | 'needs_review';
+  evidence_bundle?: PhysicsEvidence;
   provenance: 'analytic-demo' | 'lumerical';
   validation_status: 'demo_only' | 'needs_review';
   summary: string;

@@ -96,6 +96,10 @@ try {
   });
   assert.equal(finished.result.provenance, 'analytic-demo');
   assert.equal(finished.result.validation_status, 'demo_only');
+  assert.equal(finished.result.evidence_bundle.verdict, 'supported');
+  assert.match(finished.result.evidence_bundle.artifact_sha256, /^[a-f0-9]{64}$/);
+  assert.equal(finished.result.evidence_bundle.gates.length, 5);
+  assert.equal(finished.result.evidence_bundle.gates.find(g => g.gate_id === 'solver_convergence').status, 'skipped');
   assert.equal(finished.spec.max_trials, 12);
   assert.equal(finished.result.metrics.length, 4);
   assert.equal(finished.result.spectra.length, 12);

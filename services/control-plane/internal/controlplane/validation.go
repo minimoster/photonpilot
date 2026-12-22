@@ -129,9 +129,16 @@ func ValidateResult(result Result, s Spec) error {
 			delta = math.Max(delta, math.Abs(corners[1].Points[i].ERDB-p.ERDB))
 		}
 		passes := erMin >= s.Goals.NominalERDB && ilMax <= s.Goals.MaxILDB && delta <= s.Goals.MaxDeltaERDB
-		if !near(metric.ERMinDB, erMin) || !near(metric.ILMaxDB, ilMax) || !near(metric.ERChangeMaxDB, delta) || metric.Passes != passes {
+		if !near(metric.ERMinDB, erMin) || !near(metric.ILMaxDB, ilMax) || !near(metric.ERChangeMaxDB, delta) || numericPasses(*metric) != passes {
 			return fmt.Errorf("summary metric is inconsistent with paired raw spectra")
 		}
 	}
 	return nil
+}
+
+func numericPasses(metric Metric) bool {
+	if metric.NumericPasses != nil {
+		return *metric.NumericPasses
+	}
+	return metric.Passes
 }

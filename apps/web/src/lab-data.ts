@@ -109,7 +109,7 @@ export function candidateIntegrity(run: Run | undefined, widthUm: number): Candi
     const ilMax = Math.max(...nominal.map(p => p.il_db));
     const delta = Math.max(...nominal.flatMap((p, index) => [Math.abs(spectra[0].points[index].er_db - p.er_db), Math.abs(spectra[2].points[index].er_db - p.er_db)]));
     const passes = erMin >= spec.goals.nominal_er_db && ilMax <= spec.goals.max_il_db && delta <= spec.goals.max_delta_er_db;
-    if (!contractNear(metric.er_min_db, erMin) || !contractNear(metric.il_max_db, ilMax) || !contractNear(metric.er_change_max_db, delta) || metric.passes !== passes) reasons.push('汇总指标与完整三角点原始光谱或目标判定不一致');
+    if (!contractNear(metric.er_min_db, erMin) || !contractNear(metric.il_max_db, ilMax) || !contractNear(metric.er_change_max_db, delta) || (metric.numeric_passes ?? metric.passes) !== passes) reasons.push('汇总指标与完整三角点原始光谱或目标判定不一致');
   }
   return { valid: reasons.length === 0, reasons, metric: metric ? { ...metric, width_um: canonicalWidth } : undefined };
 }
@@ -229,7 +229,12 @@ export function numericalObservations(run?: Run, selectedWidths: number[] = []):
   const passed = metrics.filter(m => m.passes).length;
   const observations: NumericalObservation[] = [{ id: 'targets', tone: missing.length ? 'warning' : passed === expectedWidths.length ? 'good' : 'neutral', title: `${passed} / ${expectedWidths.length} 个选中候选满足数值门槛`, detail: `已核验 ${metrics.length} / ${expectedWidths.length}；缺失或无效 ${missing.length}；有效但未通过 ${metrics.length - passed}。只有完整三角点与一致的原始光谱进入判定。` }];
   if (missing.length) observations.push({ id: 'missing', tone: 'warning', title: `${missing.length} 个候选无法完成数值核验`, detail: missing.map(row => `w=${row.width} μm：${row.reasons.join('；')}`).join('。') });
-  if (!metrics.length) return observations;
+  if (run.result.evidence_bundle) {
+    const evidence = run.result.evidence_bundle;
+    const titles = { supported: '物理门禁：当前证据支持数值筛选', rejected: '物理门禁：否决，不计入达标', inconclusive: '物理门禁：证据不足，待复核' } as const;
+    observations.unshift({ id: 'physics-gates', tone: evidence.verdict === 'supported' ? 'neutral' : 'warning', title: titles[evidence.verdict], detail: evidence.gates.map(g => g.gate_id + '：' + g.status).join('；') + '。证据 SHA‑256：' + evidence.artifact_sha256.slice(0, 12) });
+  }
+  if (!metrics.length || run.result.physics_status === 'physically_invalid') return observations;
   const lowER = metrics.reduce((a, b) => a.er_min_db < b.er_min_db ? a : b);
   const highIL = metrics.reduce((a, b) => a.il_max_db > b.il_max_db ? a : b);
   const highDelta = metrics.reduce((a, b) => a.er_change_max_db > b.er_change_max_db ? a : b);

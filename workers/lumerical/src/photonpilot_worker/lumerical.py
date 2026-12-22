@@ -144,5 +144,6 @@ def simulate(spec: dict[str, Any], source: Path, work_dir: Path) -> dict[str, An
     (work_dir / "native-spectra.json").write_text(json.dumps(native, allow_nan=False), encoding="utf-8")
     (work_dir / "mapping-snapshot.json").write_text(json.dumps(mapping, ensure_ascii=False, indent=2), encoding="utf-8")
     result = summarize(spec, spectra, "lumerical")
+    result["native_spectra"] = native
     result["summary"] += " Powers were linearly sampled onto the contract grid; native spectra and per-corner projects are retained on the worker. TE0/source/material/convergence assumptions require operator review."
     return result

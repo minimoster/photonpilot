@@ -65,13 +65,21 @@ type Metric struct {
 	ILMaxDB       float64 `json:"il_max_db"`
 	ERChangeMaxDB float64 `json:"er_change_max_db"`
 	Passes        bool    `json:"passes"`
+	NumericPasses *bool   `json:"numeric_passes,omitempty"`
 }
 type Result struct {
-	Provenance       string     `json:"provenance"`
-	ValidationStatus string     `json:"validation_status"`
-	Summary          string     `json:"summary"`
-	Metrics          []Metric   `json:"metrics"`
-	Spectra          []Spectrum `json:"spectra"`
+	Provenance       string            `json:"provenance"`
+	ValidationStatus string            `json:"validation_status"`
+	Summary          string            `json:"summary"`
+	Metrics          []Metric          `json:"metrics"`
+	Spectra          []Spectrum        `json:"spectra"`
+	PhysicsStatus    string            `json:"physics_status,omitempty"`
+	Evidence         *PhysicsEvidence  `json:"evidence_bundle,omitempty"`
+	TE1Leakage       []float64         `json:"te1_leakage,omitempty"`
+	Telemetry        *PhysicsTelemetry `json:"solver_telemetry,omitempty"`
+	Native           []NativeSpectrum  `json:"native_spectra,omitempty"`
+	Heldout          []HeldoutSpectrum `json:"heldout_spectra,omitempty"`
+	Extrapolated     bool              `json:"extrapolated,omitempty"`
 }
 
 // ParentEvidence captures only the direct parent's state at derivation time.

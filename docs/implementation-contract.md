@@ -131,3 +131,18 @@ Frontend: same-origin `/api` via Vite proxy to Go; token entered by user and kep
 ## Scope and honesty
 
 This is a runnable foundation. Full paper extraction/reproduction, calibrated physical models, production multi-tenant RBAC, external databases/queues, and real chip validation are explicit follow-up work. No fake lab data or success claims. Explicitly unavailable provider/solver returns actionable configuration errors. The project uses Pi as the single agent framework after comparing modern harnesses. Do not add a multi-framework selector or introduce LangGraph.
+
+## Result physics evidence (rubric mzi-gates-v1)
+
+Completed runs include a control-plane-owned evidence bundle with the gate list,
+a claim bound to the five gate IDs, a SHA-256 over Go's compact JSON of the typed
+spec, optional source asset SHA and normalized result excluding the bundle, and
+a verdict. The worker's local artifact hash is over its Python JSON
+representation, so the two encodings must not be compared byte-for-byte.
+Independent Go result validation runs before storage. Where optional gate
+evidence fails, the run is physically_invalid and candidate passes are false;
+numeric_passes retains the unqualified arithmetic criterion. Malformed core
+spectra are rejected at ingestion. Older stored results remain readable.
+Missing TE1 and held-out data are skipped. Missing Lumerical telemetry or
+native coverage requires review, and real solver results remain inconclusive
+even when their available checks pass. No fabricated telemetry or sign-off.
