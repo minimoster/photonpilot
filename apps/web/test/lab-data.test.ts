@@ -208,3 +208,25 @@ test('result tolerance neither merges a dense valid grid nor permits a different
   a.result!.spectra[1].points[1].wavelength_nm = a.result!.spectra[1].points[0].wavelength_nm;
   assert.equal(spectrumIntegrity(a.result!.spectra[1], a.spec!).valid, false);
 });
+
+test('persisted energy-conservation failure retains original curve and gate warning', () => {
+  const a = run('energy-overflow');
+  const result = a.result!;
+  for (const s of result.spectra) s.points = s.points.map(p => point(p.wavelength_nm, p.er_db, 1.02));
+  result.metrics[0] = { ...result.metrics[0], il_max_db: -10 * Math.log10(1.02), passes: false, numeric_passes: true,
+    physics_ok: false, failed_gates: ['energy_conservation'] };
+  result.physics_status = 'physically_invalid';
+  result.evidence_bundle = { rubric_version: 'mzi-gates-v1', verdict: 'rejected', claims: [],
+    artifact_sha256: '0'.repeat(64), gates: [{ gate_id: 'energy_conservation', status: 'fail', measured: 1.122, threshold: 1.001, message: 'excess power' }] };
+  assert.equal(candidateIntegrity(a, 1.5).valid, true);
+  const display = validSpectraAtCorner(a, 0);
+  assert.equal(display.length, 1);
+  assert.equal(display[0].points[0].p3, 1.02);
+  const warning = numericalObservations(a).find(o => o.id === 'physics-gates');
+  assert.equal(warning?.tone, 'warning');
+  assert.match(warning!.detail, /energy_conservation：fail/);
+  assert.equal(candidateIntegrity(a, 1.5).metric?.passes, false);
+  const invalid = result.spectra.find(s=>s.corner_nm===0)!;
+  invalid.points[0] = point(1500, 10, 1e6+1);
+  assert.equal(spectrumIntegrity(invalid, a.spec!).valid, false);
+});

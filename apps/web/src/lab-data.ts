@@ -47,7 +47,9 @@ export function finitePoints(spectrum: Spectrum): Point[] {
 
 function validPoint(point: Point): boolean {
   return [point.wavelength_nm, point.p3, point.p4, point.er_db, point.il_db].every(finite)
-    && point.p3 >= 1e-300 && point.p4 >= 1e-300 && point.p3 <= 1.00001 && point.p4 <= 1.00001 && point.p3 + point.p4 <= 1.001
+    // Structural integrity matches Go/Python; physical energy failure is
+    // separately carried by evidence_bundle and must remain inspectable.
+    && point.p3 >= 1e-300 && point.p4 >= 1e-300 && point.p3 <= 1e6 && point.p4 <= 1e6
     && contractNear(point.er_db, 10 * Math.log10(point.p3 / point.p4)) && contractNear(point.il_db, -10 * Math.log10(point.p3));
 }
 

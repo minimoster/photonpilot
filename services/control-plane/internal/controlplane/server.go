@@ -126,7 +126,7 @@ func (a *API) Close() {
 func (a *API) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, 200, map[string]string{"status": "ok", "version": "0.3.1", "store": "file"})
+		writeJSON(w, 200, map[string]string{"status": "ok", "version": "0.3.2", "store": "file"})
 	})
 	mux.HandleFunc("GET /projects", a.listProjects)
 	mux.HandleFunc("POST /projects", a.createProject)
