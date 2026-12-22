@@ -14,6 +14,8 @@ lumerical = ["ansys-lumerical-core>=0.3,<0.5"]
 
 [project.scripts]
 photonpilot-worker = "photonpilot_worker.worker:main"
+photonpilot-cli = "photonpilot_worker.cli:main"
+photonpilot-mcp = "photonpilot_worker.mcp_server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
