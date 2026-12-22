@@ -1,4 +1,39 @@
-# Verification record — v0.2
+# Verification record
+
+## v0.3 offline delivery · 2026-12-22
+
+Worktree base: dcbf781 (the active parent-evidence branch); no remote push.
+Five sequential code commits: M1 a4d807e, M2 76ea0d7, M3 b9ed081,
+M4 71a7e10, M5 9e83f43. The original worktree and experiment storage
+were not modified. Test services used temporary stores.
+
+| Gate | Verified result |
+|---|---|
+| M1 | Seven Python physics gate cases including corrupt energy, TE1, convergence, hidden opposite-arm, missing telemetry, arithmetic and nominal success. Go rebuilds the verdict; the integration test verifies a persisted evidence hash. |
+| M2 | Bounded mocked tool round, same-project inspection, denied foreign scope, evidence-backed lesson and three reservations capped by Go; Python optimizer beats the seeded random control on the three-round synthetic regression. No live model call. |
+| M3 | Width sensitivity and hidden-corner regression, honest missing-dependency status, missing/invalid preflight cases, cost admission, and a completed compact L0 run through actual local services. |
+| M4 | Four CLI commands and five MCP tools; real child stdio including initialization, list, calls and invalid/escaping inputs. Installed console entry points were exercised. |
+| M5 | Six repeatable tasks, 3 offline baselines and a live not_run row. On Windows, installed bench exit 0, 2.77 s wall clock; report generation measured 2.047 s. |
+
+Commands executed: npm run check (Windows Node 24.15.0, Go 1.26.5,
+Python 3.14.6), npm run test:integration, and go test -race ./... on WSL2
+with Go 1.26.5/GCC. The one Linux process-group regression skipped by the
+Windows suite passed when all 33 Python tests were rerun under WSL.
+M1, M2, M3 and M4 were checked before entry to each successive milestone.
+
+B2/B3/B4: gated search encountered 8 unsafe candidates per task, none
+accepted. Ungated optimizer accepted 10/7/11. B5: identical cost cap 400;
+first qualified proxy result cost 155 with gating and promotion, 300 for
+the blind grid and 100 for the ungated optimizer's first sample. This fixture
+does not establish a general cost advantage over direct optimization.
+
+Not run: native Lumerical propagation, native FDE/HEAT, visualization against
+the desktop reference, optional installed gdsfactory/meep geometry integration
+and paid/live Pi. The environment had no gdsfactory or meep. Synthetic
+physics/telemetry and all B5 fidelity proxies are explicitly labelled and
+must not be used as solver/foundry or measurement evidence.
+
+## v0.2 archive
 
 ## Parent-evidence change · 2026-12-02
 
