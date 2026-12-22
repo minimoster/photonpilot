@@ -9,12 +9,12 @@ func TestLineageBudgetAndScopedInspect(t *testing.T) {
 	f := newFixture(t, nil)
 	f.api.Config.HarnessToken = "test-harness-token-at-least-24"
 	spec := validSpec()
-	root := Run{ID: "root", ProjectID: f.project.ID, Spec: &spec, ExecutionMode: "demo", Status: "completed", Budget: Budget{3, 300}, LineageMaxTrials: 12}
+	root := Run{ID: "root", ProjectID: f.project.ID, Spec: &spec, ExecutionMode: "demo", Status: "completed", Budget: Budget{MaxTrials: 3, TimeoutSeconds: 300}, LineageMaxTrials: 12}
 	if err := f.api.Store.Update(func(s *State) error {
 		s.Runs[root.ID] = root
 		parent := root
 		for _, id := range []string{"round-1", "round-2", "round-3"} {
-			r := Run{ID: id, ProjectID: root.ProjectID, Spec: &spec, ExecutionMode: "demo", Status: "planning", Budget: Budget{3, 300}, ParentRunID: parent.ID}
+			r := Run{ID: id, ProjectID: root.ProjectID, Spec: &spec, ExecutionMode: "demo", Status: "planning", Budget: Budget{MaxTrials: 3, TimeoutSeconds: 300}, ParentRunID: parent.ID}
 			if e := reserveLineage(s, &r, 0); e != nil {
 				return e
 			}
@@ -25,7 +25,7 @@ func TestLineageBudgetAndScopedInspect(t *testing.T) {
 			parent = r
 		}
 		s.Runs["foreign"] = Run{ID: "foreign", ProjectID: "other"}
-		over := Run{ID: "round-4", ProjectID: root.ProjectID, ExecutionMode: "demo", Budget: Budget{3, 300}, ParentRunID: parent.ID}
+		over := Run{ID: "round-4", ProjectID: root.ProjectID, ExecutionMode: "demo", Budget: Budget{MaxTrials: 3, TimeoutSeconds: 300}, ParentRunID: parent.ID}
 		if reserveLineage(s, &over, 0) == nil {
 			return httpError{500, "overbudget_accepted", "missing budget control"}
 		}

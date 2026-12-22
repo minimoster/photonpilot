@@ -21,6 +21,12 @@ def validate_spec(spec: dict[str, Any]) -> None:
         raise ValueError("Process corners must retain the nominal drive")
     if spec.get("execution_mode") not in ("demo", "lumerical"):
         raise ValueError("Invalid execution_mode")
+    if "fidelity_tier" in spec or "max_cost_units" in spec:
+        costs = {"L0_analytic": ("demo",1), "L1_fast_physics": ("lumerical",10), "L2_high_fidelity_lumerical": ("lumerical",100)}
+        tier=spec.get("fidelity_tier")
+        cap=spec.get("max_cost_units")
+        if tier not in costs or costs[tier][0] != spec["execution_mode"] or type(cap) is not int or not 1<=cap<=1000000 or type(spec.get("max_trials")) is not int or spec["max_trials"]*costs[tier][1]>cap:
+            raise ValueError("Fidelity tier or cost budget is invalid")
     band = spec.get("wavelength_nm", {})
     start, stop = finite(band.get("start"), "wavelength start"), finite(band.get("stop"), "wavelength stop")
     points = band.get("points")
@@ -71,7 +77,7 @@ def power_point(wavelength_nm: float, p3: float, p4: float) -> dict[str, float]:
 def summarize(spec: dict[str, Any], spectra: list[dict[str, Any]], provenance: str) -> dict[str, Any]:
     validate_spec(spec)
     expected_provenance = "analytic-demo" if spec["execution_mode"] == "demo" else "lumerical"
-    if provenance != expected_provenance:
+    if provenance != expected_provenance and not (spec["execution_mode"]=="demo" and spec.get("fidelity_tier")=="L0_analytic" and provenance=="compact-physics-l0"):
         raise ValueError("Result provenance does not match the authorized execution mode")
     metrics = []
     expected_count = spec["wavelength_nm"]["points"]
@@ -113,8 +119,8 @@ def summarize(spec: dict[str, Any], spectra: list[dict[str, Any]], provenance: s
             "er_change_max_db": delta,
             "passes": er_min >= goals["nominal_er_db"] and il_max <= goals["max_il_db"] and delta <= goals["max_delta_er_db"],
         })
-    demo = provenance == "analytic-demo"
-    if provenance not in ("analytic-demo", "lumerical"):
+    demo = provenance in ("analytic-demo","compact-physics-l0")
+    if provenance not in ("analytic-demo", "compact-physics-l0", "lumerical"):
         raise ValueError("Unknown provenance")
     count = sum(x["passes"] for x in metrics)
     summary = f"{count}/{len(metrics)} candidates meet the configured numeric thresholds. "

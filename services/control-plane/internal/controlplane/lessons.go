@@ -57,7 +57,7 @@ func sameWidths(a, b []float64) bool {
 	return true
 }
 func sameFrozen(a, b Spec) bool {
-	return a.Version == b.Version && a.Template == b.Template && a.WavelengthNM == b.WavelengthNM && a.ArmLengthUM == b.ArmLengthUM && a.WidthErrorNM == b.WidthErrorNM && a.InputMode == b.InputMode && a.Metric == b.Metric && a.DrivePolicy == b.DrivePolicy && a.Goals == b.Goals && a.SourceAssetID == b.SourceAssetID && a.ExecutionMode == b.ExecutionMode
+	return a.Version == b.Version && a.Template == b.Template && a.WavelengthNM == b.WavelengthNM && a.ArmLengthUM == b.ArmLengthUM && a.WidthErrorNM == b.WidthErrorNM && a.InputMode == b.InputMode && a.Metric == b.Metric && a.DrivePolicy == b.DrivePolicy && a.Goals == b.Goals && a.SourceAssetID == b.SourceAssetID && a.ExecutionMode == b.ExecutionMode && a.FidelityTier == b.FidelityTier
 }
 func treeRoot(s *State, r Run) Run {
 	for r.ParentRunID != "" {

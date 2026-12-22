@@ -114,7 +114,7 @@ func (f *fixture) do(method, path string, body any, token string) (int, []byte) 
 }
 func (f *fixture) run(source string, mode string) Run {
 	f.t.Helper()
-	payload := map[string]any{"title": "Sweep", "request": "Compare widths", "workflow": "improve", "runtime": "demo", "execution_mode": mode, "budget": Budget{3, 300}}
+	payload := map[string]any{"title": "Sweep", "request": "Compare widths", "workflow": "improve", "runtime": "demo", "execution_mode": mode, "budget": Budget{MaxTrials: 3, TimeoutSeconds: 300}}
 	if source != "" {
 		payload["source_asset_id"] = source
 	}
@@ -482,12 +482,12 @@ func TestRecoveryAndAtomicPersistence(t *testing.T) {
 }
 func TestNumericalIntegrity(t *testing.T) {
 	spec := validSpec()
-	if err := ValidateSpec(spec, Budget{3, 300}); err != nil {
+	if err := ValidateSpec(spec, Budget{MaxTrials: 3, TimeoutSeconds: 300}); err != nil {
 		t.Fatal(err)
 	}
 	bad := spec
 	bad.WidthsUM = []float64{math.NaN()}
-	if ValidateSpec(bad, Budget{3, 300}) == nil {
+	if ValidateSpec(bad, Budget{MaxTrials: 3, TimeoutSeconds: 300}) == nil {
 		t.Fatal("NaN accepted")
 	}
 	result := validResult(spec)

@@ -13,7 +13,7 @@ func (f *fixture) reviewedRun(parent, source, mode string) Run {
 	f.t.Helper()
 	payload := map[string]any{
 		"title": "Review this experiment", "request": "Compare widths", "workflow": "improve",
-		"runtime": "demo", "execution_mode": mode, "budget": Budget{3, 300},
+		"runtime": "demo", "execution_mode": mode, "budget": Budget{MaxTrials: 3, TimeoutSeconds: 300},
 		"require_review": true, "parent_run_id": parent, "source_asset_id": source,
 	}
 	code, body := f.do("POST", "/api/projects/"+f.project.ID+"/runs", payload, testUserToken)
@@ -127,7 +127,7 @@ func TestReviewEditsAreValidatedAndAudited(t *testing.T) {
 			}
 		})
 	}
-	code, _ := f.do("POST", path, map[string]any{"spec": run.Spec, "budget": Budget{96, 300}}, testUserToken)
+	code, _ := f.do("POST", path, map[string]any{"spec": run.Spec, "budget": Budget{MaxTrials: 96, TimeoutSeconds: 300}}, testUserToken)
 	if code != 400 {
 		t.Fatal("approval accepted a budget change")
 	}
@@ -196,7 +196,7 @@ func TestParentRunMustBeExistingSameProjectLineage(t *testing.T) {
 	}
 	payload := map[string]any{
 		"title": "Branch", "request": "Compare widths", "workflow": "improve", "runtime": "demo",
-		"execution_mode": "demo", "budget": Budget{3, 300}, "require_review": true,
+		"execution_mode": "demo", "budget": Budget{MaxTrials: 3, TimeoutSeconds: 300}, "require_review": true,
 	}
 	before := len(f.api.Store.Snapshot().Runs)
 	for _, tc := range []struct{ project, parent string }{{f.project.ID, "run-missing"}, {other.ID, parent.ID}} {

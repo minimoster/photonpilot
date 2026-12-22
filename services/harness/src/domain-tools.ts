@@ -16,6 +16,8 @@ export const proposalParameters = Type.Object({
     goals: Type.Object({ nominal_er_db: finite, max_delta_er_db: finite, max_il_db: finite }, { additionalProperties: false }),
     max_trials: Type.Integer({ minimum: 3, maximum: 120 }),
     execution_mode: Type.Union([Type.Literal('demo'), Type.Literal('lumerical')]),
+    fidelity_tier: Type.Optional(Type.Union([Type.Literal('L0_analytic'),Type.Literal('L1_fast_physics'),Type.Literal('L2_high_fidelity_lumerical')])),
+    max_cost_units: Type.Optional(Type.Integer({minimum:1,maximum:1000000})),
     source_asset_id: Type.Optional(Type.Union([Type.String(), Type.Null()])),
     assumptions: Type.Array(Type.String({ minLength: 1, maxLength: 1000 }), { maxItems: 20 }),
   }, { additionalProperties: false }),

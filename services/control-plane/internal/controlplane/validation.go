@@ -8,7 +8,24 @@ import (
 func finite(v float64) bool         { return !math.IsNaN(v) && !math.IsInf(v, 0) }
 func within(v, lo, hi float64) bool { return finite(v) && v >= lo && v <= hi }
 func near(a, b float64) bool        { return finite(a) && finite(b) && math.Abs(a-b) <= 1e-5 }
+func tierCost(t string) int {
+	switch t {
+	case "L0_analytic":
+		return 1
+	case "L1_fast_physics":
+		return 10
+	case "L2_high_fidelity_lumerical":
+		return 100
+	}
+	return 0
+}
 func ValidateSpec(s Spec, b Budget) error {
+	if s.FidelityTier != "" || s.MaxCostUnits != 0 {
+		cost := tierCost(s.FidelityTier)
+		if cost == 0 || (s.ExecutionMode == "demo") != (cost == 1) || s.MaxCostUnits < 1 || s.MaxCostUnits > 1000000 || s.MaxCostUnits > b.MaxCostUnits || s.MaxTrials > s.MaxCostUnits/cost {
+			return fmt.Errorf("fidelity plan exceeds the authorized cost budget")
+		}
+	}
 	if s.Version != "1.0" || s.Template != "mzi-width-sweep" {
 		return fmt.Errorf("unsupported spec version or template")
 	}
@@ -62,11 +79,14 @@ func ValidateSpec(s Spec, b Budget) error {
 // Scientific validation stays demo_only or needs_review in this foundation.
 func ValidateResult(result Result, s Spec) error {
 	if s.ExecutionMode == "demo" {
-		if result.Provenance != "analytic-demo" || result.ValidationStatus != "demo_only" {
+		if (result.Provenance != "analytic-demo" && !(result.Provenance == "compact-physics-l0" && s.FidelityTier == "L0_analytic" && result.SolverAdapter == "compact_mzi_v1")) || result.ValidationStatus != "demo_only" {
 			return fmt.Errorf("demo results must be labelled analytic-demo/demo_only")
 		}
 	} else if result.Provenance != "lumerical" || result.ValidationStatus != "needs_review" {
 		return fmt.Errorf("real solver results require lumerical/needs_review provenance")
+	}
+	if s.FidelityTier != "" && (result.FidelityTier != s.FidelityTier || result.EstimatedUnitCost != tierCost(s.FidelityTier)) {
+		return fmt.Errorf("result fidelity/cost mismatch")
 	}
 	if len(result.Summary) > 12000 {
 		return fmt.Errorf("summary too long")

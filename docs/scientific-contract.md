@@ -58,3 +58,13 @@ P3/P4功率在已有数据范围内线性采样到规范的波长网格，禁止
 - [EME convergence](https://optics.ansys.com/hc/en-us/articles/360037172994-Convergence-testing-process-for-EME-simulations)
 - [Mode expansion and normalization](https://optics.ansys.com/hc/en-us/articles/360034902433-Using-and-understanding-Mode-Expansion-Monitors)
 - [Thermal-to-optical workflow](https://optics.ansys.com/hc/en-us/articles/360042833673-Thermally-tuned-waveguide-FDE)
+
+## v0.3 保真度和成本
+
+L0 显式紧凑模型标记 compact-physics-l0 / demo_only。SOI 220 nm 启发的
+色散模型、损耗、高阶模和热耦合均为公开近似，未对任何 PDK、FDTD 或
+实测拟合。隐藏反向臂差是额外验证，不替代三角点定义。L0 每次成本 1，
+L1 每次 10，L2 每次 100；显式计划由 Go 核验测点数量与授权成本。
+L1 的 FDE / HEAT 是预检骨架，未跑的结果标记 not_run；可选几何依赖
+缺失要报 dependency_missing。晋级必须满足全部适用门禁，解析模型
+仅允许跳过不适用的求解器收敛遥测。不存在自动保真度降级。

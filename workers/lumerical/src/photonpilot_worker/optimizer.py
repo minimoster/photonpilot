@@ -74,6 +74,29 @@ def suggest(history, budget, *, seed=42, bounds=(0.8,3.0), strategy=None):
             if len(chosen)==budget:break
     return {"strategy":method,"seed":seed,"candidates":proposals,"invalid_excluded":len(set(invalid))}
 
+def select_promotions(rows, target_tier, budget, top_k):
+    from .physics_gates import IDS
+    from .solvers.base import TIERS
+    tiers=list(TIERS)
+    if target_tier not in tiers[1:] or type(budget) is not int or budget<0 or type(top_k) is not int or top_k<1:
+        raise ValueError("invalid promotion budget or tier")
+    lower=tiers[tiers.index(target_tier)-1]
+    eligible=[]
+    for row in rows:
+        if row.get("fidelity_tier")!=lower or row.get("physics_status")!="screened":continue
+        g=row.get("gates",[])
+        st={x["gate_id"]:x["status"] for x in g}
+        if len(g)!=len(IDS) or set(st)!=set(IDS):continue
+        if any(st[k]!="pass" and not (lower=="L0_analytic" and k=="solver_convergence" and st[k]=="skipped") for k in IDS):continue
+        if not isinstance(row.get("candidate_id"),str) or not row["candidate_id"]:continue
+        eligible.append((finite(row["score"],"score"),row["candidate_id"]))
+    out=[];seen=set()
+    for _,cid in sorted(eligible,key=lambda x:(-x[0],x[1])):
+        if cid in seen:continue
+        if len(out)>=top_k or budget<TIERS[target_tier]:break
+        budget-=TIERS[target_tier];seen.add(cid);out.append(cid)
+    return {"promoted":out,"remaining_cost_units":budget,"target_tier":target_tier}
+
 if __name__=="__main__":
     # Adapter for the hosted, bounded tool. Only typed stdin; no input paths.
     buf=sys.stdin.buffer.read((1<<20)+1)

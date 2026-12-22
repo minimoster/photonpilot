@@ -26,7 +26,7 @@ export function parseRequest(value: unknown): PlanRequest {
   const o = object(value, 'request');
   keys(o, ['run_id', 'request', 'workflow', 'runtime', 'execution_mode', 'budget', 'source_asset_id', 'assets', 'parent_evidence', 'project_id', 'frozen_spec'], 'request');
   const budget = object(o.budget, 'budget');
-  keys(budget, ['max_trials', 'timeout_seconds'], 'budget');
+  keys(budget, ['max_trials', 'timeout_seconds','max_cost_units'], 'budget');
   const parsed: PlanRequest = {
     run_id: text(o.run_id, 'run_id', 1, 128), request: text(o.request, 'request', 1, 24_000),
     workflow: choice(o.workflow, 'workflow', ['improve', 'reproduce', 'design']),
@@ -34,6 +34,7 @@ export function parseRequest(value: unknown): PlanRequest {
     execution_mode: choice(o.execution_mode, 'execution_mode', ['demo', 'lumerical']),
     budget: { max_trials: numeric(budget.max_trials, 'max_trials', 3, 120, true), timeout_seconds: numeric(budget.timeout_seconds, 'timeout_seconds', 1, 86400, true) },
   };
+  if (budget.max_cost_units !== undefined) parsed.budget.max_cost_units=numeric(budget.max_cost_units,'budget.max_cost_units',1,1000000,true);
   if (o.source_asset_id !== undefined && o.source_asset_id !== '') parsed.source_asset_id = text(o.source_asset_id, 'source_asset_id', 1, 128);
   if (o.assets !== undefined) {
     if (!Array.isArray(o.assets) || o.assets.length > 100) throw new HarnessError('INVALID_PLAN', 'assets must be a bounded list');
@@ -57,7 +58,7 @@ export function parseRequest(value: unknown): PlanRequest {
 
 export function parseSpec(value: unknown, request: PlanRequest): ExperimentSpec {
   const o = object(value, 'spec');
-  keys(o, ['version', 'template', 'wavelength_nm', 'widths_um', 'arm_length_um', 'width_error_nm', 'input_mode', 'metric', 'drive_policy', 'goals', 'max_trials', 'execution_mode', 'source_asset_id', 'assumptions'], 'spec');
+  keys(o, ['version', 'template', 'wavelength_nm', 'widths_um', 'arm_length_um', 'width_error_nm', 'input_mode', 'metric', 'drive_policy', 'goals', 'max_trials', 'execution_mode', 'source_asset_id', 'assumptions','fidelity_tier','max_cost_units'], 'spec');
   const w = object(o.wavelength_nm, 'wavelength_nm');
   keys(w, ['start', 'stop', 'points'], 'wavelength_nm');
   const goals = object(o.goals, 'goals');
@@ -76,6 +77,12 @@ export function parseSpec(value: unknown, request: PlanRequest): ExperimentSpec 
     max_trials: numeric(o.max_trials, 'max_trials', 3, request.budget.max_trials, true),
     execution_mode: choice(o.execution_mode, 'execution_mode', ['demo', 'lumerical']),
   };
+  if (o.fidelity_tier !== undefined || o.max_cost_units !== undefined) {
+    spec.fidelity_tier=choice(o.fidelity_tier,'fidelity_tier',['L0_analytic','L1_fast_physics','L2_high_fidelity_lumerical']);
+    spec.max_cost_units=numeric(o.max_cost_units,'max_cost_units',1,request.budget.max_cost_units??0,true);
+    const rate={L0_analytic:1,L1_fast_physics:10,L2_high_fidelity_lumerical:100}[spec.fidelity_tier];
+    if ((rate===1)!==(spec.execution_mode==='demo') || spec.max_trials*rate>spec.max_cost_units)throw new HarnessError('INVALID_PLAN','Fidelity and authorized cost do not match');
+  }
   if (spec.wavelength_nm.start >= spec.wavelength_nm.stop) throw new HarnessError('INVALID_PLAN', 'wavelength range must increase');
   if (spec.widths_um.length * 3 !== spec.max_trials) throw new HarnessError('TRIAL_COUNT_MISMATCH', 'max_trials must equal exactly three fixed corners per width');
   if (spec.execution_mode !== request.execution_mode) throw new HarnessError('MODE_MISMATCH', 'The planner cannot change the authorized execution mode');

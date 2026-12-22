@@ -50,6 +50,8 @@
     "max_trials": { "type": "integer", "minimum": 3, "maximum": 96, "multipleOf": 3, "description": "Exactly three times the number of nominal widths, also bounded by the enclosing Run's authorized budget." },
     "execution_mode": { "type": "string", "enum": ["demo", "lumerical"], "description": "Assigned by the caller. The planner cannot escalate demo execution to a licensed native solver." },
     "source_asset_id": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Normalized caller-owned source asset ID. It must resolve to an uploaded .fsp in the same project for native Lumerical execution. Omit if absent; null is not a normalized ID." },
+    "fidelity_tier": { "enum": ["L0_analytic", "L1_fast_physics", "L2_high_fidelity_lumerical"] },
+    "max_cost_units": { "type": "integer", "minimum": 1, "maximum": 1000000 },
     "assumptions": {
       "type": "array",
       "maxItems": 50,
@@ -57,6 +59,7 @@
       "description": "Explicit assumptions. The Go validator additionally caps each item at 2000 UTF-8 bytes; JSON Schema maxLength counts Unicode characters."
     }
   },
+  "dependentRequired": { "fidelity_tier": ["max_cost_units"], "max_cost_units": ["fidelity_tier"] },
   "allOf": [
     {
       "if": { "properties": { "execution_mode": { "const": "lumerical" } }, "required": ["execution_mode"] },

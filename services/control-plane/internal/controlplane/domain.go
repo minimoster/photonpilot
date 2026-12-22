@@ -20,6 +20,7 @@ type Asset struct {
 type Budget struct {
 	MaxTrials      int `json:"max_trials"`
 	TimeoutSeconds int `json:"timeout_seconds"`
+	MaxCostUnits   int `json:"max_cost_units,omitempty"`
 }
 type Wavelength struct {
 	Start  float64 `json:"start"`
@@ -46,6 +47,8 @@ type Spec struct {
 	ExecutionMode string     `json:"execution_mode"`
 	SourceAssetID string     `json:"source_asset_id,omitempty"`
 	Assumptions   []string   `json:"assumptions,omitempty"`
+	FidelityTier  string     `json:"fidelity_tier,omitempty"`
+	MaxCostUnits  int        `json:"max_cost_units,omitempty"`
 }
 type Point struct {
 	WavelengthNM float64 `json:"wavelength_nm"`
@@ -67,19 +70,29 @@ type Metric struct {
 	Passes        bool    `json:"passes"`
 	NumericPasses *bool   `json:"numeric_passes,omitempty"`
 }
+type ThermalEstimate struct {
+	Width     float64 `json:"width_um"`
+	PPi       float64 `json:"p_pi_mw"`
+	Crosstalk float64 `json:"relative_thermal_crosstalk"`
+}
 type Result struct {
-	Provenance       string            `json:"provenance"`
-	ValidationStatus string            `json:"validation_status"`
-	Summary          string            `json:"summary"`
-	Metrics          []Metric          `json:"metrics"`
-	Spectra          []Spectrum        `json:"spectra"`
-	PhysicsStatus    string            `json:"physics_status,omitempty"`
-	Evidence         *PhysicsEvidence  `json:"evidence_bundle,omitempty"`
-	TE1Leakage       []float64         `json:"te1_leakage,omitempty"`
-	Telemetry        *PhysicsTelemetry `json:"solver_telemetry,omitempty"`
-	Native           []NativeSpectrum  `json:"native_spectra,omitempty"`
-	Heldout          []HeldoutSpectrum `json:"heldout_spectra,omitempty"`
-	Extrapolated     bool              `json:"extrapolated,omitempty"`
+	FidelityTier      string            `json:"fidelity_tier,omitempty"`
+	EstimatedUnitCost int               `json:"estimated_unit_cost,omitempty"`
+	SolverAdapter     string            `json:"solver_adapter,omitempty"`
+	Assumptions       []string          `json:"model_assumptions,omitempty"`
+	ThermalEstimates  []ThermalEstimate `json:"thermal_estimates,omitempty"`
+	Provenance        string            `json:"provenance"`
+	ValidationStatus  string            `json:"validation_status"`
+	Summary           string            `json:"summary"`
+	Metrics           []Metric          `json:"metrics"`
+	Spectra           []Spectrum        `json:"spectra"`
+	PhysicsStatus     string            `json:"physics_status,omitempty"`
+	Evidence          *PhysicsEvidence  `json:"evidence_bundle,omitempty"`
+	TE1Leakage        []float64         `json:"te1_leakage,omitempty"`
+	Telemetry         *PhysicsTelemetry `json:"solver_telemetry,omitempty"`
+	Native            []NativeSpectrum  `json:"native_spectra,omitempty"`
+	Heldout           []HeldoutSpectrum `json:"heldout_spectra,omitempty"`
+	Extrapolated      bool              `json:"extrapolated,omitempty"`
 }
 
 // ParentEvidence captures only the direct parent's state at derivation time.

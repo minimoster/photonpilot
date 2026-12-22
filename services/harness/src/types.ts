@@ -9,7 +9,7 @@ export interface PlanRequest {
   workflow: 'improve' | 'reproduce' | 'design';
   runtime: RuntimeId;
   execution_mode: ExecutionMode;
-  budget: { max_trials: number; timeout_seconds: number };
+  budget: { max_trials: number; timeout_seconds: number; max_cost_units?: number };
   source_asset_id?: string;
   assets?: Array<{ id: string; name: string; kind?: string; size?: number; sha256?: string }>;
   parent_evidence?: ParentEvidence;
@@ -21,6 +21,8 @@ export interface ExperimentSpec {
   template: 'mzi-width-sweep';
   wavelength_nm: { start: number; stop: number; points: number };
   widths_um: number[];
+  fidelity_tier?: 'L0_analytic' | 'L1_fast_physics' | 'L2_high_fidelity_lumerical';
+  max_cost_units?: number;
   arm_length_um: number;
   width_error_nm: number;
   input_mode: 'TE0';

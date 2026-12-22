@@ -216,7 +216,7 @@ func (a *API) createRun(w http.ResponseWriter, r *http.Request) {
 	if in.Budget.TimeoutSeconds == 0 {
 		in.Budget.TimeoutSeconds = 300
 	}
-	if in.Budget.MaxTrials < 3 || in.Budget.MaxTrials > 96 || in.Budget.TimeoutSeconds < 5 || in.Budget.TimeoutSeconds > 86400 {
+	if in.Budget.MaxTrials < 3 || in.Budget.MaxTrials > 96 || in.Budget.TimeoutSeconds < 5 || in.Budget.TimeoutSeconds > 86400 || in.Budget.MaxCostUnits < 0 || in.Budget.MaxCostUnits > 1000000 {
 		writeError(w, 400, "invalid_budget", "max_trials must be 3–96 and timeout_seconds 5–86400")
 		return
 	}

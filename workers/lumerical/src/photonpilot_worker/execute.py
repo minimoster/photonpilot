@@ -7,7 +7,7 @@ import json
 import traceback
 from pathlib import Path
 
-from . import demo, lumerical
+from .solvers import select
 from .physics_gates import attach_evidence
 
 
@@ -25,10 +25,13 @@ def main() -> int:
             raise ValueError("Plan changed the authorized execution mode")
         if spec["max_trials"] > run["budget"]["max_trials"]:
             raise ValueError("Plan exceeded the authorized trial budget")
-        if run["execution_mode"] == "demo":
-            result = demo.simulate(spec, progress=lambda message: print(message, flush=True), delay=0.12)
-        else:
-            result = lumerical.simulate(spec, Path(args.work_dir) / "source.fsp", Path(args.work_dir))
+        adapter=select(spec)
+        if spec.get("max_cost_units",0)>run["budget"].get("max_cost_units",0):
+            raise ValueError("Plan exceeds authorized cost")
+        work=Path(args.work_dir)
+        result=adapter.run(spec,progress=lambda message: print(message,flush=True),delay=.12,source=work/"source.fsp",work_dir=work)
+        result["fidelity_tier"]=adapter.fidelity_tier
+        result["estimated_unit_cost"]=adapter.estimated_unit_cost
         payload = {"result": attach_evidence(spec, result)}
     except Exception as exc:
         payload = {"error": f"{type(exc).__name__}: {exc}"[:1500]}

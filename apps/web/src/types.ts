@@ -4,12 +4,14 @@ export type RunStatus = 'planning' | 'awaiting_review' | 'queued' | 'running' | 
 export type RuntimeID = 'demo' | 'pi';
 export type ExecutionMode = 'demo' | 'lumerical';
 export type Workflow = 'improve' | 'reproduce' | 'design';
-export interface Budget { max_trials: number; timeout_seconds: number }
+export interface Budget { max_trials: number; timeout_seconds: number; max_cost_units?: number }
 export interface Spec {
   version: string;
   template: string;
   wavelength_nm: { start: number; stop: number; points: number };
   widths_um: number[];
+  fidelity_tier?: 'L0_analytic' | 'L1_fast_physics' | 'L2_high_fidelity_lumerical';
+  max_cost_units?: number;
   arm_length_um: number;
   width_error_nm: number;
   input_mode: string;
@@ -29,7 +31,9 @@ export interface PhysicsEvidence { rubric_version: string; claims: { metric: str
 export interface Result {
   physics_status?: 'screened' | 'physically_invalid' | 'needs_review';
   evidence_bundle?: PhysicsEvidence;
-  provenance: 'analytic-demo' | 'lumerical';
+  fidelity_tier?: Spec['fidelity_tier'];
+  estimated_unit_cost?: number;
+  provenance: 'analytic-demo' | 'compact-physics-l0' | 'lumerical';
   validation_status: 'demo_only' | 'needs_review';
   summary: string;
   metrics: Metric[];
