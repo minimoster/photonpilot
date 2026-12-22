@@ -20,11 +20,17 @@ def markdown(data):
         "For B5, only final L2-proxy evaluations can qualify; screening costs remain included. A dash for first qualified means no qualified candidate was found within the cap, not a zero cost.",
         "The live Pi line is intentionally not run. The other scores do not qualify FDE, HEAT, FDTD, a foundry model or a measured chip.", ""))
     rows += ["## B5: 20 fixed seeds / joint width and arm length","",
-       "| Baseline | Success@Cap | Mean | Median | P90 | Capped cost | Mean best qualified score |","|---|---:|---:|---:|---:|---:|---:|"]
+       "| Baseline | Success@Cap | Mean | Median | P90 | Capped cost | Mean best qualified score | Mean utilization | Mean rounds |","|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for method,stats in data.get("b5_statistics",{}).items():
-        keys=("success_at_cap","mean","median","p90","capped_expected_cost","best_score_mean")
+        keys=("success_at_cap","mean","median","p90","capped_expected_cost","best_score_mean","mean_budget_utilization","mean_rounds")
         rows.append("| "+method+" | "+" | ".join("—" if stats[k] is None else f"{stats[k]:.3f}" for k in keys)+" |")
-    rows += ["","Every seed outcome is retained in JSON. Costs are proxy units, not seconds."]
+    rows += ["","Every seed outcome is retained in JSON. Costs are proxy units, not seconds. Utilization is a fraction of the 700-unit cap.", "",
+             "| Seed | Gated cost | Utilization | Rounds | First qualified | Unsafe accepted |",
+             "|---:|---:|---:|---:|---:|---:|"]
+    for seed_row in data.get("b5_seed_runs",[]):
+        v=seed_row["outcomes"]["photonpilot_gated_multifidelity"]
+        hit=v["first_qualified_cost"] if v["first_qualified_cost"] is not None else "—"
+        rows.append(f"| {seed_row['seed']} | {v['cost_used']} | {v['budget_utilization']:.1%} | {v['rounds']} | {hit} | {v['unsafe_accepted']} |")
     rows += ["", "## B6: numerical steady-state heat (simplified boundaries)", "",
              "| Baseline | Lowest sampled Pπ (mW) | Width (µm) | Crosstalk (%) |", "|---|---:|---:|---:|"]
     for task in data["tasks"]:

@@ -107,8 +107,12 @@ def suggest(history, budget, *, seed=42, bounds=(0.8,3.0), strategy=None):
             if len(chosen)==budget:break
     return {"strategy":method,"seed":seed,"candidates":proposals,"invalid_excluded":len(set(invalid))}
 
-def suggest_vectors(history,budget,bounds,seed=42):
-    """Normalized 1D/2D GP-EI with separately fitted RBF feasibility."""
+def suggest_vectors(history,budget,bounds,seed=42,*,local_center=None,local_radius=.08):
+    """Normalized GP-EI with RBF feasibility and deterministic multiscale refinement.
+
+    Local radius is a fraction of each original parameter range.
+    The optional trust region focuses the acquisition, not the observations.
+    """
     if len(bounds) not in (1,2) or type(budget) is not int or not 1<=budget<=32 or len(history)>256:raise ValueError("invalid vector search request")
     dims=len(bounds);span=[b-a for a,b in bounds]
     if any(not math.isfinite(a+b) or b<=a for a,b in bounds):raise ValueError("invalid bounds")
@@ -121,8 +125,14 @@ def suggest_vectors(history,budget,bounds,seed=42):
         points[norm(x)]=(finite(row["score"],"score"),row["physics_ok"] is True)
     rng=random.Random(seed)
     dist=lambda x,y:sum((a-b)**2 for a,b in zip(x,y))
-    kernel=lambda x,y:math.exp(-dist(x,y)/(.24**2*2))
-    if len(points)<2 and not points:
+    if local_center is not None:
+        if len(local_center)!=dims or any(not lo<=finite(v,"local center")<=hi for v,(lo,hi) in zip(local_center,bounds)) or not 0<local_radius<=1:
+            raise ValueError("invalid local trust region")
+        center=norm(local_center)
+    else:center=None
+    scale=max(.035,local_radius) if center is not None else .24
+    kernel=lambda x,y:math.exp(-dist(x,y)/(scale**2*2))
+    if not points and center is None:
         strata=[rng.sample(range(budget),budget) for _ in range(dims)]
         return [dict(x=denorm([(strata[j][i]+rng.random())/budget for j in range(dims)]),predicted_mean=None,uncertainty=None) for i in range(budget)]
     valid=[(x,s) for x,(s,ok) in points.items() if ok]
@@ -130,26 +140,48 @@ def suggest_vectors(history,budget,bounds,seed=42):
     def fit(xs,ys):
         l=_chol([[kernel(x,y)+(1e-6 if i==j else 0) for j,y in enumerate(xs)] for i,x in enumerate(xs)])
         return l,_forward(l,ys)
-    cf,cl=fit(all_x,labels)
+    cf,cl=fit(all_x,labels) if all_x else ([],[])
     mu=sum(y for _,y in valid)/len(valid) if valid else 0.
     sig=max(.00001,math.sqrt(sum((y-mu)**2 for _,y in valid)/len(valid))) if valid else 1.
     vx=[x for x,_ in valid]; vy=[(y-mu)/sig for _,y in valid]
     l,v=fit(vx,vy) if vx else ([],[])
     from itertools import product
     pools=list(product([i/20 for i in range(21)],repeat=dims))+[tuple(rng.random() for _ in range(dims)) for _ in range(100)]
+    anchors=[center] if center is not None else [x for x,_ in sorted(valid,key=lambda z:-z[1])[:2]]
+    # Multi-scale offsets include continuous seeded points and fine local mesh.
+    for anchor in anchors:
+        radius=local_radius if center is not None else .05
+        for scale_factor in (1.,.5,.25):
+            rad=radius*scale_factor
+            pools.extend(tuple(a+rad*d for a,d in zip(anchor,delta))
+                         for delta in product((-1.,-.5,0.,.5,1.),repeat=dims))
+        pools.extend(tuple(a+radius*rng.uniform(-1,1) for a in anchor) for _ in range(48))
+    pools=sorted(set(x for x in pools if all(0<=v<=1 for v in x) and
+                     (center is None or all(abs(a-b)<=local_radius+1e-12 for a,b in zip(x,center)))))
+    best=max(vy,default=0.)
     ranked=[]
     for x in pools:
-        if min(dist(x,y) for y in all_x)<1e-8:continue
+        if min((dist(x,y) for y in all_x),default=1.)<1e-8:continue
         ck=_forward(cf,[kernel(x,y) for y in all_x])
         z=sum(a*b for a,b in zip(ck,cl));cs=math.sqrt(max(.02,1-sum(k*k for k in ck)))
         prob=(1+math.erf(z/(cs*math.sqrt(2))))/2
+        if vx and any(not ok for _,ok in points.values()):
+            if min(dist(x,y) for y in all_x if not points[y][1])<=min(dist(x,y) for y in vx):
+                continue
         if vx:
             k=_forward(l,[kernel(x,y) for y in vx]);m=sum(a*b for a,b in zip(k,v))
-            u=math.sqrt(max(1e-8,1-sum(a*a for a in k)));delta=m-max(vy);q=delta/u
+            u=math.sqrt(max(1e-8,1-sum(a*a for a in k)));delta=m-best;q=delta/u
             ei=delta*(1+math.erf(q/math.sqrt(2)))/2+u*math.exp(-q*q/2)/math.sqrt(2*math.pi)
-        else:m=0.;u=1.;ei=min(dist(x,y) for y in all_x)
+        else:m=0.;u=1.;ei=min((dist(x,y) for y in all_x),default=1.)
         ranked.append((ei*prob,x,mu+m*sig,u*sig))
-    return [dict(x=denorm(x),predicted_mean=m,uncertainty=u) for _,x,m,u in sorted(ranked,key=lambda z:(-z[0],z[1]))[:budget]]
+    chosen=[]
+    for _,x,m,u in sorted(ranked,key=lambda z:(-z[0],z[1])):
+        # Batch diversity prevents near-duplicates around a single GP maximum.
+        if any(dist(x,y)<(.012 if center is None else local_radius/8)**2 for y in chosen):continue
+        chosen.append(x)
+        if len(chosen)==budget:break
+    by_x={x:(m,u) for _,x,m,u in ranked}
+    return [dict(x=denorm(x),predicted_mean=by_x[x][0],uncertainty=by_x[x][1]) for x in chosen]
 
 def select_promotions(rows, target_tier, budget, top_k):
     from .physics_gates import IDS

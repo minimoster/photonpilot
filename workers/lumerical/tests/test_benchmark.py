@@ -28,7 +28,16 @@ class BenchmarkTest(unittest.TestCase):
         self.assertEqual([r["seed"] for r in self.a["b5_seed_runs"]],list(range(20)))
         for method,stats in self.a["b5_statistics"].items():
             self.assertEqual(stats["success_at_cap"],sum(r["outcomes"][method]["first_qualified_cost"] is not None for r in self.a["b5_seed_runs"])/20)
-        # This seed does not beat the deterministic optimizer's lucky first L2-only sample.
+        gated="photonpilot_gated_multifidelity"
+        outcomes=[r["outcomes"][gated] for r in self.a["b5_seed_runs"]]
+        for v in outcomes:
+            self.assertEqual(v["unsafe_accepted"],0)
+            self.assertEqual(v["budget_utilization"],v["cost_used"]/700)
+            self.assertGreaterEqual(v["rounds"],1)
+            if v["first_qualified_cost"] is None:self.assertGreaterEqual(v["cost_used"],600)
+        self.assertTrue(any(v["rounds"]>1 for v in outcomes))
+        self.assertGreaterEqual(self.a["b5_statistics"][gated]["success_at_cap"],.75)
+        # Compare fixed seeds and never change task parameters to improve results.
         self.assertIn("optimizer_no_gates",f)
     def test_report_output_and_provenance(self):
         with tempfile.TemporaryDirectory() as d:

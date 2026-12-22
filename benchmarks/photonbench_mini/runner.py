@@ -51,21 +51,83 @@ def run_task(t,method,seed=SEED):
                 else:x=suggest_vectors(history(2,False),1,bounds,seed+i)[0]["x"]
                 add(x,2)
             return _summary(rows,False,t.budget)
+        def xy(z):return [z["width_um"],z["arm_length_um"]]
+        def remaining():return t.budget-(rows[-1]["cumulative_cost"] if rows else 0)
+        def ranked(level):
+            bad={tuple(xy(z)) for z in rows if not z["physics_ok"]}
+            return sorted((z for z in rows if z["proxy_level"]==level and z["physics_ok"] and tuple(xy(z)) not in bad),key=_rank)
+        def seen(x,level):return any(xy(z)==x for z in rows if z["proxy_level"]==level)
+        def proposal(level,center=None,radius=.08):
+            # Include invalid observations from all fidelities in feasibility.
+            h={tuple(z["x"]):z for z in history(level,True)}
+            for z in rows:
+                x=xy(z)
+                if not z["physics_ok"]:
+                    h[tuple(x)]={"x":x,"score":z["score"],"physics_ok":False}
+            h=list(h.values())
+            # Finite model window, preserving all invalid observations and the
+            # most informative safe points when a long failed search exhausts budget.
+            if len(h)>64:
+                bad=[z for z in h if not z["physics_ok"]]
+                good=sorted((z for z in h if z["physics_ok"]),key=lambda z:-z["score"])
+                h=(bad+good)[:64]
+            p=suggest_vectors(h,1,bounds,seed+len(rows),local_center=center,local_radius=radius)
+            return p[0]["x"] if p else None
         for p in suggest_vectors([],8,bounds,seed):add(p["x"],0)
-        for i in range(8):add(suggest_vectors(history(0,True),1,bounds,seed+i+1)[0]["x"],0)
-        safe=sorted((z for z in rows if z["physics_ok"]),key=_rank)
-        gate_threshold=max(.08,.55*safe[0]["score"]) if safe else 1.
-        # Rank eligible L0 points, one L1 at a time; promote immediately when
-        # its score clears the L1 threshold. Failed L1 is never sent to L2.
-        for q in safe:
-            if q["score"]<gate_threshold:break
-            if not add([q["width_um"],q["arm_length_um"]],1):break
-            z=rows[-1]
-            if z["physics_ok"] and z["score"]>=.45:
-                if not add([z["width_um"],z["arm_length_um"]],2):break
-                if rows[-1]["numeric_pass"] and rows[-1]["physics_ok"]:break
+        for _ in range(8):
+            x=proposal(0)
+            if x is not None:add(x,0)
+        rounds=0
+        qualified=False
+        while remaining()>=100 and not qualified:
+            rounds+=1
+            before=len(rows)
+            # Select a fresh L0 hotspot, discounting already attempted regions.
+            safe=ranked(0)
+            threshold=max(.08,.55*safe[0]["score"]) if safe else 1.
+            candidates=[z for z in safe if z["score"]>=threshold and not seen(xy(z),1)]
+            def novelty(z):
+                return min((sum(((a-b)/(v-u))**2 for a,b,(u,v) in zip(xy(z),xy(q),bounds)) for q in rows if q["proxy_level"]==1),default=1.)
+            candidates.sort(key=lambda z:-(z["score"]*min(1.,novelty(z)/.0025)))
+            if candidates and remaining()>=110:
+                add(xy(candidates[0]),1)
+            # L1 trust-region optimization uses independently observed scores
+            # instead of assuming identical low/high fidelity maxima.
+            for j in range(4):
+                safe1=ranked(1)
+                if not safe1 or safe1[0]["score"]<.12 or remaining()<110:break
+                x=proposal(1,xy(safe1[0]),.06 if j<2 else .035)
+                if x is None or seen(x,1):break
+                add(x,1)
+            eligible=[z for z in ranked(1) if z["score"]>=.45 and not seen(xy(z),2)]
+            if remaining()>=100 and eligible:
+                add(xy(eligible[0]),2)
+                qualified=rows[-1]["physics_ok"] and rows[-1]["numeric_pass"]
+            # Near misses are refined with high-fidelity observations, not
+            # counted as successes or silently accepted.
+            if not qualified and remaining()>=100:
+                safe2=ranked(2)
+                if safe2 and safe2[0]["score"]>=.15:
+                    x=proposal(2,xy(safe2[0]),.045)
+                    if x is not None and not seen(x,2):
+                        add(x,2)
+                        qualified=rows[-1]["physics_ok"] and rows[-1]["numeric_pass"]
+            if qualified:break
+            # After exhausted/failed promotions, feed observations back into
+            # exploration, reserving the next L2's cost at all times.
+            for _ in range(6):
+                if remaining()<=100:break
+                x=proposal(0)
+                if x is None or seen(x,0):break
+                add(x,0)
+            if len(rows)==before:
+                # Last affordable evaluation: only physically screened L1 candidates.
+                if eligible and remaining()>=100 and not seen(xy(eligible[0]),2):
+                    add(xy(eligible[0]),2)
+                    qualified=rows[-1]["physics_ok"] and rows[-1]["numeric_pass"]
+                else:break
         final=_summary([z for z in rows if z["proxy_level"]==2],True,t.budget)
-        final.update(cost_used=sum(z["cost"] for z in rows),attempts=len(rows),unsafe_evaluations=sum(not z["physics_ok"] for z in rows),trace=rows)
+        final.update(cost_used=sum(z["cost"] for z in rows),attempts=len(rows),unsafe_evaluations=sum(not z["physics_ok"] for z in rows),trace=rows,rounds=rounds)
         return final
     # Identical three fixed initial widths, then compare search choices.
     initial=[round(lo+(hi-lo)*x,6) for x in (.18,.48,.80)]
@@ -98,14 +160,14 @@ def build_report():
         outcomes={}
         for method in BASELINES[:3]:
             v=run_task(task,method,seed)
-            outcomes[method]={"first_qualified_cost":v["first_qualified_cost"],"cost_used":v["cost_used"],"best_qualified_score":max((z["score"] for z in v["trace"] if z["proxy_level"]==2 and z["physics_ok"] and z["numeric_pass"]),default=None)}
+            outcomes[method]={"first_qualified_cost":v["first_qualified_cost"],"cost_used":v["cost_used"],"budget_utilization":v["cost_used"]/task.budget,"rounds":v.get("rounds",v["attempts"]),"unsafe_accepted":v["unsafe_accepted"],"best_qualified_score":max((z["score"] for z in v["trace"] if z["proxy_level"]==2 and z["physics_ok"] and z["numeric_pass"]),default=None)}
         seed_rows.append({"seed":seed,"outcomes":outcomes})
     agg={}
     for method in BASELINES[:3]:
         v=[r["outcomes"][method] for r in seed_rows]
         hits=sorted(r["first_qualified_cost"] for r in v if r["first_qualified_cost"] is not None)
         scores=[r["best_qualified_score"] for r in v if r["best_qualified_score"] is not None]
-        agg[method]={"success_at_cap":len(hits)/len(v),"mean":mean(hits) if hits else None,"median":median(hits) if hits else None,"p90":hits[ceil(len(hits)*.9)-1] if hits else None,"capped_expected_cost":mean([r["first_qualified_cost"] if r["first_qualified_cost"] is not None else task.budget for r in v]),"best_score_mean":mean(scores) if scores else None}
+        agg[method]={"success_at_cap":len(hits)/len(v),"mean":mean(hits) if hits else None,"median":median(hits) if hits else None,"p90":hits[ceil(len(hits)*.9)-1] if hits else None,"capped_expected_cost":mean([r["first_qualified_cost"] if r["first_qualified_cost"] is not None else task.budget for r in v]),"best_score_mean":mean(scores) if scores else None,"mean_budget_utilization":mean(r["budget_utilization"] for r in v),"mean_rounds":mean(r["rounds"] for r in v)}
     return {"suite":"mini","schema_version":"1.1","b5_seed_runs":seed_rows,"b5_statistics":agg,"status":"ok","provenance":LABEL,"disclaimer":"Synthetic optical compact-model benchmark and labelled fidelity cost proxies; B6 uses a simplified numerical steady-state heat solver when dependencies are available. No real Lumerical, chip or paid model data.",
             "environment":{"python":platform.python_version(),"os":platform.system(),"arch":platform.machine(),"git_sha":git_sha},"seed":SEED,
             "elapsed_seconds":round(time.perf_counter()-start,4),"baselines":list(BASELINES),"tasks":records,
