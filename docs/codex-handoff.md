@@ -1,5 +1,17 @@
 # 给后续Codex的接手说明
 
+## v0.3 本地交付入口
+
+- M1：五项物理检查、Go 独立复核、带 SHA-256 的证据包。失败候选不计入达标，缺失遥测不冒充通过。
+- M2：同项目谱系只读接口、Pi 领域工具、LHS/GP-EI 建议与累计工况预算。根实验以正整数 lineage_max_trials 显式开启；Go 按获准工况预留预算，取消或失败不自动退款。
+- M3：保留旧解析演示；新增 compact_mzi_v1、三层成本与晋级。L1 FDE/HEAT 仅预检；L2 保留原生桥，真实运行须另行验收。
+- M4：[CLI 与 MCP](cli-and-mcp.md)。MCP 不调用求解器、不执行脚本、不写文件。
+- M5：[PhotonBench-Mini](../benchmarks/photonbench_mini/README.md)。六题、三个离线基线与一个 not_run 的真实 Pi 对照。报告位于 benchmarks/photonbench_mini/results。
+
+实机待核验：按指定设计图看本机 UI；在有许可证的工作站先做小规模 FDE/HEAT 或单宽度 FDTD 的可核查基线；用真实模型验证多轮策略和引用。跨保真度代理得分不能替代原生求解与流片实测。
+
+以下为 v0.2 留档。已实现能力以上方状态为准。
+
 ## 首先读什么
 
 1. `AGENTS.md`

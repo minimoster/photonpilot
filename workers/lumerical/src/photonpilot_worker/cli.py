@@ -41,10 +41,20 @@ def gate_result(payload):
     return attach_evidence(spec,result)
 
 def execute_bench(suite,out_dir=None):
-    # M5 supplies the suite runner; M4's isolated command has a labeled preview.
-    spec=dict(version="1.0",template="mzi-width-sweep",wavelength_nm={"start":1500,"stop":1600,"points":11},widths_um=[1.95],arm_length_um=200,width_error_nm=2,input_mode="TE0",metric="output_contrast",drive_policy="fixed_nominal",goals={"nominal_er_db":30,"max_delta_er_db":5,"max_il_db":1},max_trials=3,execution_mode="demo",fidelity_tier="L0_analytic",max_cost_units=3)
-    checked=attach_evidence(spec,evaluate_compact(spec))
-    return {"suite":suite,"status":"scaffold_only","provenance":checked["provenance"],"smoke_passed":checked["evidence_bundle"]["verdict"]=="supported"}
+    import sys
+    checkout=Path(__file__).resolve().parents[4]
+    package=checkout/"benchmarks"/"photonbench_mini"
+    if not (package/"runner.py").is_file():raise ValueError("Run the packaged benchmark from an editable PhotonPilot checkout")
+    sys.path.insert(0,str(checkout))
+    try:
+        from benchmarks.photonbench_mini.runner import build_report
+        from benchmarks.photonbench_mini.report import write_reports
+        report=build_report()
+        write_reports(report,out_dir or package/"results")
+        return report
+    finally:
+        sys.path.pop(0)
+
 
 def write_new(path,text):
     with Path(path).open("x",encoding="utf-8",newline="\n") as f:f.write(text+"\n")

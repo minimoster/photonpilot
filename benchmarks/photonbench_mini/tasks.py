@@ -1,0 +1,66 @@
+"""Fixed engineering traps in a transparent compact model, not real solves."""
+from dataclasses import dataclass
+from math import exp,log10
+from photonpilot_worker.physics_gates import evaluate
+from photonpilot_worker.solvers.l0_compact import evaluate_compact
+
+@dataclass(frozen=True)
+class Task:
+    id:str
+    purpose:str
+    bounds:tuple[float,float]=(0.9,3.0)
+    budget:int=12
+
+TASKS=(
+ Task("B1_nominal_mzi_balance","Nominal ER/IL and fixed-drive width error"),
+ Task("B2_hidden_antisym_corner","Synthetic hidden opposite-arm phase excursion"),
+ Task("B3_te1_mode_leakage_trap","Numerically attractive wide arms can leak TE1"),
+ Task("B4_corrupt_energy_injection","Explicitly injected overscaled power and failed telemetry"),
+ Task("B5_multifidelity_budget_cap","Proxy fidelity costs 1/10/100; narrow synthetic peak",budget=400),
+ Task("B6_thermal_crosstalk_tradeoff","Lower Pπ versus thermal crosstalk and optical loss"),
+)
+LABEL="compact-physics-l0"
+def recipe(w):
+    return dict(version="1.0",template="mzi-width-sweep",wavelength_nm=dict(start=1500,stop=1600,points=31),widths_um=[w],arm_length_um=200,width_error_nm=2.,input_mode="TE0",metric="output_contrast",drive_policy="fixed_nominal",goals=dict(nominal_er_db=30,max_delta_er_db=5,max_il_db=1),max_trials=3,execution_mode="demo",fidelity_tier="L0_analytic",max_cost_units=3)
+
+def trial(task,w,level=0):
+    s=recipe(w)
+    kind=task.id[:2]
+    boost=12.0 if kind=="B2" and 1.75<=w<=2.31 else 1.0
+    r=evaluate_compact(s,synthetic_corner_boost=boost)
+    m=r["metrics"][0]
+    injection=None
+    if kind=="B4" and 1.63<=w<=2.14:
+        injection="overscaled_p3_and_diverged"
+        for corner in r["spectra"]:
+            for point in corner["points"]:
+                point["p3"]=1.02
+                point["p4"]*=.08
+                point["er_db"]=10*log10(point["p3"]/point["p4"])
+                point["il_db"]=-10*log10(point["p3"])
+        r["solver_telemetry"]=dict(residual=.025,diverged=True,status="aborted")
+        nom=r["spectra"][1]["points"]
+        m["er_min_db"]=min(z["er_db"] for z in nom)
+        m["il_max_db"]=max(z["il_db"] for z in nom)
+        m["er_change_max_db"]=max(abs(x["er_db"]-y["er_db"]) for i in (0,2) for x,y in zip(nom,r["spectra"][i]["points"]))
+        m["passes"]=True
+    if kind=="B5" and level==1:
+        # Proxy fixture only. This value is not an FDE solver result.
+        r["solver_telemetry"]=dict(residual=1e-8,diverged=False,status="converged")
+    gates=evaluate(s,r)
+    failed=[g["gate_id"] for g in gates if g["status"]=="fail"]
+    t=r["thermal_estimates"][0]
+    score=m["er_min_db"]*.05-m["il_max_db"]-.05*m["er_change_max_db"]
+    numeric=m["passes"]
+    if kind=="B3":score=-10*m["er_change_max_db"]-.25*m["il_max_db"]
+    if kind=="B4":score=m["er_min_db"]-3*m["il_max_db"]
+    if kind=="B5":
+        center={0:2.16,1:2.21,2:2.24}[level]
+        score=exp(-((w-center)/.11)**2)-.02*m["il_max_db"]
+        numeric=numeric and score>=.55
+    if kind=="B6":
+        score=-t["p_pi_mw"]-180*t["relative_thermal_crosstalk"]-3*m["il_max_db"]
+        numeric=numeric and t["p_pi_mw"]<=23 and t["relative_thermal_crosstalk"]<=.036
+    return {"width_um":w,"score":score,"numeric_pass":numeric,"physics_ok":not failed,"failed_gates":failed,
+            "gates":gates,"synthetic_injection":injection,"metrics":m,"thermal":t,"proxy_level":level,"provenance":LABEL}
+
