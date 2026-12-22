@@ -51,7 +51,7 @@ export function parseRequest(value: unknown): PlanRequest {
     const frozen=object(o.frozen_spec,'frozen_spec');
     const widths=frozen.widths_um;
     if(!Array.isArray(widths)||!widths.length) throw new HarnessError('INVALID_PLAN','Missing frozen width');
-    parsed.frozen_spec=parseSpec({...frozen,widths_um:[widths[0]],max_trials:3},parsed);
+    parsed.frozen_spec=parseSpec({...frozen,widths_um:[widths[0]],max_trials:3,...(frozen.fidelity_tier?{max_cost_units:parsed.budget.max_cost_units}:{})},parsed);
   }
   return parsed;
 }

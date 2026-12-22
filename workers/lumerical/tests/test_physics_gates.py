@@ -41,3 +41,16 @@ class GateTest(unittest.TestCase):
         self.r["metrics"][0]["er_change_max_db"]+=2
         self.assertEqual(self.status(3),"fail")
 
+
+    def test_arithmetic_energy_and_candidate_identity(self):
+        from photonpilot_worker.science import summarize
+        s=spec();s["widths_um"]=[1.2,1.5,1.9,2.8]
+        r=demo.simulate(s,delay=0)
+        for group in r["spectra"]:
+            if group["width_um"]==2.8:
+                group["points"]=[power_point(p["wavelength_nm"],1.02,p["p4"]) for p in group["points"]]
+        r=summarize(s,r["spectra"],"analytic-demo")
+        o=attach_evidence(s,r)
+        self.assertEqual(o["evidence_bundle"]["gates"][0]["status"],"fail")
+        self.assertEqual(o["evidence_bundle"]["gates"][3]["status"],"pass")
+        self.assertEqual([m["physics_ok"] for m in o["metrics"]],[True,True,True,False])

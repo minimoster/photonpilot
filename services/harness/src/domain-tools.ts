@@ -104,7 +104,7 @@ export function createDomainTools(request: PlanRequest, signal: AbortSignal, io?
           const candidates=await evidence.suggest(inspected.history,a.count);
           const widths_um=candidates.map(c=>c.widths_um[0]);
           const summary='父实验 '+a.parent_run_id+'；确定性优化器仅建议臂宽，所有冻结条件保持不变，预测与缺失物理项待验证。';
-          accepted=parseResponse({summary,spec:{...frozen,widths_um,max_trials:3*widths_um.length,assumptions:[summary]}},request);
+          accepted=parseResponse({summary,spec:{...frozen,widths_um,max_trials:3*widths_um.length,...(frozen.fidelity_tier?{max_cost_units:3*widths_um.length*({L0_analytic:1,L1_fast_physics:10,L2_high_fidelity_lumerical:100}[frozen.fidelity_tier])}:{}),assumptions:[summary]}},request);
           return response({parent_run_id:a.parent_run_id,requires_review:true,candidates});
         }},
     ] : []),

@@ -20,7 +20,7 @@ export class DemoAdapter implements PlannerAdapter {
       assumptions.push(`父实验 ${parent.run_id}：${evidence}。本轮离线规划使用固定采样模板。`);
     }
     if (request.frozen_spec) {
-      return {runtime:'demo',summary:'离线固定对照：只改变候选臂宽，保留父实验的冻结条件。',spec:{...request.frozen_spec,widths_um:widths,max_trials:3*widths.length,assumptions}};
+      return {runtime:'demo',summary:'离线固定对照：只改变候选臂宽，保留父实验的冻结条件。',spec:{...request.frozen_spec,widths_um:widths,max_trials:3*widths.length,...(request.frozen_spec.fidelity_tier?{max_cost_units:3*widths.length*({L0_analytic:1,L1_fast_physics:10,L2_high_fidelity_lumerical:100}[request.frozen_spec.fidelity_tier])}:{}),assumptions}};
     }
     return {
       runtime: 'demo',

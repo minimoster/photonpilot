@@ -42,9 +42,41 @@ def suggest(history, budget, *, seed=42, bounds=(0.8,3.0), strategy=None):
     if method not in ("gp_ei","latin_hypercube"): raise ValueError("unknown optimizer strategy")
     if len(observations)<2: method="latin_hypercube"
     span=hi-lo; proposals=[]
+    # Independent RBF feasibility classifier, with conservative observed
+    # interval protection. A negative point beyond all positive observations
+    # sets a monotone half-space boundary until additional evidence supports it.
+    labels={x:1. for x in observations}
+    labels.update({x:-1. for x in invalid})
+    scale=span*.19
+    known=sorted(labels)
+    clf=_chol([[_kernel(a,b,scale)+(1e-4 if i==j else 0) for j,b in enumerate(known)] for i,a in enumerate(known)]) if known else []
+    cy=_forward(clf,[labels[x] for x in known]) if known else []
+    def feasibility(x):
+        if not invalid:return 1.
+        if not observations:return max(.001,min(1.,min(abs(x-z) for z in invalid)/(.19*span)))
+        ck=_forward(clf,[_kernel(x,z,scale) for z in known])
+        latent=math.fsum(a*b for a,b in zip(cy,ck))
+        prob=.5*(1+math.erf(latent/math.sqrt(2*max(.02,1-math.fsum(a*a for a in ck)))))
+        nearest_valid=min(abs(x-z) for z in observations)
+        nearest_bad=min(abs(x-z) for z in invalid)
+        if nearest_bad<=nearest_valid:return 0.
+        left=[z for z in invalid if z<min(observations)]
+        right=[z for z in invalid if z>max(observations)]
+        if left and x<=max(left):return 0.
+        if right and x>=min(right):return 0.
+        if len(set(invalid))>=3:
+            if right and x>max(observations)+.05*(min(right)-max(observations)):return 0.
+            if left and x<min(observations)-.05*(min(observations)-max(left)):return 0.
+        return prob*min(1.,nearest_bad/(.19*span))
+
     def available(x,chosen):
         return lo<=x<=hi and all(abs(x-y)>1e-5 for y in seen) and all(abs(x-z)>1e-5 for z in chosen)
-    if method=="latin_hypercube":
+    if method=="latin_hypercube" and invalid and observations:
+        candidates=[round(lo+span*i/512,6) for i in range(513)]
+        ranked=sorted((x for x in candidates if available(x,[]) and feasibility(x)>0),key=lambda x:(-feasibility(x)*min(abs(x-z) for z in seen),x))
+        for x in ranked[:budget]:
+            proposals.append(dict(widths_um=[x],predicted_mean=None,uncertainty=None,reason="Conservative feasibility cold-start"))
+    elif method=="latin_hypercube":
         order=list(range(budget));rng.shuffle(order)
         for j in order:
             for _ in range(24):
@@ -65,12 +97,13 @@ def suggest(history, budget, *, seed=42, bounds=(0.8,3.0), strategy=None):
             uncertainty=math.sqrt(max(1e-10,1-math.fsum(a*a for a in k)))
             diff=mean-best; z=diff/uncertainty
             ei=diff*(1+math.erf(z/math.sqrt(2)))/2 + uncertainty*math.exp(-z*z/2)/math.sqrt(2*math.pi)
-            if invalid: ei*=min(1.,min(abs(x-a) for a in invalid)/(.08*span))
+            ei*=feasibility(x)
+            if ei<=0:continue
             ranked.append((ei,x,prior+mean*spread,uncertainty*spread))
         chosen=[]
         for _,x,m,u in sorted(ranked,key=lambda a:(-a[0],a[1])):
             if any(abs(x-y)<span*.025 for y in chosen):continue
-            chosen.append(x); proposals.append(dict(widths_um=[x],predicted_mean=m,uncertainty=u,reason="Expected improvement on the valid-only GP; penalty near invalid history"))
+            chosen.append(x); proposals.append(dict(widths_um=[x],predicted_mean=m,uncertainty=u,reason="Constrained expected improvement: objective GP times independent RBF feasibility"))
             if len(chosen)==budget:break
     return {"strategy":method,"seed":seed,"candidates":proposals,"invalid_excluded":len(set(invalid))}
 

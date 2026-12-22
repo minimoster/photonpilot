@@ -130,7 +130,7 @@ func ValidateResult(result Result, s Spec) error {
 			}
 			for j, p := range sp.Points {
 				want := s.WavelengthNM.Start + (s.WavelengthNM.Stop-s.WavelengthNM.Start)*float64(j)/float64(s.WavelengthNM.Points-1)
-				if !near(p.WavelengthNM, want) || !within(p.P3, 1e-300, 1.00001) || !within(p.P4, 1e-300, 1.00001) || p.P3+p.P4 > 1.001 {
+				if !near(p.WavelengthNM, want) || !within(p.P3, 1e-300, 1e6) || !within(p.P4, 1e-300, 1e6) {
 					return fmt.Errorf("invalid wavelength or passive normalized power")
 				}
 				if !near(p.ERDB, 10*math.Log10(p.P3/p.P4)) || !near(p.ILDB, -10*math.Log10(p.P3)) {

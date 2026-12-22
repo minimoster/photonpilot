@@ -278,6 +278,9 @@ func (a *API) plan(run Run) {
 			payload["project_id"] = run.ProjectID
 			frozen := *st.Runs[run.ParentRunID].Spec
 			frozen.Assumptions = nil
+			if frozen.FidelityTier != "" {
+				frozen.MaxCostUnits = run.Budget.MaxCostUnits
+			}
 			payload["frozen_spec"] = frozen
 		}
 	}

@@ -63,12 +63,14 @@ type Spectrum struct {
 	Points   []Point `json:"points"`
 }
 type Metric struct {
-	WidthUM       float64 `json:"width_um"`
-	ERMinDB       float64 `json:"er_min_db"`
-	ILMaxDB       float64 `json:"il_max_db"`
-	ERChangeMaxDB float64 `json:"er_change_max_db"`
-	Passes        bool    `json:"passes"`
-	NumericPasses *bool   `json:"numeric_passes,omitempty"`
+	WidthUM       float64  `json:"width_um"`
+	ERMinDB       float64  `json:"er_min_db"`
+	ILMaxDB       float64  `json:"il_max_db"`
+	ERChangeMaxDB float64  `json:"er_change_max_db"`
+	Passes        bool     `json:"passes"`
+	NumericPasses *bool    `json:"numeric_passes,omitempty"`
+	PhysicsOK     *bool    `json:"physics_ok,omitempty"`
+	FailedGates   []string `json:"failed_gates,omitempty"`
 }
 type ThermalEstimate struct {
 	Width     float64 `json:"width_um"`

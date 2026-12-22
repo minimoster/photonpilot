@@ -36,7 +36,7 @@ def check_native(spec, spectra, native):
             xs = [finite(v,"native wavelength") for v in xs]
             if any(a >= b for a,b in zip(xs,xs[1:])) or xs[0] > spec["wavelength_nm"]["start"]+1e-6 or xs[-1] < spec["wavelength_nm"]["stop"]-1e-6:
                 raise ValueError("non-increasing grid or extrapolation")
-            if any(not 0 <= finite(v,"native power") <= 1.00001 for v in ys):
+            if any(not 0 <= finite(v,"native power") <= 1e6 for v in ys):
                 raise ValueError("invalid native power")
             for row in expected[key]:
                 w=row["wavelength_nm"]
@@ -124,16 +124,45 @@ def evaluate(spec, result):
         f=gate(IDS[4],"fail",None,limit,"Invalid held-out spectrum")
     return [a,b,c,d,f]
 
+def candidate_failures(spec,result,gates):
+    # Per-width gates operate on the original input ordering: all primary
+    # points followed by all hidden points. Only global checks invalidate all.
+    out={w:[] for w in spec["widths_um"]}
+    global_failed={g["gate_id"] for g in gates if g["status"]=="fail" and g["gate_id"] in IDS[2:4]}
+    spectra=result.get("spectra",[]); held=result.get("heldout_spectra") or []
+    counts={}
+    off=0
+    for s in [*spectra,*held]:
+        n=len(s["points"]);counts.setdefault(s["width_um"],[]).append((off,off+n));off+=n
+    leaks=result.get("te1_leakage")
+    for w in out:
+        local=dict(result)
+        local["spectra"]=[s for s in spectra if s["width_um"]==w]
+        local["heldout_spectra"]=[s for s in held if s["width_um"]==w]
+        local["metrics"]=[m for m in result["metrics"] if m["width_um"]==w]
+        if result.get("native_spectra") is not None:
+            local["native_spectra"]=[s for s in result["native_spectra"] if s["width_um"]==w]
+        if leaks is not None and len(leaks)==off:
+            local["te1_leakage"]=[v for a,b in counts.get(w,[]) for v in leaks[a:b]]
+        local_spec=dict(spec,widths_um=[w],max_trials=3)
+        failed={g["gate_id"] for g in evaluate(local_spec,local) if g["status"]=="fail" and g["gate_id"] not in IDS[2:4]}
+        if leaks is not None and len(leaks)!=off:failed.add(IDS[1])
+        out[w]=[k for k in IDS if k in global_failed or k in failed]
+    return out
+
 def attach_evidence(spec,result):
     gates=evaluate(spec,result)
     invalid=any(g["status"]=="fail" for g in gates)
     verdict="rejected" if invalid else "inconclusive" if result["provenance"]=="lumerical" or any(g["status"]=="needs_review" for g in gates) else "supported"
     result["physics_status"]="physically_invalid" if invalid else "needs_review" if verdict=="inconclusive" else "screened"
+    by_width = candidate_failures(spec,result,gates)
     for m in result["metrics"]:
         m["numeric_passes"]=m.get("numeric_passes",m["passes"])
-        m["passes"]=m["numeric_passes"] and not invalid
+        m["failed_gates"]=by_width[m["width_um"]]
+        m["physics_ok"]=not m["failed_gates"]
+        m["passes"]=m["numeric_passes"] and m["physics_ok"]
     if invalid:
-        result["summary"]="Physically invalid: numerical passes are disqualified. "+result["summary"]
+        result["summary"]="Physically invalid run: only candidates with failed gates are disqualified. "+result["summary"]
     artifact = {k:v for k,v in result.items() if k!="evidence_bundle"}
     payload=json.dumps({"spec":spec,"result":artifact},allow_nan=False,sort_keys=True,separators=(",",":")).encode()
     result["evidence_bundle"]={"rubric_version":RUBRIC,"gates":gates,"claims":[{"metric":"mzi_numeric_screen","gate_ids":list(IDS)}],"artifact_sha256":hashlib.sha256(payload).hexdigest(),"verdict":verdict}

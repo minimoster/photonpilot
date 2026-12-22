@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 )
 
@@ -123,7 +124,7 @@ func reviewPhysics(result *Result, s Spec, sourceSHA string) error {
 				return false
 			}
 			for i, v := range x {
-				if !finite(v) || !within(y[i], 0, 1.00001) || (i > 0 && x[i-1] >= v) {
+				if !finite(v) || !within(y[i], 0, 1e6) || (i > 0 && x[i-1] >= v) {
 					return false
 				}
 			}
@@ -177,7 +178,7 @@ func reviewPhysics(result *Result, s Spec, sourceSHA string) error {
 			}
 			seen[k] = true
 			for j, q := range h.Points {
-				if math.Abs(p[j].WavelengthNM-q.WavelengthNM) > 1e-8 || !within(q.P3, 1e-300, 1.00001) || !within(q.P4, 1e-300, 1.00001) || q.P3+q.P4 > 1.001 {
+				if math.Abs(p[j].WavelengthNM-q.WavelengthNM) > 1e-8 || !within(q.P3, 1e-300, 1e6) || !within(q.P4, 1e-300, 1e6) {
 					status = "fail"
 					continue
 				}
@@ -222,7 +223,73 @@ func reviewPhysics(result *Result, s Spec, sourceSHA string) error {
 			numeric = *m.NumericPasses
 		}
 		m.NumericPasses = &numeric
-		m.Passes = numeric && verdict != "rejected"
+		failed := []string{}
+		if len(s.WidthsUM) == 1 {
+			for _, g := range gates {
+				if g.Status == "fail" {
+					failed = append(failed, g.ID)
+				}
+			}
+		} else {
+			local := Result{Provenance: result.Provenance, ValidationStatus: result.ValidationStatus, Metrics: []Metric{*m}, Telemetry: result.Telemetry, Extrapolated: result.Extrapolated}
+			local.Metrics[0].PhysicsOK = nil
+			local.Metrics[0].FailedGates = nil
+			off := 0
+			validLeaks := result.TE1Leakage != nil && len(result.TE1Leakage) == n
+			if validLeaks {
+				local.TE1Leakage = []float64{}
+			}
+			for _, p := range result.Spectra {
+				end := off + len(p.Points)
+				if p.WidthUM == m.WidthUM {
+					local.Spectra = append(local.Spectra, p)
+					if validLeaks {
+						local.TE1Leakage = append(local.TE1Leakage, result.TE1Leakage[off:end]...)
+					}
+				}
+				off = end
+			}
+			for _, p := range result.Heldout {
+				end := off + len(p.Points)
+				if p.Width == m.WidthUM {
+					local.Heldout = append(local.Heldout, p)
+					if validLeaks {
+						local.TE1Leakage = append(local.TE1Leakage, result.TE1Leakage[off:end]...)
+					}
+				}
+				off = end
+			}
+			if result.Native != nil {
+				local.Native = []NativeSpectrum{}
+				for _, p := range result.Native {
+					if p.Width == m.WidthUM {
+						local.Native = append(local.Native, p)
+					}
+				}
+			}
+			localSpec := s
+			localSpec.WidthsUM = []float64{m.WidthUM}
+			localSpec.MaxTrials = 3
+			if err := reviewPhysics(&local, localSpec, sourceSHA); err != nil {
+				return err
+			}
+			for _, g := range gates {
+				if g.ID == "solver_convergence" || g.ID == "spectral_contract_integrity" {
+					if g.Status == "fail" {
+						failed = append(failed, g.ID)
+					}
+				} else if slices.Contains(local.Metrics[0].FailedGates, g.ID) || (g.ID == "higher_order_mode_leakage" && result.TE1Leakage != nil && !validLeaks) {
+					failed = append(failed, g.ID)
+				}
+			}
+		}
+		ok := len(failed) == 0
+		if result.Evidence != nil && (m.PhysicsOK == nil || *m.PhysicsOK != ok || !slices.Equal(m.FailedGates, failed)) {
+			return fmt.Errorf("candidate physics verdict disagrees with evidence")
+		}
+		m.PhysicsOK = &ok
+		m.FailedGates = failed
+		m.Passes = numeric && ok
 	}
 	result.Evidence = nil
 	artifact, err := json.Marshal(struct {

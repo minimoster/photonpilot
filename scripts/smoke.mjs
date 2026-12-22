@@ -169,14 +169,14 @@ try {
 
   const l0 = await post(`/projects/${project.id}/runs`, {
     title:'Compact fidelity budget',request:'Offline physics contract',workflow:'design',runtime:'demo',execution_mode:'demo',
-    budget:{max_trials:3,timeout_seconds:30,max_cost_units:3},require_review:true,
+    budget:{max_trials:12,timeout_seconds:30,max_cost_units:12},lineage_max_trials:36,require_review:true,
   });
   const l0Review=await until(async()=> {
     const x=await json(`/runs/${l0.id}`);
     if(x.status==='failed') throw new Error(x.error);
     return x.status==='awaiting_review'?x:null;
   });
-  const l0Spec={...l0Review.spec,widths_um:[1.95],width_error_nm:2,fidelity_tier:'L0_analytic',max_cost_units:3};
+  const l0Spec={...l0Review.spec,widths_um:[1.95],max_trials:3,width_error_nm:2,fidelity_tier:'L0_analytic',max_cost_units:12};
   await post(`/runs/${l0.id}/approve`,{spec:l0Spec});
   const l0Done=await until(async()=>{
     const x=await json(`/runs/${l0.id}`);
@@ -186,7 +186,14 @@ try {
   assert.equal(l0Done.result.provenance,'compact-physics-l0');
   assert.equal(l0Done.result.estimated_unit_cost,1);
   assert.equal(l0Done.result.evidence_bundle.gates.find(g=>g.gate_id==='heldout_corner_check').status,'pass');
-  console.log('PASS: explicit compact L0 worker, cost cap and independent held-out gate');
+  for (const cap of [6,18]) {
+    const d=await post(`/projects/${project.id}/runs`,{title:'Scoped fidelity derivative',request:'Keep frozen conditions',workflow:'improve',runtime:'demo',execution_mode:'demo',parent_run_id:l0.id,budget:{max_trials:cap,timeout_seconds:30,max_cost_units:cap}});
+    const q=await until(async()=>{const x=await json(`/runs/${d.id}`);if(x.status==='failed')throw new Error(x.error);return x.status==='awaiting_review'?x:null;});
+    assert.equal(q.spec.fidelity_tier,'L0_analytic');assert.equal(q.spec.max_cost_units,q.spec.max_trials);assert.ok(q.spec.max_cost_units<=cap);
+    assert.equal((await post(`/runs/${d.id}/approve`,{})).status,'queued');
+    await post(`/runs/${d.id}/cancel`,{});
+  }
+  console.log('PASS: explicit compact L0 worker, cost cap and two differently budgeted derivatives');
 
   const pending = await post(`/projects/${project.id}/runs`, {
     title: 'Cancellation integration', request: 'Run an offline MZI batch.',

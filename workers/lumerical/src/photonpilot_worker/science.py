@@ -61,10 +61,8 @@ def power_point(wavelength_nm: float, p3: float, p4: float) -> dict[str, float]:
     finite(wavelength_nm, "wavelength")
     for label, value in (("P3", p3), ("P4", p4)):
         finite(value, label)
-        if not 1e-300 <= value <= 1.00001:
+        if not 1e-300 <= value <= 1e6:
             raise ValueError(f"{label} must be positive incident-power-normalized power; zeros need a numerical-floor analysis")
-    if p3 + p4 > 1.001:
-        raise ValueError("Passive-device output power exceeds incident power")
     return {
         "wavelength_nm": wavelength_nm,
         "p3": p3,

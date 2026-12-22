@@ -234,7 +234,7 @@ export function numericalObservations(run?: Run, selectedWidths: number[] = []):
     const titles = { supported: '物理门禁：当前证据支持数值筛选', rejected: '物理门禁：否决，不计入达标', inconclusive: '物理门禁：证据不足，待复核' } as const;
     observations.unshift({ id: 'physics-gates', tone: evidence.verdict === 'supported' ? 'neutral' : 'warning', title: titles[evidence.verdict], detail: evidence.gates.map(g => g.gate_id + '：' + g.status).join('；') + '。证据 SHA‑256：' + evidence.artifact_sha256.slice(0, 12) });
   }
-  if (!metrics.length || run.result.physics_status === 'physically_invalid') return observations;
+  if (!metrics.length || (run.result.physics_status === 'physically_invalid' && !metrics.some(m=>m.physics_ok))) return observations;
   const lowER = metrics.reduce((a, b) => a.er_min_db < b.er_min_db ? a : b);
   const highIL = metrics.reduce((a, b) => a.il_max_db > b.il_max_db ? a : b);
   const highDelta = metrics.reduce((a, b) => a.er_change_max_db > b.er_change_max_db ? a : b);

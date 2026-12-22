@@ -147,6 +147,13 @@ func (a *API) inspectLineage(w http.ResponseWriter, r *http.Request) {
 				break
 			}
 			status := x.Result.PhysicsStatus
+			if m.PhysicsOK != nil {
+				if *m.PhysicsOK {
+					status = "screened"
+				} else {
+					status = "physically_invalid"
+				}
+			}
 			if status == "" || x.Result.Provenance == "lumerical" {
 				if status != "physically_invalid" {
 					status = "needs_review"

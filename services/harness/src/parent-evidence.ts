@@ -6,7 +6,7 @@ const closed = { additionalProperties: false } as const;
 const id = Type.String({ minLength: 1, maxLength: 128 });
 const metric = Type.Object({
   width_um: Type.Number(), er_min_db: Type.Number(), il_max_db: Type.Number(),
-  er_change_max_db: Type.Number(), passes: Type.Boolean(), numeric_passes: Type.Optional(Type.Boolean()),
+  er_change_max_db: Type.Number(), passes: Type.Boolean(), numeric_passes: Type.Optional(Type.Boolean()), physics_ok: Type.Optional(Type.Boolean()), failed_gates: Type.Optional(Type.Array(Type.String())),
 }, closed);
 const result = Type.Object({
   provenance: Type.Union([Type.Literal('analytic-demo'), Type.Literal('compact-physics-l0'), Type.Literal('lumerical')]),
