@@ -29,3 +29,16 @@ class FDMS(unittest.TestCase):
         self.assertEqual(r["validation_status"],"needs_review")
         self.assertEqual(r["evidence_bundle"]["gates"][2]["status"],"pass")
         self.assertTrue(r["mode_data"])
+
+    @unittest.skipUnless(importlib.util.find_spec("scipy") and importlib.util.find_spec("numpy"),"physics dependencies missing")
+    def test_adiabatic_thermal_subpixel_continuity(self):
+        a,b,c=(thermal(w,200) for w in (.90,.925,.95))
+        for key in ("p_pi_mw","relative_thermal_crosstalk"):
+            self.assertNotEqual(a[key],b[key]);self.assertNotEqual(b[key],c[key])
+            self.assertLess(abs(b[key]-(a[key]+c[key])/2),abs(c[key]-a[key])/2)
+        for r in (a,b,c,thermal(2.,200)):
+            self.assertTrue(15<r["p_pi_mw"]<25)
+            self.assertTrue(0<r["relative_thermal_crosstalk"]<1)
+            self.assertLess(r["thermal_residual"],1e-6)
+        coarse=thermal(2.,200);fine=thermal(2.,200,step=.125)
+        self.assertLess(abs(coarse["p_pi_mw"]-fine["p_pi_mw"])/fine["p_pi_mw"],.05)

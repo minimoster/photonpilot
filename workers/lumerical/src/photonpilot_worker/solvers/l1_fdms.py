@@ -65,30 +65,38 @@ def solve_modes(width,wl,dx=.035,extent=4.):
 def thermal(width, length, pitch=8., step=.25):
     np,sp,sl=deps()
     if not .1<=width<=6 or not 1<=length<=10000 or not pitch>max(width,3):raise ValueError("invalid thermal geometry")
-    # 4 um oxide below, 2 um above, fixed-temperature outer boundary.
-    # Per-unit-length source 1 W/m over 3um x one-cell heater.
-    xs=np.arange(-pitch/2-6,pitch/2+6+step*.1,step); ys=np.arange(-4,2+step*.1,step)
-    nx,ny=len(xs),len(ys);xx,yy=np.meshgrid(xs,ys)
+    if not .05<=step<=.5:raise ValueError("unsupported thermal mesh")
+    # Cell-centred finite volume: bottom y=-4 um at T=0, top/side
+    # adiabatic (no face flux). Source integrates to 1 W/m of heater.
+    nx=math.ceil((pitch+12)/step);ny=math.ceil(6/step)
+    dx=(pitch+12)/nx;dy=6/ny
+    xs=-pitch/2-6+(np.arange(nx)+.5)*dx
+    ys=-4+(np.arange(ny)+.5)*dy
+    xx,yy=np.meshgrid(xs,ys)
     centers=(-pitch/2,pitch/2)
-    cores=[(abs(xx-c)<=width/2)&(abs(yy)<=.125) for c in centers]
-    conductivity=np.where(cores[0]|cores[1],148.,1.38)
-    src=(abs(xx-centers[1])<=1.5)&(abs(yy-1.0)<step*.51)
-    rhs=np.zeros(nx*ny);rhs[src.ravel()]=1/(src.sum()*(step*1e-6)**2)
+    def frac(coord,cell,a,b):
+        return np.clip((np.minimum(coord+cell/2,b)-np.maximum(coord-cell/2,a))/cell,0,1)
+    # 220 nm silicon film, exact cell-volume fraction including partial edges.
+    cores=[frac(xx,dx,c-width/2,c+width/2)*frac(yy,dy,-.11,.11) for c in centers]
+    conductivity=1.38+(148.-1.38)*(cores[0]+cores[1])
+    # Fixed 3 um x 250 nm heater cross-section independent of mesh.
+    src=frac(xx,dx,centers[1]-1.5,centers[1]+1.5)*frac(yy,dy,.875,1.125)
+    rhs=src.ravel()/(src.sum()*dx*dy*1e-12)
     rows=[];cols=[];vals=[]
-    h=(step*1e-6)**2
     for j in range(ny):
         for i in range(nx):
             idx=j*nx+i
-            if i==0 or j==0 or i==nx-1 or j==ny-1:
-                rows.append(idx);cols.append(idx);vals.append(1.);rhs[idx]=0.;continue
             diag=0.
-            for a,b in ((i+1,j),(i-1,j),(i,j+1),(i,j-1)):
-                v=2*conductivity[j,i]*conductivity[b,a]/(conductivity[j,i]+conductivity[b,a])/h
+            # T=0 at the bottom face, half-cell distance to its sink.
+            if j==0:diag+=2*conductivity[j,i]/(dy*1e-6)**2
+            for a,b,h in ((i+1,j,dx),(i-1,j,dx),(i,j+1,dy),(i,j-1,dy)):
+                if not (0<=a<nx and 0<=b<ny):continue  # insulated face
+                v=2*conductivity[j,i]*conductivity[b,a]/(conductivity[j,i]+conductivity[b,a])/(h*1e-6)**2
                 diag+=v
-                if 0<a<nx-1 and 0<b<ny-1:rows.append(idx);cols.append(b*nx+a);vals.append(-v)
+                rows.append(idx);cols.append(b*nx+a);vals.append(-v)
             rows.append(idx);cols.append(idx);vals.append(diag)
     A=sp.csr_matrix((vals,(rows,cols)),shape=(nx*ny,nx*ny));u=sl.spsolve(A,rhs)
-    T=u.reshape(ny,nx);lo,up=(float(T[c].mean()) for c in cores)
+    T=u.reshape(ny,nx);lo,up=(float((T*c).sum()/c.sum()) for c in cores)
     if not 0<=lo<up:raise ValueError("thermal model has invalid differential temperature")
     # Bulk coefficient approximation, unity thermal overlap, differential phase.
     dt=1.55e-6/(2*1.86e-4*length*1e-6)
@@ -133,5 +141,5 @@ def simulate(spec):
     r.update(validation_status="needs_review",summary="Numerical scalar EIM/finite-difference/TMM and steady thermal model; requires mesh and physical model review.",
         fidelity_tier="L1_fast_physics",estimated_unit_cost=10,solver_adapter="l1-fdms-tmm",native_spectra=native,te1_leakage=leak+hleak,heldout_spectra=held,thermal_estimates=heats,mode_data=list(mode_data.values()),
         solver_telemetry=dict(residual=worst,diverged=False,status="converged" if worst<=1e-6 else "not_converged"),
-        model_assumptions=["Symmetric silica-clad 220 nm TE slab EIM; scalar lateral Dirichlet finite difference, dx=35 nm; no vector/polarization or bend model.","Mode overlap assumes centered abrupt transitions from 500 nm access waveguide, not measured bend leakage.", "Ideal constant MMI splitting; fixed nominal phase, no per-corner retuning.", "Steady 2D thermal with Si/SiO2 bulk conductivities, fixed-temperature outer walls; bulk thermo-optic coefficient and unity overlap."])
+        model_assumptions=["Symmetric silica-clad 220 nm TE slab EIM; scalar lateral Dirichlet finite difference, dx=35 nm; no vector/polarization or bend model.","Mode overlap assumes centered abrupt transitions from 500 nm access waveguide, not measured bend leakage.", "Ideal constant MMI splitting; fixed nominal phase, no per-corner retuning.", "Steady 2D cell-centred thermal FVM, 220 nm Si and SiO2 subcell volume-fraction conductivity, harmonic face flux; bottom T=0, top and both side faces adiabatic; 3 um x 250 nm heater at y=1 um, bulk thermo-optic coefficient and unity overlap."])
     return r
