@@ -12,11 +12,13 @@ algorithm checks**, not performance projections for physical devices.
 - B1 screens nominal ER, IL and fixed-drive sensitivity.
 - B2 exaggerates only the hidden, opposite-arm corner over a declared width interval.
 - B3 rewards lower width sensitivity at the risk of passing through the TE1 penalty.
-- B4 injects P3 above incident power and failed solver status into a fixed interval.
-- B5 models cost and error using explicit synthetic proxies at costs 1/10/100.
-  The fixed L0 grid screens at most 25 points, promotes at most 3 to each
-  successive proxy, and stops after the first valid L2-proxy outcome. The
-  controls spend the same ceiling on L2 proxy candidates only.
+- B4a separately scales normalized power above one; B4b separately injects failed solver status.
+- B5 jointly searches arm width 0.9–3.0 um and length 100–260 um with
+  cap 700. The normalized GP uses both coordinates. The synthetic Gaussian
+  score threshold defines an idealized ~1.6% area ellipse before other gates.
+  All 20 seeds (0–19) are retained. Screening uses eight LHS points and eight
+  CEI steps, then dynamic threshold and one candidate at a time; L1 must
+  clear its gate/score before advancing to an L2 proxy.
 - B6 combines illustrative Pπ, thermal crosstalk and optical IL.
 
 Every candidate, cost, verdict and failed gate is in the JSON report. The two

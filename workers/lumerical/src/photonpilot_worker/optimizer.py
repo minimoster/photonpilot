@@ -107,6 +107,50 @@ def suggest(history, budget, *, seed=42, bounds=(0.8,3.0), strategy=None):
             if len(chosen)==budget:break
     return {"strategy":method,"seed":seed,"candidates":proposals,"invalid_excluded":len(set(invalid))}
 
+def suggest_vectors(history,budget,bounds,seed=42):
+    """Normalized 1D/2D GP-EI with separately fitted RBF feasibility."""
+    if len(bounds) not in (1,2) or type(budget) is not int or not 1<=budget<=32 or len(history)>256:raise ValueError("invalid vector search request")
+    dims=len(bounds);span=[b-a for a,b in bounds]
+    if any(not math.isfinite(a+b) or b<=a for a,b in bounds):raise ValueError("invalid bounds")
+    norm=lambda a:tuple((x-lo)/d for x,(lo,_),d in zip(a,bounds,span))
+    denorm=lambda a:[round(lo+d*x,6) for x,(lo,_),d in zip(a,bounds,span)]
+    points={}
+    for row in history:
+        x=row["x"]
+        if len(x)!=dims or any(not lo<=finite(v,"parameter")<=hi for v,(lo,hi) in zip(x,bounds)):raise ValueError("invalid history vector")
+        points[norm(x)]=(finite(row["score"],"score"),row["physics_ok"] is True)
+    rng=random.Random(seed)
+    dist=lambda x,y:sum((a-b)**2 for a,b in zip(x,y))
+    kernel=lambda x,y:math.exp(-dist(x,y)/(.24**2*2))
+    if len(points)<2 and not points:
+        strata=[rng.sample(range(budget),budget) for _ in range(dims)]
+        return [dict(x=denorm([(strata[j][i]+rng.random())/budget for j in range(dims)]),predicted_mean=None,uncertainty=None) for i in range(budget)]
+    valid=[(x,s) for x,(s,ok) in points.items() if ok]
+    all_x=list(points);labels=[1. if points[x][1] else -1. for x in all_x]
+    def fit(xs,ys):
+        l=_chol([[kernel(x,y)+(1e-6 if i==j else 0) for j,y in enumerate(xs)] for i,x in enumerate(xs)])
+        return l,_forward(l,ys)
+    cf,cl=fit(all_x,labels)
+    mu=sum(y for _,y in valid)/len(valid) if valid else 0.
+    sig=max(.00001,math.sqrt(sum((y-mu)**2 for _,y in valid)/len(valid))) if valid else 1.
+    vx=[x for x,_ in valid]; vy=[(y-mu)/sig for _,y in valid]
+    l,v=fit(vx,vy) if vx else ([],[])
+    from itertools import product
+    pools=list(product([i/20 for i in range(21)],repeat=dims))+[tuple(rng.random() for _ in range(dims)) for _ in range(100)]
+    ranked=[]
+    for x in pools:
+        if min(dist(x,y) for y in all_x)<1e-8:continue
+        ck=_forward(cf,[kernel(x,y) for y in all_x])
+        z=sum(a*b for a,b in zip(ck,cl));cs=math.sqrt(max(.02,1-sum(k*k for k in ck)))
+        prob=(1+math.erf(z/(cs*math.sqrt(2))))/2
+        if vx:
+            k=_forward(l,[kernel(x,y) for y in vx]);m=sum(a*b for a,b in zip(k,v))
+            u=math.sqrt(max(1e-8,1-sum(a*a for a in k)));delta=m-max(vy);q=delta/u
+            ei=delta*(1+math.erf(q/math.sqrt(2)))/2+u*math.exp(-q*q/2)/math.sqrt(2*math.pi)
+        else:m=0.;u=1.;ei=min(dist(x,y) for y in all_x)
+        ranked.append((ei*prob,x,mu+m*sig,u*sig))
+    return [dict(x=denorm(x),predicted_mean=m,uncertainty=u) for _,x,m,u in sorted(ranked,key=lambda z:(-z[0],z[1]))[:budget]]
+
 def select_promotions(rows, target_tier, budget, top_k):
     from .physics_gates import IDS
     from .solvers.base import TIERS

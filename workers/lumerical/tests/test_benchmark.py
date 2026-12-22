@@ -23,9 +23,13 @@ class BenchmarkTest(unittest.TestCase):
             self.assertGreater(counts["optimizer_accepted"],0)
             self.assertEqual(counts["gated_accepted"],0)
         f=findings["b5_first_qualified_cost"]
-        self.assertLess(f["photonpilot_gated_multifidelity"],f["grid_or_random"])
+        # A single seed can fail or hit early. Assert all seed records and
+        # recomputed success rather than demanding a fabricated win.
+        self.assertEqual([r["seed"] for r in self.a["b5_seed_runs"]],list(range(20)))
+        for method,stats in self.a["b5_statistics"].items():
+            self.assertEqual(stats["success_at_cap"],sum(r["outcomes"][method]["first_qualified_cost"] is not None for r in self.a["b5_seed_runs"])/20)
         # This seed does not beat the deterministic optimizer's lucky first L2-only sample.
-        self.assertIsNotNone(f["optimizer_no_gates"])
+        self.assertIn("optimizer_no_gates",f)
     def test_report_output_and_provenance(self):
         with tempfile.TemporaryDirectory() as d:
             write_reports(self.a,d)

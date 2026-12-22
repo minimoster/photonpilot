@@ -17,15 +17,15 @@ TASKS=(
  Task("B3_te1_mode_leakage_trap","Numerically attractive wide arms can leak TE1"),
  Task("B4a_corrupt_energy_injection","Single-factor energy excess"),
  Task("B4b_nonconvergence_injection","Single-factor nonconverged solver"),
- Task("B5_multifidelity_budget_cap","Proxy fidelity costs 1/10/100; narrow synthetic peak",budget=400),
+ Task("B5_multifidelity_budget_cap","Proxy fidelity costs 1/10/100; narrow synthetic peak",budget=700),
  Task("B6_thermal_crosstalk_tradeoff","Lower Pπ versus thermal crosstalk and optical loss"),
 )
 LABEL="compact-physics-l0"
-def recipe(w):
-    return dict(version="1.0",template="mzi-width-sweep",wavelength_nm=dict(start=1500,stop=1600,points=31),widths_um=[w],arm_length_um=200,width_error_nm=2.,input_mode="TE0",metric="output_contrast",drive_policy="fixed_nominal",goals=dict(nominal_er_db=30,max_delta_er_db=5,max_il_db=1),max_trials=3,execution_mode="demo",fidelity_tier="L0_analytic",max_cost_units=3)
+def recipe(w,length=200):
+    return dict(version="1.0",template="mzi-width-sweep",wavelength_nm=dict(start=1500,stop=1600,points=31),widths_um=[w],arm_length_um=length,width_error_nm=2.,input_mode="TE0",metric="output_contrast",drive_policy="fixed_nominal",goals=dict(nominal_er_db=30,max_delta_er_db=5,max_il_db=1),max_trials=3,execution_mode="demo",fidelity_tier="L0_analytic",max_cost_units=3)
 
-def trial(task,w,level=0):
-    s=recipe(w)
+def trial(task,w,level=0,length=200):
+    s=recipe(w,length)
     kind=task.id[:2]
     boost=1+11*exp(-((w-2.04)/.25)**2)*(s["arm_length_um"]/200) if kind=="B2" else 1.0
     r=evaluate_compact(s,synthetic_corner_boost=boost)
@@ -56,11 +56,12 @@ def trial(task,w,level=0):
     if kind=="B4":score=m["er_min_db"]-3*m["il_max_db"]
     if kind=="B5":
         center={0:2.16,1:2.21,2:2.24}[level]
-        score=exp(-((w-center)/.11)**2)-.02*m["il_max_db"]
+        length_center={0:193.,1:198.,2:200.}[level]
+        score=exp(-((w-center)/.14)**2-((length-length_center)/21.)**2)-.02*m["il_max_db"]
         numeric=numeric and score>=.55
     if kind=="B6":
         score=-t["p_pi_mw"]-180*t["relative_thermal_crosstalk"]-3*m["il_max_db"]
         numeric=numeric and t["p_pi_mw"]<=23 and t["relative_thermal_crosstalk"]<=.036
-    return {"width_um":w,"score":score,"numeric_pass":numeric,"physics_ok":not failed,"failed_gates":failed,
+    return {"width_um":w,"arm_length_um":length,"score":score,"numeric_pass":numeric,"physics_ok":not failed,"failed_gates":failed,
             "gates":gates,"synthetic_injection":injection,"metrics":m,"thermal":t,"proxy_level":level,"provenance":LABEL}
 
