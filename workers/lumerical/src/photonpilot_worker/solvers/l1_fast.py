@@ -31,5 +31,8 @@ class FastAdapter:
         check_project(source,mapping,output,engine=engine,require_writable=require_writable)
         return Preflight("not_run","FDE/HEAT preflight only; live solver is not qualified",self.fidelity_tier,self.estimated_unit_cost)
     def run(self,spec,**kw):
-        raise RuntimeError("L1 FDE/HEAT live adapter not_run; only dry-run preflight is implemented")
+        if spec["execution_mode"]=="demo":
+            from .l1_fdms import simulate
+            return simulate(spec)
+        raise RuntimeError("Commercial L1 FDE/HEAT live adapter not_run; use explicit offline demo L1 for open EIM/FDMS")
 

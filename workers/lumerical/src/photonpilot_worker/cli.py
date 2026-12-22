@@ -26,6 +26,10 @@ def preflight(spec, mapping=None, source=None, output=None, *, require_writable=
     adapter=select(spec)
     if spec["execution_mode"]=="demo":
         if mapping is not None or source is not None:raise ValueError("L0 does not take a native project or mapping")
+        if spec.get("fidelity_tier")=="L1_fast_physics":
+            from .solvers.l1_fdms import deps,DependencyMissing
+            try:deps()
+            except DependencyMissing:return {"status":"dependency_missing","launches_solver":False,"fidelity_tier":adapter.fidelity_tier}
         return {"status":"pass","fidelity_tier":adapter.fidelity_tier,"estimated_unit_cost":adapter.estimated_unit_cost,"launches_solver":False}
     return {**asdict(adapter.preflight(spec,source,mapping,output,require_writable=require_writable)), "launches_solver":False}
 
@@ -36,7 +40,7 @@ def gate_result(payload):
     if not isinstance(result,dict) or len(result.get("spectra",[]))>96 or len(result.get("heldout_spectra",[]))>64 or len(result.get("metrics",[]))>32:
         raise ValueError("invalid result shape or sample budget")
     expected="lumerical" if spec["execution_mode"]=="lumerical" else "analytic-demo"
-    if result.get("provenance")!=expected and not (spec.get("fidelity_tier")=="L0_analytic" and result.get("provenance")=="compact-physics-l0"):
+    if result.get("provenance")!=expected and not (spec.get("fidelity_tier")=="L0_analytic" and result.get("provenance")=="compact-physics-l0") and not (spec.get("fidelity_tier")=="L1_fast_physics" and spec["execution_mode"]=="demo" and result.get("provenance")=="l1-fdms-tmm"):
         raise ValueError("result provenance/mode mismatch")
     return attach_evidence(spec,result)
 

@@ -68,3 +68,20 @@ L1 每次 10，L2 每次 100；显式计划由 Go 核验测点数量与授权成
 L1 的 FDE / HEAT 是预检骨架，未跑的结果标记 not_run；可选几何依赖
 缺失要报 dependency_missing。晋级必须满足全部适用门禁，解析模型
 仅允许跳过不适用的求解器收敛遥测。不存在自动保真度降级。
+
+### Open L1 scalar FDMS / EIM and TMM
+
+Explicit demo execution with L1_fast_physics selects l1-fdms-tmm and retains
+needs_review. A 220 nm symmetric Si/SiO2 slab TE dispersion root provides the
+vertical effective index; the lateral scalar Dirichlet operator is solved
+with SciPy eigsh. Material fractions per finite-difference cell preserve
+sub-grid width variation. The squared eigenvector overlap with a centered
+500 nm access guide is a straight-interface estimate, not bend-conversion
+or vector-mode power. A fixed unequal output coupler and modal phase produce
+the spectra. The steady Fourier heat equation uses harmonic interface
+conductivity, fixed-temperature exterior boundaries, a 3 um source at 1 um
+height, and 8 um nominal pitch. Reported P_pi uses bulk Si thermo-optic
+coefficient and unity overlap, so is an illustration of this boundary model.
+Numerical residual alone is not a validated chip or mesh-convergence claim.
+B6 uses this open heat solve when dependencies are present and otherwise
+marks dependency_missing. B5 remains a labeled proxy benchmark.

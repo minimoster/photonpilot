@@ -81,7 +81,7 @@ export function parseSpec(value: unknown, request: PlanRequest): ExperimentSpec 
     spec.fidelity_tier=choice(o.fidelity_tier,'fidelity_tier',['L0_analytic','L1_fast_physics','L2_high_fidelity_lumerical']);
     spec.max_cost_units=numeric(o.max_cost_units,'max_cost_units',1,request.budget.max_cost_units??0,true);
     const rate={L0_analytic:1,L1_fast_physics:10,L2_high_fidelity_lumerical:100}[spec.fidelity_tier];
-    if ((rate===1)!==(spec.execution_mode==='demo') || spec.max_trials*rate>spec.max_cost_units)throw new HarnessError('INVALID_PLAN','Fidelity and authorized cost do not match');
+    if (((rate===1)!==(spec.execution_mode==='demo') && !(rate===10&&spec.execution_mode==='demo')) || spec.max_trials*rate>spec.max_cost_units)throw new HarnessError('INVALID_PLAN','Fidelity and authorized cost do not match');
   }
   const effectiveRate=spec.fidelity_tier?{L0_analytic:1,L1_fast_physics:10,L2_high_fidelity_lumerical:100}[spec.fidelity_tier]:spec.execution_mode==='demo'?1:100;
   if (request.budget.max_cost_units!==undefined && spec.max_trials*effectiveRate>request.budget.max_cost_units)throw new HarnessError('INVALID_PLAN','Effective cost exceeds authorized budget');

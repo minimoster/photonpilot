@@ -73,7 +73,7 @@ def heldout_delta(spec, result):
 
 def evaluate(spec, result):
     native = result.get("native_spectra")
-    real = result.get("provenance") == "lumerical"
+    real = result.get("provenance") in ("lumerical","l1-fdms-tmm")
     spectra = result.get("spectra", [])
     optional = result.get("heldout_spectra") or []
     try:
@@ -153,7 +153,7 @@ def candidate_failures(spec,result,gates):
 def attach_evidence(spec,result):
     gates=evaluate(spec,result)
     invalid=any(g["status"]=="fail" for g in gates)
-    verdict="rejected" if invalid else "inconclusive" if result["provenance"]=="lumerical" or any(g["status"]=="needs_review" for g in gates) else "supported"
+    verdict="rejected" if invalid else "inconclusive" if result["provenance"] in ("lumerical","l1-fdms-tmm") or any(g["status"]=="needs_review" for g in gates) else "supported"
     result["physics_status"]="physically_invalid" if invalid else "needs_review" if verdict=="inconclusive" else "screened"
     by_width = candidate_failures(spec,result,gates)
     for m in result["metrics"]:

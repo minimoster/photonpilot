@@ -10,6 +10,7 @@ requires-python = ">=3.11"
 dependencies = []
 
 [project.optional-dependencies]
+physics = ["numpy>=1.26", "scipy>=1.11"]
 lumerical = ["ansys-lumerical-core>=0.3,<0.5"]
 
 [project.scripts]

@@ -33,7 +33,7 @@ export interface Result {
   evidence_bundle?: PhysicsEvidence;
   fidelity_tier?: Spec['fidelity_tier'];
   estimated_unit_cost?: number;
-  provenance: 'analytic-demo' | 'compact-physics-l0' | 'lumerical';
+  provenance: 'analytic-demo' | 'compact-physics-l0' | 'l1-fdms-tmm' | 'lumerical';
   validation_status: 'demo_only' | 'needs_review';
   summary: string;
   metrics: Metric[];

@@ -72,12 +72,23 @@ type Metric struct {
 	PhysicsOK     *bool    `json:"physics_ok,omitempty"`
 	FailedGates   []string `json:"failed_gates,omitempty"`
 }
+type ModeEvidence struct {
+	Width      float64  `json:"width_um"`
+	Wavelength float64  `json:"wavelength_nm"`
+	TE0        float64  `json:"te0_neff"`
+	TE1        *float64 `json:"te1_neff"`
+	Residual   float64  `json:"eigen_residual"`
+	TE0Overlap float64  `json:"te0_overlap"`
+	TE1Overlap float64  `json:"te1_overlap"`
+}
 type ThermalEstimate struct {
-	Width     float64 `json:"width_um"`
-	PPi       float64 `json:"p_pi_mw"`
-	Crosstalk float64 `json:"relative_thermal_crosstalk"`
+	ThermalResidual float64 `json:"thermal_residual,omitempty"`
+	Width           float64 `json:"width_um"`
+	PPi             float64 `json:"p_pi_mw"`
+	Crosstalk       float64 `json:"relative_thermal_crosstalk"`
 }
 type Result struct {
+	ModeData          []ModeEvidence    `json:"mode_data,omitempty"`
 	FidelityTier      string            `json:"fidelity_tier,omitempty"`
 	EstimatedUnitCost int               `json:"estimated_unit_cost,omitempty"`
 	SolverAdapter     string            `json:"solver_adapter,omitempty"`

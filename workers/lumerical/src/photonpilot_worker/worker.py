@@ -149,7 +149,11 @@ class Worker:
             result_file.unlink(missing_ok=True)
             job_file.write_text(json.dumps(run, allow_nan=False, ensure_ascii=False), encoding="utf-8")
             self.client.post(endpoint + "/events", {**credentials, "type": "progress", "message": "Starting isolated analytic demonstration" if self.mode == "demo" else "Starting operator-mapped native FDTD experiment"})
-            command = [sys.executable, "-m", "photonpilot_worker.execute", "--job-file", str(job_file), "--result-file", str(result_file), "--work-dir", str(work_dir)]
+            python_bin=sys.executable
+            if run.get("spec",{}).get("fidelity_tier")=="L1_fast_physics" and run["spec"]["execution_mode"]=="demo":
+                # Host-controlled path, never supplied by user spec or model.
+                python_bin=os.environ.get("PHOTONPILOT_L1_PYTHON") or python_bin
+            command = [python_bin, "-m", "photonpilot_worker.execute", "--job-file", str(job_file), "--result-file", str(result_file), "--work-dir", str(work_dir)]
             # Provider and control-plane tokens are not passed to the solver child.
             allowed = {"PATH", "PYTHONPATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "LD_LIBRARY_PATH", "DISPLAY", "QT_QPA_PLATFORM"}
             child_env = {key: value for key, value in os.environ.items() if key in allowed or key.startswith(("LUMERICAL_", "ANSYS", "LM_LICENSE"))}

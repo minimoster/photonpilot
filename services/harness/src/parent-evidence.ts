@@ -9,7 +9,7 @@ const metric = Type.Object({
   er_change_max_db: Type.Number(), passes: Type.Boolean(), numeric_passes: Type.Optional(Type.Boolean()), physics_ok: Type.Optional(Type.Boolean()), failed_gates: Type.Optional(Type.Array(Type.String())),
 }, closed);
 const result = Type.Object({
-  provenance: Type.Union([Type.Literal('analytic-demo'), Type.Literal('compact-physics-l0'), Type.Literal('lumerical')]),
+  provenance: Type.Union([Type.Literal('analytic-demo'), Type.Literal('compact-physics-l0'), Type.Literal('l1-fdms-tmm'), Type.Literal('lumerical')]),
   validation_status: Type.Union([Type.Literal('demo_only'), Type.Literal('needs_review')]),
   metrics: Type.Array(metric, { minItems: 1, maxItems: 32 }),
 }, closed);
@@ -36,8 +36,8 @@ export function parseParentEvidence(value: unknown): ParentEvidence {
   if (!Check(evidence, value)) throw new HarnessError('INVALID_PLAN', 'Invalid parent evidence fields');
   if (value.result) {
     const demo = value.execution_mode === 'demo';
-    if (!value.conditions || value.status !== 'completed' || !(demo ? ['analytic-demo','compact-physics-l0'].includes(value.result.provenance) : value.result.provenance==='lumerical')
-      || value.result.validation_status !== (demo ? 'demo_only' : 'needs_review')) {
+    if (!value.conditions || value.status !== 'completed' || !(demo ? ['analytic-demo','compact-physics-l0','l1-fdms-tmm'].includes(value.result.provenance) : value.result.provenance==='lumerical')
+      || value.result.validation_status !== (demo && value.result.provenance!=='l1-fdms-tmm' ? 'demo_only' : 'needs_review')) {
       throw new HarnessError('INVALID_PLAN', 'Parent evidence source or status is inconsistent');
     }
   }

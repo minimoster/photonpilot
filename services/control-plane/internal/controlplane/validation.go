@@ -34,7 +34,7 @@ func ValidateSpec(s Spec, b Budget) error {
 	}
 	if s.FidelityTier != "" || s.MaxCostUnits != 0 {
 		cost := tierCost(s.FidelityTier)
-		if cost == 0 || (s.ExecutionMode == "demo") != (cost == 1) || s.MaxCostUnits < 1 || s.MaxCostUnits > 1000000 || s.MaxCostUnits > b.MaxCostUnits || s.MaxTrials > s.MaxCostUnits/cost {
+		if cost == 0 || ((s.ExecutionMode == "demo") != (cost == 1) && !(cost == 10 && s.ExecutionMode == "demo")) || s.MaxCostUnits < 1 || s.MaxCostUnits > 1000000 || s.MaxCostUnits > b.MaxCostUnits || s.MaxTrials > s.MaxCostUnits/cost {
 			return fmt.Errorf("fidelity plan exceeds the authorized cost budget")
 		}
 	}
@@ -90,7 +90,11 @@ func ValidateSpec(s Spec, b Budget) error {
 // ValidateResult checks data integrity, not whether a physical model is correct.
 // Scientific validation stays demo_only or needs_review in this foundation.
 func ValidateResult(result Result, s Spec) error {
-	if s.ExecutionMode == "demo" {
+	if s.ExecutionMode == "demo" && s.FidelityTier == "L1_fast_physics" {
+		if result.Provenance != "l1-fdms-tmm" || result.ValidationStatus != "needs_review" || result.SolverAdapter != "l1-fdms-tmm" {
+			return fmt.Errorf("open numerical L1 requires explicit review provenance")
+		}
+	} else if s.ExecutionMode == "demo" {
 		if (result.Provenance != "analytic-demo" && !(result.Provenance == "compact-physics-l0" && s.FidelityTier == "L0_analytic" && result.SolverAdapter == "compact_mzi_v1")) || result.ValidationStatus != "demo_only" {
 			return fmt.Errorf("demo results must be labelled analytic-demo/demo_only")
 		}

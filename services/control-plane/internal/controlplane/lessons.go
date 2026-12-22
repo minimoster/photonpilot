@@ -160,7 +160,7 @@ func (a *API) inspectLineage(w http.ResponseWriter, r *http.Request) {
 					status = "physically_invalid"
 				}
 			}
-			if status == "" || x.Result.Provenance == "lumerical" {
+			if status == "" || (x.Result.Provenance == "lumerical" || x.Result.Provenance == "l1-fdms-tmm") {
 				if status != "physically_invalid" {
 					status = "needs_review"
 				}

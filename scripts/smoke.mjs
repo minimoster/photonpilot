@@ -195,6 +195,15 @@ try {
   }
   console.log('PASS: explicit compact L0 worker, cost cap and two differently budgeted derivatives');
 
+  if (process.env.PHOTONPILOT_TEST_L1==='1') {
+    const l1=await post(`/projects/${project.id}/runs`,{title:'Open L1 numerical test',request:'EIM and thermal',workflow:'design',runtime:'demo',execution_mode:'demo',budget:{max_trials:3,timeout_seconds:60,max_cost_units:30},require_review:true});
+    const plan=await until(async()=>{const x=await json(`/runs/${l1.id}`);if(x.status==='failed')throw new Error(x.error);return x.status==='awaiting_review'?x:null;});
+    await post(`/runs/${l1.id}/approve`,{spec:{...plan.spec,widths_um:[1.95],max_trials:3,width_error_nm:2,wavelength_nm:{start:1500,stop:1600,points:3},fidelity_tier:'L1_fast_physics',max_cost_units:30}});
+    const done=await until(async()=>{const x=await json(`/runs/${l1.id}`);if(x.status==='failed')throw new Error(x.error);return x.status==='completed'?x:null;});
+    assert.equal(done.result.provenance,'l1-fdms-tmm');assert.equal(done.result.validation_status,'needs_review');assert.ok(done.result.mode_data.length>0);
+    assert.equal(done.result.evidence_bundle.gates.find(g=>g.gate_id==='solver_convergence').status,'pass');
+    console.log('PASS: actual open numerical L1 through local Go and worker, no commercial solver');
+  }
   const pending = await post(`/projects/${project.id}/runs`, {
     title: 'Cancellation integration', request: 'Run an offline MZI batch.',
     workflow: 'design', runtime: 'demo', execution_mode: 'demo', budget: { max_trials: 12, timeout_seconds: 30 },

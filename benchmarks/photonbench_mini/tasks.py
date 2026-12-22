@@ -60,6 +60,13 @@ def trial(task,w,level=0,length=200):
         score=exp(-((w-center)/.14)**2-((length-length_center)/21.)**2)-.02*m["il_max_db"]
         numeric=numeric and score>=.55
     if kind=="B6":
+        from photonpilot_worker.solvers.l1_fdms import thermal,DependencyMissing
+        try:
+            t=thermal(w,length)
+            t["thermal_provenance"]="l1-fdms-heat"
+        except DependencyMissing:
+            t={"width_um":w,"thermal_provenance":"dependency_missing","p_pi_mw":None,"relative_thermal_crosstalk":None}
+            return {"width_um":w,"arm_length_um":length,"score":-1e6,"numeric_pass":False,"physics_ok":False,"failed_gates":["dependency_missing"],"gates":gates,"synthetic_injection":None,"metrics":m,"thermal":t,"proxy_level":level,"provenance":LABEL}
         score=-t["p_pi_mw"]-180*t["relative_thermal_crosstalk"]-3*m["il_max_db"]
         numeric=numeric and t["p_pi_mw"]<=23 and t["relative_thermal_crosstalk"]<=.036
     return {"width_um":w,"arm_length_um":length,"score":score,"numeric_pass":numeric,"physics_ok":not failed,"failed_gates":failed,

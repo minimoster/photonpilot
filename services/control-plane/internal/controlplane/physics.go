@@ -97,7 +97,7 @@ func reviewPhysics(result *Result, s Spec, sourceSHA string) error {
 		pmax = ref(m)
 	}
 	add("higher_order_mode_leakage", status, pmax, ref(.01), "Maximum TE1 leakage")
-	real := result.Provenance == "lumerical"
+	real := result.Provenance == "lumerical" || result.Provenance == "l1-fdms-tmm"
 	status = "skipped"
 	pmax = nil
 	if t := result.Telemetry; t != nil {
