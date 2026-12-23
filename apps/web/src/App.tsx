@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, BookOpen, Check, Download, Focus, FolderPlus, GitBranch, GitCompareArrows, Grid2X2, LoaderCircle, Moon, Network, PanelLeft, PanelRightOpen, Plus, RefreshCw, Search, Settings2, SlidersHorizontal, Sparkles, Sun, Upload, Waves, Wifi, WifiOff, X } from 'lucide-react';
 import { api, APIError, download, post } from './api';
-import type { Asset, CreateRun, Project, Run, RuntimeStatus, Spec, WorkerStatus } from './types';
-import { isActive, isPending, statusNames } from './types';
+import type { ArtifactRef, Asset, CreateRun, Project, Run, RuntimeStatus, Spec, WorkerStatus } from './types';
+import { ENGINE_META, isActive, isPending, isSpecV2, statusNames, workerSupportsEngine } from './types';
 import ExperimentCanvas from './components/ExperimentCanvas';
 import type { CanvasTab } from './components/ExperimentCanvas';
 import ExperimentTree from './components/ExperimentTree';
@@ -76,9 +76,9 @@ export default function App() {
   const activeCount = runs.filter(run => isActive(run.status)).length;
   const runningCount = runs.filter(run => run.status === 'running').length;
   const reviewCount = runs.filter(run => run.status === 'awaiting_review').length;
-  const onlineWorkers = workers.filter(worker => !['offline', 'unavailable'].includes(worker.status) && Date.now() - Date.parse(worker.last_seen) < 90_000);
   const mode = selectedRun?.execution_mode || 'demo';
-  const modeWorkers = onlineWorkers.filter(worker => worker.mode === mode);
+  const activeEngine = selectedRun?.spec && isSpecV2(selectedRun.spec) ? selectedRun.spec.engine : undefined;
+  const modeWorkers = workers.filter(worker => workerSupportsEngine(worker, mode, activeEngine));
   const eventStream = useRunEvents(selectedRun?.id);
   const latestEvent = eventStream.events.at(-1);
 
@@ -101,9 +101,10 @@ export default function App() {
   }, [dialog, commandOpen]);
   useEffect(() => { setSelectedWidths([]); setCornerNm(0); }, [selectedRun?.id]);
   useEffect(() => {
-    const widths = selectedRun?.spec?.widths_um || selectedRun?.result?.metrics.map(metric => metric.width_um) || [];
+    if (isSpecV2(selectedRun?.spec)) return;
+    const widths = selectedRun?.spec?.widths_um || selectedRun?.result?.metrics?.map(metric => metric.width_um) || [];
     setSelectedWidths(previous => previous.filter(width => widths.some(candidate => Math.abs(candidate - width) < 1e-5)));
-    const corners = selectedRun?.result?.spectra.map(spectrum => spectrum.corner_nm) || [0];
+    const corners = selectedRun?.result?.spectra?.map(spectrum => spectrum.corner_nm) || [0];
     setCornerNm(previous => corners.includes(previous) ? previous : 0);
   }, [selectedRun?.spec, selectedRun?.result]);
 
@@ -172,11 +173,22 @@ export default function App() {
     if (window.innerWidth < 760) setTreeOpen(false);
   };
   const openNewPlan = () => { setComposerSeed({ key: Date.now(), request: '' }); setPiOpen(true); };
-  const iterate = (request: string) => {
-    if (!selectedRun) { openNewPlan(); return; }
-    setComposerSeed({ key: Date.now(), request, parent: selectedRun }); setPiOpen(true);
+  const iterate = (request: string, options?: Partial<Omit<ComposerSeed, 'key' | 'request'>>) => {
+    const parentRun = options?.parent ?? selectedRun;
+    if (!parentRun) { openNewPlan(); return; }
+    setComposerSeed({ key: Date.now(), request, parent: parentRun, ...options });
+    setPiOpen(true);
   };
-  const derive = () => iterate('在当前实验基础上继续优化' + (selectedWidths.length ? ' ' + selectedWidths.join(' / ') + ' μm 臂宽候选' : ' MZI 臂宽候选') + '，降低单臂工艺偏差对 ER 的影响。');
+  const derive = () => {
+    if (selectedRun?.spec && isSpecV2(selectedRun.spec)) {
+      iterate(
+        `基于运行 ${selectedRun.id}（${ENGINE_META[selectedRun.spec.engine].shortLabel} / ${selectedRun.spec.device_pack}）继续优化候选参数或修正仿真设置，请生成下一轮待审计划。`,
+        { parent: selectedRun, specVersion: '2.0', engine: selectedRun.spec.engine, devicePack: selectedRun.spec.device_pack, upstreamArtifacts: selectedRun.result?.produced_artifacts },
+      );
+      return;
+    }
+    iterate('在当前实验基础上继续优化' + (selectedWidths.length ? ' ' + selectedWidths.join(' / ') + ' μm 臂宽候选' : ' MZI 臂宽候选') + '，降低单臂工艺偏差对 ER 的影响。');
+  };
   const showCompare = () => { if (selectedRun) setDialog('compare'); };
   const createProject = async (name: string, description: string) => {
     const created = await post<Project>('/projects', { name, description });
@@ -190,7 +202,7 @@ export default function App() {
     try {
       let target = project;
       if (!target) {
-        target = await post<Project>('/projects', { name: 'MZI 宽臂与容差研究', description: '可追溯的 MZI 臂宽与单臂工艺偏差实验。' });
+        target = await post<Project>('/projects', { name: '光子器件仿真研究', description: '可追溯的多引擎硅光仿真与工艺容差实验。' });
         newlyCreatedProjects.current.set(target.id, target);
         setProjects(previous => [target!, ...previous]);
       }
@@ -199,7 +211,7 @@ export default function App() {
         projectRef.current = target.id;
         setProjectID(target.id); setRuns(previous => mergeRuns([created], previous, target!.id)); setRunID(created.id); setCompareID(''); setTab('spectra'); setPiOpen(true);
         if (originProjectID !== target.id) setComposerSeed({ key: Date.now(), request: '' });
-        setToast('正在生成计划，确认前不会进入执行队列');
+        setToast('正在生成待审计划，确认前不会进入执行队列');
       } else {
         setToast('已在「' + target.name + '」创建实验计划，当前项目保持不变');
       }
@@ -239,16 +251,22 @@ export default function App() {
   };
   const openUpload = () => { if (project) uploadInput.current?.click(); else setDialog('project'); };
   const downloadAsset = (asset: Asset) => { void download('/assets/' + asset.id + '/content', asset.name).catch(failure => setError(message(failure))); };
+  const downloadArtifact = (artifact: ArtifactRef) => {
+    const matched = assets.find(a => a.id === artifact.asset_id);
+    const fallbackExt = artifact.role === 'temperature_map' ? '.mat' : artifact.role === 'sparam_compact_model' ? '.sparam' : '.json';
+    const filename = matched?.name || `${artifact.asset_id}${fallbackExt}`;
+    void download('/assets/' + artifact.asset_id + '/content', filename).catch(failure => setError(message(failure)));
+  };
   const upload = async (file?: File) => {
     if (!file || !projectID) return;
-    if (file.size > 20 * 1024 * 1024) { setError('文件超过 20 MiB，请选择较小的文件。'); if (uploadInput.current) uploadInput.current.value = ''; return; }
+    if (file.size > 256 * 1024 * 1024) { setError('文件超过 256 MiB，请选择较小的文件。'); if (uploadInput.current) uploadInput.current.value = ''; return; }
     const targetProject = projectID;
     setBusy('upload');
     try {
       const body = new FormData(); body.append('file', file);
       const asset = await api<Asset>('/projects/' + targetProject + '/assets', { method: 'POST', body });
       if (projectRef.current === asset.project_id) setAssets(previous => [asset, ...previous.filter(item => item.id !== asset.id)]);
-      setToast('资料已上传并记录内容指纹');
+      setToast('资料已上传并记录 SHA-256 指纹');
     } catch (failure) { setError(message(failure)); }
     finally { setBusy(''); if (uploadInput.current) uploadInput.current.value = ''; }
   };
@@ -260,11 +278,11 @@ export default function App() {
     { id: 'end-compare', label: '退出实验比较', group: '工作台', icon: X, disabled: !compareRun, run: () => setCompareID('') },
     { id: 'export', label: '导出当前实验 JSON', group: '工作台', icon: Download, disabled: !selectedRun || !!busy, run: () => void exportRun() },
     { id: 'project-new', label: '新建研究项目', group: '工作台', icon: FolderPlus, disabled: !connected, run: () => setDialog('project') },
-    { id: 'upload', label: '上传项目资料', group: '工作台', icon: Upload, disabled: !connected || !!busy, run: openUpload },
-    { id: 'assets', label: '查看项目资料', group: '工作台', icon: BookOpen, run: () => setDialog('assets') },
+    { id: 'upload', label: '上传项目资料 / 原生工程', group: '工作台', icon: Upload, disabled: !connected || !!busy, run: openUpload },
+    { id: 'assets', label: '查看项目资料与产物', group: '工作台', icon: BookOpen, run: () => setDialog('assets') },
     { id: 'geometry', label: '结构与网格', group: '视图', icon: Network, run: () => setTab('geometry') },
-    { id: 'spectra', label: '光谱对比', group: '视图', icon: Waves, run: () => setTab('spectra') },
-    { id: 'fields', label: '模式与光场', group: '视图', icon: Focus, run: () => setTab('fields') },
+    { id: 'spectra', label: '光谱对比 / 多模态视图', group: '视图', icon: Waves, run: () => setTab('spectra') },
+    { id: 'fields', label: '模式与光场 / 热路汇总', group: '视图', icon: Focus, run: () => setTab('fields') },
     { id: 'matrix', label: '参数矩阵', group: '视图', icon: Grid2X2, run: () => setTab('matrix') },
     { id: 'theme', label: theme === 'dark' ? '切换到 Light 主题' : '切换到 Lab Dark 主题', group: '设置', icon: theme === 'dark' ? Sun : Moon, run: () => setTheme(value => value === 'dark' ? 'light' : 'dark') },
     { id: 'pi', label: piOpen ? '收起 Pi 面板' : '打开 Pi 面板', group: '设置', icon: Sparkles, run: () => setPiOpen(value => !value) },
@@ -277,25 +295,74 @@ export default function App() {
     ...runs.map(item => ({ id: 'run-' + item.id, label: item.title, detail: statusNames[item.status] + ' · ' + formatTime(item.created_at, true), group: '本项目实验', icon: GitBranch, run: () => selectRun(item.id) })),
   ], [selectedRun, runs, compareRun, busy, connected, theme, piOpen, treeOpen, projects, selectedWidths, project]);
 
+  const envLabel = activeEngine ? ENGINE_META[activeEngine].shortLabel : mode === 'demo' ? 'DEMO' : 'FDTD';
+
   return <div className={'lab-app' + (!treeOpen ? ' tree-collapsed' : '') + (!piOpen ? ' pi-collapsed' : '')} data-theme={theme}>
-    <header className="lab-toolbar"><button className="icon-button tree-toggle" onClick={() => setTreeOpen(value => !value)} aria-label={treeOpen ? '收起实验谱系' : '打开实验谱系'} aria-expanded={treeOpen}><PanelLeft size={17} /></button><div className="lab-brand"><Waves size={23} /><strong>PhotonPilot</strong></div><span className="toolbar-divider" /><div className="toolbar-context"><span>{project?.name || '光子实验工作台'}</span>{selectedRun && <><ChevronSeparator /><strong title={selectedRun.title}>{selectedRun.title}</strong></>}</div><nav className="lab-view-switch" role="tablist" aria-label="实验画布视图">{canvasViews.map((view, index) => <button key={view.id} id={'lab-view-' + view.id} role="tab" aria-selected={tab === view.id} aria-controls="lab-canvas-panel" tabIndex={tab === view.id ? 0 : -1} onClick={() => setTab(view.id)} onKeyDown={event => {
-      let next = index;
-      if (event.key === 'ArrowRight') next = (index + 1) % canvasViews.length;
-      else if (event.key === 'ArrowLeft') next = (index - 1 + canvasViews.length) % canvasViews.length;
-      else if (event.key === 'Home') next = 0;
-      else if (event.key === 'End') next = canvasViews.length - 1;
-      else return;
-      event.preventDefault(); setTab(canvasViews[next].id); document.getElementById('lab-view-' + canvasViews[next].id)?.focus();
-    }}><view.icon size={16} /><span>{view.label}</span></button>)}</nav><div className="toolbar-actions"><button className="toolbar-search" onClick={() => setCommandOpen(true)} aria-label="打开指令栏，Cmd 或 Ctrl 加 K"><Search size={14} /><span>搜索或执行指令</span><kbd>{commandModifier} K</kbd></button><button className="environment-pill" onClick={() => setDialog('environment')} title="查看真实执行器状态"><span className={modeWorkers.length ? 'online' : ''} />{mode === 'demo' ? 'DEMO' : 'FDTD'}<i>·</i>{modeWorkers.length} worker</button><button className="icon-button" onClick={openNewPlan} aria-label="新建实验计划" title="新建实验计划"><Plus size={17} /></button><button className="icon-button" onClick={refresh} disabled={loading} aria-label="刷新数据" title="刷新数据"><RefreshCw size={15} className={loading ? 'spin' : undefined} /></button><button className="icon-button theme-toggle" onClick={() => setTheme(value => value === 'dark' ? 'light' : 'dark')} aria-label={theme === 'dark' ? '切换到浅色主题' : '切换到深色主题'} title={theme === 'dark' ? 'Light' : 'Lab Dark'}>{theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}</button><button className="icon-button connection-settings" onClick={() => setDialog('token')} aria-label="连接设置" title="连接设置"><Settings2 size={16} /></button><button className={'icon-button pi-toolbar-toggle' + (piOpen ? ' active' : '')} onClick={() => setPiOpen(value => !value)} aria-label={piOpen ? '收起 Pi 面板' : '打开 Pi 面板'} aria-expanded={piOpen}><Sparkles size={17} /></button></div></header>
+    <header className="lab-toolbar">
+      <button className="icon-button tree-toggle" onClick={() => setTreeOpen(value => !value)} aria-label={treeOpen ? '收起实验谱系' : '打开实验谱系'} aria-expanded={treeOpen}><PanelLeft size={17} /></button>
+      <div className="lab-brand"><Waves size={23} /><strong>PhotonPilot</strong></div>
+      <span className="toolbar-divider" />
+      <div className="toolbar-context"><span>{project?.name || '光子实验工作台'}</span>{selectedRun && <><ChevronSeparator /><strong title={selectedRun.title}>{selectedRun.title}</strong></>}</div>
+      <nav className="lab-view-switch" role="tablist" aria-label="实验画布视图">
+        {canvasViews.map((view, index) => <button key={view.id} id={'lab-view-' + view.id} role="tab" aria-selected={tab === view.id} aria-controls="lab-canvas-panel" tabIndex={tab === view.id ? 0 : -1} onClick={() => setTab(view.id)} onKeyDown={event => {
+          let next = index;
+          if (event.key === 'ArrowRight') next = (index + 1) % canvasViews.length;
+          else if (event.key === 'ArrowLeft') next = (index - 1 + canvasViews.length) % canvasViews.length;
+          else if (event.key === 'Home') next = 0;
+          else if (event.key === 'End') next = canvasViews.length - 1;
+          else return;
+          event.preventDefault(); setTab(canvasViews[next].id); document.getElementById('lab-view-' + canvasViews[next].id)?.focus();
+        }}><view.icon size={16} /><span>{view.label}</span></button>)}
+      </nav>
+      <div className="toolbar-actions">
+        <button className="toolbar-search" onClick={() => setCommandOpen(true)} aria-label="打开指令栏，Cmd 或 Ctrl 加 K"><Search size={14} /><span>搜索或执行指令</span><kbd>{commandModifier} K</kbd></button>
+        <button className="environment-pill" onClick={() => setDialog('environment')} title="查看真实执行器与引擎能力"><span className={modeWorkers.length ? 'online' : ''} />{envLabel}<i>·</i>{modeWorkers.length} worker</button>
+        <button className="icon-button" onClick={openNewPlan} aria-label="新建实验计划" title="新建实验计划"><Plus size={17} /></button>
+        <button className="icon-button" onClick={refresh} disabled={loading} aria-label="刷新数据" title="刷新数据"><RefreshCw size={15} className={loading ? 'spin' : undefined} /></button>
+        <button className="icon-button theme-toggle" onClick={() => setTheme(value => value === 'dark' ? 'light' : 'dark')} aria-label={theme === 'dark' ? '切换到浅色主题' : '切换到深色主题'} title={theme === 'dark' ? 'Light' : 'Lab Dark'}>{theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}</button>
+        <button className="icon-button connection-settings" onClick={() => setDialog('token')} aria-label="连接设置" title="连接设置"><Settings2 size={16} /></button>
+        <button className={'icon-button pi-toolbar-toggle' + (piOpen ? ' active' : '')} onClick={() => setPiOpen(value => !value)} aria-label={piOpen ? '收起 Pi 面板' : '打开 Pi 面板'} aria-expanded={piOpen}><Sparkles size={17} /></button>
+      </div>
+    </header>
     <div className="lab-layout">
       {treeOpen && <><button className="pane-scrim tree-scrim" onClick={() => setTreeOpen(false)} aria-label="关闭实验谱系" /><ExperimentTree projects={projects} projectID={projectID} runs={runs} runID={selectedRun?.id} compareID={compareID} assets={assets} connected={connected} loading={loading || projectLoading} busy={!!busy} onProject={selectProject} onSelect={selectRun} onNew={openNewPlan} onDerive={derive} onCompare={showCompare} onNewProject={() => setDialog('project')} onUpload={openUpload} onDownload={downloadAsset} onAssets={() => setDialog('assets')} onClose={() => setTreeOpen(false)} /></>}
-      <main className="lab-main" aria-label="实验分析画布"><ExperimentCanvas run={selectedRun} compareRun={compareRun} tab={tab} onTabChange={setTab} selectedWidths={selectedWidths} onWidthsChange={setSelectedWidths} cornerNm={cornerNm} onCornerChange={setCornerNm} onCompare={showCompare} onIterate={iterate} onExport={() => void exportRun()} busy={!!busy} /><TaskDock runs={runs} onSelect={id => { setRunID(id); setTab('spectra'); setPiOpen(true); }} />{loading && !selectedRun && <div className="canvas-loading" role="status"><LoaderCircle size={22} className="spin" /><span>正在连接实验工作台…</span></div>}</main>
-      {piOpen && <button className="pane-scrim pi-scrim" onClick={() => setPiOpen(false)} aria-label="关闭 Pi 面板" />}<PiPanel key={projectID || 'new-project'} hidden={!piOpen} run={selectedRun} assets={assets} runtimes={runtimes} workers={workers} events={eventStream.events} eventsConnected={eventStream.connected} eventsFinished={eventStream.finished} connected={connected} busy={!!busy} seed={composerSeed} onCreate={createPlan} onApprove={approvePlan} onCancel={() => void cancelRun()} onIterate={iterate} onEnvironment={() => setDialog('environment')} onUpload={openUpload} onCommand={() => setCommandOpen(true)} onClose={() => setPiOpen(false)} />{!piOpen && <aside className="pi-rail"><button className="icon-button" onClick={() => setPiOpen(true)} aria-label="展开 Pi 副驾驶" title="展开 Pi 副驾驶"><PanelRightOpen size={16} /></button><button className="pi-rail-label" onClick={() => setPiOpen(true)}><Sparkles size={15} />Pi 副驾驶{reviewCount > 0 && <b>{reviewCount}</b>}</button></aside>}
+      <main className="lab-main" aria-label="实验分析画布">
+        <ExperimentCanvas
+          run={selectedRun}
+          compareRun={compareRun}
+          events={eventStream.events}
+          tab={tab}
+          onTabChange={setTab}
+          selectedWidths={selectedWidths}
+          onWidthsChange={setSelectedWidths}
+          cornerNm={cornerNm}
+          onCornerChange={setCornerNm}
+          onCompare={showCompare}
+          onIterate={iterate}
+          onExport={() => void exportRun()}
+          onDownloadArtifact={downloadArtifact}
+          busy={!!busy}
+        />
+        <TaskDock runs={runs} onSelect={id => { setRunID(id); setTab('spectra'); setPiOpen(true); }} />
+        {loading && !selectedRun && <div className="canvas-loading" role="status"><LoaderCircle size={22} className="spin" /><span>正在连接实验工作台…</span></div>}
+      </main>
+      {piOpen && <button className="pane-scrim pi-scrim" onClick={() => setPiOpen(false)} aria-label="关闭 Pi 面板" />}
+      <PiPanel key={projectID || 'new-project'} hidden={!piOpen} run={selectedRun} assets={assets} runtimes={runtimes} workers={workers} events={eventStream.events} eventsConnected={eventStream.connected} eventsFinished={eventStream.finished} connected={connected} busy={!!busy} seed={composerSeed} onCreate={createPlan} onApprove={approvePlan} onCancel={() => void cancelRun()} onIterate={iterate} onEnvironment={() => setDialog('environment')} onUpload={openUpload} onCommand={() => setCommandOpen(true)} onClose={() => setPiOpen(false)} />
+      {!piOpen && <aside className="pi-rail"><button className="icon-button" onClick={() => setPiOpen(true)} aria-label="展开 Pi 副驾驶" title="展开 Pi 副驾驶"><PanelRightOpen size={16} /></button><button className="pi-rail-label" onClick={() => setPiOpen(true)}><Sparkles size={15} />Pi 副驾驶{reviewCount > 0 && <b>{reviewCount}</b>}</button></aside>}
     </div>
-    <footer className="lab-statusbar"><button className={'status-connection' + (connected ? ' online' : '')} onClick={() => setDialog('token')}>{connected ? <Wifi size={11} /> : <WifiOff size={11} />}<span>{connected ? '控制面已连接' : '控制面未连接'}</span></button><span className="status-separator" /><span className="status-current">{selectedRun ? statusNames[selectedRun.status] + (selectedRun.spec ? ' · ' + selectedRun.spec.max_trials + ' 个工况' : '') : '等待新实验'}</span><span className="statusbar-spacer" /><span className="project-running"><Activity size={11} />本项目 {runningCount} 运行 · {reviewCount} 待确认</span><span className="status-source">{selectedRun?.result ? selectedRun.result.provenance.toUpperCase() : mode === 'demo' ? 'DEMO WORKSPACE' : 'LUMERICAL FDTD'}</span><button className="status-help" onClick={() => setDialog('guide')}>帮助</button>{compareRun && <button className="status-help exit-comparison" onClick={() => setCompareID('')}>退出比较</button>}</footer>
+    <footer className="lab-statusbar">
+      <button className={'status-connection' + (connected ? ' online' : '')} onClick={() => setDialog('token')}>{connected ? <Wifi size={11} /> : <WifiOff size={11} />}<span>{connected ? '控制面已连接' : '控制面未连接'}</span></button>
+      <span className="status-separator" />
+      <span className="status-current">{selectedRun ? statusNames[selectedRun.status] + (selectedRun.spec ? ' · ' + selectedRun.spec.max_trials + ' 个工况' : '') : '等待新实验'}</span>
+      <span className="statusbar-spacer" />
+      <span className="project-running"><Activity size={11} />本项目 {runningCount} 运行 · {reviewCount} 待确认</span>
+      <span className="status-source">{selectedRun?.result ? selectedRun.result.provenance.toUpperCase() : activeEngine ? `LUMERICAL ${ENGINE_META[activeEngine].shortLabel}` : mode === 'demo' ? 'DEMO WORKSPACE' : 'LUMERICAL FDTD'}</span>
+      <button className="status-help" onClick={() => setDialog('guide')}>帮助</button>
+      {compareRun && <button className="status-help exit-comparison" onClick={() => setCompareID('')}>退出比较</button>}
+    </footer>
     {error && <div className="lab-banner" role="alert"><WifiOff size={15} /><p>{error}</p><button onClick={refresh}>重试</button><button onClick={() => setDialog('token')}>连接设置</button><button className="icon-button" onClick={() => setError('')} aria-label="关闭错误提示"><X size={15} /></button></div>}
     {toast && <div className="lab-toast" role="status"><Check size={14} /><span>{toast}</span><button className="icon-button" onClick={() => setToast('')} aria-label="关闭通知"><X size={12} /></button></div>}
-    <input ref={uploadInput} type="file" className="visually-hidden" tabIndex={-1} aria-label="选择上传资料" onChange={event => void upload(event.target.files?.[0])} />
+    <input ref={uploadInput} type="file" accept=".fsp,.lms,.ldev,.icp,.sparam,.mat,.json,.pdf,.md,.txt,.csv" className="visually-hidden" tabIndex={-1} aria-label="选择上传资料" onChange={event => void upload(event.target.files?.[0])} />
     {commandOpen && <CommandPalette commands={commands} onClose={() => setCommandOpen(false)} />}
     {dialog === 'project' && <ProjectDialog onClose={() => setDialog(null)} onCreate={createProject} />}
     {dialog === 'token' && <TokenDialog onClose={() => setDialog(null)} onSaved={refresh} />}

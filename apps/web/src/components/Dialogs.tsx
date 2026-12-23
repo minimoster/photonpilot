@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { BookOpen, Check, Cpu, Download, FileText, FlaskConical, GitCompareArrows, KeyRound, LoaderCircle, Plus, Upload, X } from 'lucide-react';
 import type { Asset, Run, RuntimeStatus, WorkerStatus } from '../types';
+import { ENGINE_META, isSpecV2, isWorkerOnline } from '../types';
 import { getToken, setToken } from '../api';
 import { formatBytes, formatTime, StatusBadge } from './RunStatus';
 
@@ -32,7 +33,7 @@ export function ProjectDialog({ onClose, onCreate }: { onClose: () => void; onCr
     catch (e) { setError(e instanceof Error ? e.message : '创建失败'); }
     finally { locked.current = false; setBusy(false); }
   };
-  return <Modal title="新建研究项目" subtitle="资料、实验与派生记录共享同一个项目。" onClose={onClose}><form onSubmit={submit}><label className="field">项目名称<input autoFocus required maxLength={120} value={name} onChange={e => setName(e.target.value)} placeholder="例如：宽臂 MZI 容差研究" /></label><label className="field">项目说明 <span>选填</span><textarea rows={3} maxLength={2000} value={description} onChange={e => setDescription(e.target.value)} placeholder="器件、研究目标与当前阶段" /></label>{error && <div className="form-error" role="alert">{error}</div>}<footer className="modal-actions"><button type="button" className="button" onClick={onClose}>取消</button><button className="button button-primary" disabled={busy || !name.trim()}>{busy ? <LoaderCircle size={14} className="spin" /> : <Plus size={14} />}创建项目</button></footer></form></Modal>;
+  return <Modal title="新建研究项目" subtitle="资料、实验与派生记录共享同一个项目。" onClose={onClose}><form onSubmit={submit}><label className="field">项目名称<input autoFocus required maxLength={120} value={name} onChange={e => setName(e.target.value)} placeholder="例如：SOI 220nm MMI 与热光移相器研究" /></label><label className="field">项目说明 <span>选填</span><textarea rows={3} maxLength={2000} value={description} onChange={e => setDescription(e.target.value)} placeholder="器件、研究目标与当前阶段" /></label>{error && <div className="form-error" role="alert">{error}</div>}<footer className="modal-actions"><button type="button" className="button" onClick={onClose}>取消</button><button className="button button-primary" disabled={busy || !name.trim()}>{busy ? <LoaderCircle size={14} className="spin" /> : <Plus size={14} />}创建项目</button></footer></form></Modal>;
 }
 
 export function TokenDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
@@ -41,20 +42,89 @@ export function TokenDialog({ onClose, onSaved }: { onClose: () => void; onSaved
 }
 
 export function GuideDialog({ onClose }: { onClose: () => void }) {
-  return <Modal title="工作台使用指南" subtitle="先规划，再确认；每次迭代保留实验来源。" onClose={onClose}><div className="guide-content"><BookOpen size={25} /><h3>开始第一组实验</h3><ol><li>在右侧 Pi 面板输入目标，选择规划模式和执行环境。</li><li>生成计划后核对波段、臂宽、工艺偏差与目标，确认并执行。</li><li>在光谱和候选表中联动选择，或从结果派生下一次实验。</li><li>选择两次实验查看规范与数值差异，再导出 JSON 记录。</li></ol><h3>键盘与比较</h3><p>Cmd / Ctrl + K 打开指令栏，Escape 关闭。按住 Cmd / Ctrl 点击另一个实验，将它设为比较基线；也可以使用左栏的“比较实验”按钮。</p><h3>结果来源</h3><p>离线演示使用固定模板与解析模型。Pi 提供真实规划；Lumerical FDTD 需要已适配的 .fsp 工程与本地执行器。来源和验证状态会随记录保留。</p><p className="muted">运行完成、满足设计目标与科学复核分别记录。结构、场数据和资源信息只显示执行器实际返回的内容。</p></div><footer className="modal-actions"><button className="button button-primary" onClick={onClose}>返回工作台</button></footer></Modal>;
+  return <Modal title="工作台使用指南" subtitle="先规划，再确认；跨引擎全链路留痕。" onClose={onClose}>
+    <div className="guide-content">
+      <BookOpen size={25} />
+      <h3>Spec v2.0 多引擎与 v1.0 兼容流程</h3>
+      <ol>
+        <li>在右侧 Pi 面板选择规范版本（<strong>Spec v2.0</strong> 支持 FDTD / MODE FDE / MODE EME / varFDTD / HEAT / INTERCONNECT 六大引擎与 5 类器件包；<strong>MZI v1.0</strong> 保留经典臂宽容差流程）。</li>
+        <li>选择参数化构建材料栈（SOI 220 nm / SiN 400 nm）或上传匹配后缀的原生工程（<code>.fsp</code> / <code>.lms</code> / <code>.ldev</code> / <code>.icp</code>）。</li>
+        <li>生成待审计划后，在审核卡中编辑候选参数表、工艺角点、白名单求解器设置与目标，确认后由 Go 排队执行。</li>
+        <li>在画布查看 S 参数（dB / 线性 / 相位 / 群延时）、损耗预算分解、模式色散、热光与电路汇总、Pareto 权衡及两级诊断卡，并一键采纳建议派生下一轮待审实验。</li>
+      </ol>
+      <h3>键盘与历史对比</h3>
+      <p>Cmd / Ctrl + K 打开指令栏，Escape 关闭。按住 Cmd / Ctrl 点击另一项实验可设为比较基线；跨引擎或不同网格的运行仅展示参考，不计算非法差值。</p>
+      <h3>科学诚实与结果来源</h3>
+      <p>所有合成结果均明确标为 <code>analytic-demo</code> / <code>DEMO ONLY</code>；开源数值与原生 Lumerical 结果保留 <code>needs_review</code> 直到完成独立物理收敛验证。物理门禁否决时仍保留原始光谱供排错，且不计入达标或 Pareto 最优。</p>
+    </div>
+    <footer className="modal-actions"><button className="button button-primary" onClick={onClose}>返回工作台</button></footer>
+  </Modal>;
 }
 
 export function CompareDialog({ run, runs, compareID, onSelect, onClose }: { run: Run; runs: Run[]; compareID?: string; onSelect: (id: string) => void; onClose: () => void }) {
   const [query, setQuery] = useState('');
   const candidates = runs.filter(item => item.id !== run.id && (item.title + ' ' + item.id).toLowerCase().includes(query.toLowerCase()));
-  return <Modal title="选择比较基线" subtitle={'当前实验：' + run.title} onClose={onClose}><label className="field">查找实验<input autoFocus value={query} onChange={event => setQuery(event.target.value)} placeholder="实验名称或 ID" /></label><div className="compare-options">{candidates.length ? candidates.map(item => <button className={'compare-option' + (compareID === item.id ? ' selected' : '')} key={item.id} onClick={() => { onSelect(item.id); onClose(); }}><GitCompareArrows size={17} /><span><strong>{item.title}</strong><small>{formatTime(item.created_at, true)} · {item.result ? item.result.provenance : item.spec ? '计划已生成，暂无结果' : '等待计划'}</small></span><StatusBadge status={item.status} /></button>) : <p className="empty-copy">{runs.length > 1 ? '没有匹配的实验。' : '至少需要两次实验。先从当前实验派生一个新版本。'}</p>}</div><footer className="modal-actions">{compareID && <button className="button" onClick={() => { onSelect(''); onClose(); }}>退出比较</button>}<button className="button" onClick={onClose}>关闭</button></footer></Modal>;
+  return <Modal title="选择比较基线" subtitle={'当前实验：' + run.title} onClose={onClose}>
+    <label className="field">查找实验<input autoFocus value={query} onChange={event => setQuery(event.target.value)} placeholder="实验名称或 ID" /></label>
+    <div className="compare-options">
+      {candidates.length ? candidates.map(item => {
+        const tag = item.spec && isSpecV2(item.spec) ? `${ENGINE_META[item.spec.engine].shortLabel} · ${item.spec.device_pack}` : 'MZI v1.0';
+        return <button className={'compare-option' + (compareID === item.id ? ' selected' : '')} key={item.id} onClick={() => { onSelect(item.id); onClose(); }}>
+          <GitCompareArrows size={17} />
+          <span><strong>{item.title}</strong><small>{tag} · {formatTime(item.created_at, true)} · {item.result ? item.result.provenance : item.spec ? '计划已生成，暂无结果' : '等待计划'}</small></span>
+          <StatusBadge status={item.status} />
+        </button>;
+      }) : <p className="empty-copy">{runs.length > 1 ? '没有匹配的实验。' : '至少需要两次实验。先从当前实验派生一个新版本。'}</p>}
+    </div>
+    <footer className="modal-actions">{compareID && <button className="button" onClick={() => { onSelect(''); onClose(); }}>退出比较</button>}<button className="button" onClick={onClose}>关闭</button></footer>
+  </Modal>;
 }
 
 export function AssetsDialog({ assets, canUpload, busy, onUpload, onDownload, onClose }: { assets: Asset[]; canUpload: boolean; busy: boolean; onUpload: () => void; onDownload: (asset: Asset) => void; onClose: () => void }) {
-  return <Modal title="项目资料" subtitle="保存论文、工程与原始结果，保留内容指纹。单文件上限 20 MiB。" onClose={onClose} wide><div className="asset-table">{assets.length ? assets.map(asset => <div className="asset-detail-row" key={asset.id}><FileText size={19} /><div><strong>{asset.name}</strong><p>{formatBytes(asset.size)} · {formatTime(asset.created_at, true)}</p><code title={asset.sha256}>SHA-256 {asset.sha256}</code></div><button className="icon-button" onClick={() => onDownload(asset)} aria-label={'下载 ' + asset.name}><Download size={16} /></button></div>) : <div className="empty-copy">尚未上传资料。添加论文或工程后，可以在实验规划时关联。</div>}</div><footer className="modal-actions"><button className="button" onClick={onClose}>关闭</button><button className="button button-primary" onClick={onUpload} disabled={!canUpload || busy}><Upload size={14} />上传资料</button></footer></Modal>;
+  return <Modal title="项目资料与产物" subtitle="保存工程 (.fsp/.lms/.ldev/.icp)、跨引擎产物 (.sparam/.mat/.json) 与论文资料，记录 SHA-256 指纹。上限 256 MiB。" onClose={onClose} wide>
+    <div className="asset-table">
+      {assets.length ? assets.map(asset => <div className="asset-detail-row" key={asset.id}>
+        <FileText size={19} />
+        <div>
+          <strong>{asset.name}</strong>
+          <p>{formatBytes(asset.size)} · {asset.kind || 'file'}{asset.run_id ? ` · 产自 ${asset.run_id}` : ''} · {formatTime(asset.created_at, true)}</p>
+          <code title={asset.sha256}>SHA-256 {asset.sha256}</code>
+        </div>
+        <button className="icon-button" onClick={() => onDownload(asset)} aria-label={'下载 ' + asset.name}><Download size={16} /></button>
+      </div>) : <div className="empty-copy">尚未上传资料。添加原生工程（.fsp/.lms/.ldev/.icp）或论文后，可以在实验规划时关联。</div>}
+    </div>
+    <footer className="modal-actions"><button className="button" onClick={onClose}>关闭</button><button className="button button-primary" onClick={onUpload} disabled={!canUpload || busy}><Upload size={14} />上传资料</button></footer>
+  </Modal>;
 }
 
 export function EnvironmentDialog({ runtimes, workers, onRefresh, onToken, onClose }: { runtimes: RuntimeStatus[]; workers: WorkerStatus[]; onRefresh: () => void; onToken: () => void; onClose: () => void }) {
-  const online = (worker: WorkerStatus) => !['offline', 'unavailable'].includes(worker.status) && Date.now() - Date.parse(worker.last_seen) < 90_000;
-  return <Modal title="执行环境" subtitle="规划能力与求解执行器分别连接，状态来自服务端。" onClose={onClose} wide><h3 className="dialog-section-label">规划</h3><div className="environment-list">{(['pi', 'demo'] as const).map(id => { const item = runtimes.find(runtime => runtime.id === id); return <div className="environment-row" key={id}><FlaskConical size={18} /><div><strong>{id === 'pi' ? 'Pi Agent' : '离线演示模板'}</strong><p>{item?.detail || '尚未收到服务状态'}</p></div><span className={'connection-label' + (item?.available ? ' online' : '')}>{item?.available ? '可用' : '未就绪'}</span></div>; })}</div><h3 className="dialog-section-label">执行器</h3><div className="environment-list">{workers.length ? workers.map(worker => <div className="environment-row" key={worker.id}><Cpu size={19} /><div><strong>{worker.name}</strong><p>{worker.mode === 'demo' ? '解析模型' : 'Lumerical FDTD'} · {worker.status}<br />最后心跳 {formatTime(worker.last_seen, true)}</p></div><span className={'connection-label' + (online(worker) ? ' online' : '')}>{online(worker) ? '在线' : '离线'}</span></div>) : <p className="empty-copy">没有执行器记录。启动本地 Worker 后会自动显示。</p>}</div><p className="environment-footnote">CPU、内存与许可证占用尚未接入。真实求解环境需在 Worker 侧配置。</p><footer className="modal-actions"><button className="button" onClick={onToken}><KeyRound size={14} />连接设置</button><button className="button" onClick={onRefresh}>刷新状态</button><button className="button button-primary" onClick={onClose}>完成</button></footer></Modal>;
+  return <Modal title="执行环境" subtitle="规划能力与六大求解引擎执行器状态均来自控制面实时记录。" onClose={onClose} wide>
+    <h3 className="dialog-section-label">规划</h3>
+    <div className="environment-list">
+      {(['pi', 'demo'] as const).map(id => {
+        const item = runtimes.find(runtime => runtime.id === id);
+        return <div className="environment-row" key={id}>
+          <FlaskConical size={18} />
+          <div><strong>{id === 'pi' ? 'Pi Agent' : '离线演示模板'}</strong><p>{item?.detail || '尚未收到服务状态'}</p></div>
+          <span className={'connection-label' + (item?.available ? ' online' : '')}>{item?.available ? '可用' : '未就绪'}</span>
+        </div>;
+      })}
+    </div>
+    <h3 className="dialog-section-label">执行器与引擎能力</h3>
+    <div className="environment-list">
+      {workers.length ? workers.map(worker => <div className="environment-row" key={worker.id}>
+        <Cpu size={19} />
+        <div>
+          <strong>{worker.name}</strong>
+          <p>{worker.mode === 'demo' ? '离线/开源求解器' : 'Lumerical 原生执行器'} · {worker.status}<br />最后心跳 {formatTime(worker.last_seen, true)}</p>
+          {worker.engines && worker.engines.length > 0 && <div className="worker-engine-tags">
+            {worker.engines.map(eng => <span key={eng} className="engine-tag">{ENGINE_META[eng]?.shortLabel || eng}</span>)}
+          </div>}
+        </div>
+        <span className={'connection-label' + (isWorkerOnline(worker) ? ' online' : '')}>{isWorkerOnline(worker) ? '在线' : '离线'}</span>
+      </div>) : <p className="empty-copy">没有执行器记录。启动本地 Worker 后会自动显示其注册的引擎能力列表。</p>}
+    </div>
+    <p className="environment-footnote">CPU、内存与商业许可证占用尚未接入。真实 Lumerical 求解需在授权工作站完成 M6 基线核验。</p>
+    <footer className="modal-actions"><button className="button" onClick={onToken}><KeyRound size={14} />连接设置</button><button className="button" onClick={onRefresh}>刷新状态</button><button className="button button-primary" onClick={onClose}>完成</button></footer>
+  </Modal>;
 }

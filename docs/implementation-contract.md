@@ -1,9 +1,8 @@
-# Implementation contract v0.2
+# Implementation contract v0.4 (Spec v1.0 + Universal v2.0)
 
-This file is the integration contract for the PhotonPilot Lab Workbench. All HTTP JSON uses snake_case. The Go control plane owns domain state and persistence. Agent runtimes only propose typed plans. The Python worker owns solver execution. Every synthetic result is explicitly `analytic-demo`, never Lumerical data. The v0.2 review and lineage additions preserve the original API queue behavior for older clients and retain version 1.0 of the scientific Spec/Result contract.
+This file is the integration contract for the PhotonPilot Lab Workbench. All HTTP JSON uses snake_case. The Go control plane owns domain state and persistence. Agent runtimes only propose typed plans. The Python worker owns solver execution. Every synthetic result is explicitly `analytic-demo`, never Lumerical data. Spec v1.0 (`mzi-width-sweep`) job semantics, review transitions, and `mzi-gates-v1` evidence encoding remain 100% preserved alongside Universal Spec v2.0 (`universal-lumerical-v2`).
 
-For universal plans and results, see [the v2 contract and milestones](plan-v2-all-in-one.md).
-Existing v1 job semantics and evidence encoding remain unchanged.
+For the full v2 schema and milestone gates, see [the v2 engineering plan](plan-v2-all-in-one.md) and [`packages/contracts/experiment.v2.schema.json`](../packages/contracts/experiment.v2.schema.json).
 
 ## Layout and ownership
 
@@ -166,3 +165,14 @@ credentials. Pi tools inspect the direct parent, read bounded diagnostics and
 call a fixed offline width suggester. The host sends bounded typed JSON,
 removes service/model keys from the subprocess environment, and passes
 arguments separately. Lessons are persisted evidence references, not chat text.
+
+## Universal v2.0 additions (6 engines, 5 families, cross-engine DAG)
+
+- **Run creation (`POST /api/projects/{id}/runs`)**: accepts optional `spec_version: "2.0"` (trial budget `1–576`; Go enforces `require_review: true` for all v2 runs). Uploaded native sources accept `.fsp` (`fdtd`), `.lms` (`mode_fde`, `mode_eme`, `mode_varfdtd`), `.ldev` (`heat`), and `.icp` (`interconnect`).
+- **Worker engine capabilities**: `POST /worker/register` and `POST /worker/claim` accept optional `engines: string[]` (`fdtd | mode_fde | mode_eme | mode_varfdtd | heat | interconnect`). `GET /api/workers` exposes `WorkerStatus.engines` so the workbench matches online workers per engine.
+- **Cross-engine artifact transfer**:
+  - `POST /worker/runs/{id}/artifacts`: lease-fenced multipart upload (`.mat`, `.sparam`, `.json`, max `MAX_ASSET_BYTES`, default 256 MiB) returning `Asset` with `run_id` and `sha256`.
+  - `GET /worker/runs/{id}/upstream/{asset}` (and `/artifacts/{asset}`): lease-fenced download with `X-Content-SHA256` verification for approved `upstream_artifacts`.
+  - `GET /api/assets/{id}/content`: authenticated user download for both uploaded sources and worker-produced artifacts shown in the UI.
+- **Result v2.0 & physics review (`universal-gates-v2`)**: `Result` carries `schema_version: "2.0"`, `candidate_results` (per unique `(candidate_id, corner_id)` with `metrics_map`, `goal_verdicts`, optional `loss_breakdown`, `numeric_passes`, Go-owned `physics_ok` and `failed_gates`), and optional persisted payloads (`solver_telemetry`, `s_matrix`, `mode_table`, `thermal_summary`, `circuit_summary`, `produced_artifacts`, `diagnosis`). Provenance/status pairs are `analytic-demo / demo_only`, `open-numerical / needs_review`, and `lumerical / needs_review`. Go recomputes all 5 `universal-gates-v2` gates (`solver_convergence`, `passive_energy_passivity`, `mode_or_boundary_integrity`, `thermal_safety_and_domain`, `goal_verdict_consistency`) and signs `evidence_bundle.artifact_sha256`.
+- **Direct-parent v2 snapshot & two-tier diagnosis**: for v2 children, `ParentEvidence` freezes `engine`, `device_pack`, `provenance`, `validation_status`, and up to 32 `candidate_results` rows. When Pi invokes `diagnose_and_propose_next`, the structured Tier-1/Tier-2 diagnosis JSON is persisted in the `plan_ready` event message and rendered in the Workbench review & diagnosis views without inventing telemetry or physical diagnoses.
