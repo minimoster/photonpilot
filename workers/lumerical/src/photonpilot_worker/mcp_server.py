@@ -17,6 +17,9 @@ def schema(required, properties):
     return {"type":"object","properties":properties,"required":required,"additionalProperties":False}
 
 SCHEMAS={
+ "list_device_packs":schema([],{}),
+ "evaluate_v2_gates":schema(["spec","result"],{"spec":OBJ,"result":OBJ}),
+ "suggest_v2_candidates":schema(["parameters","history","goals_v2","budget"],{"parameters":ARR,"history":ARR,"goals_v2":ARR,"budget":{"type":"integer","minimum":1,"maximum":64},"seed":{"type":"integer"}}),
  "read_simulation_contract":schema([],{}),
  "preflight_check":schema(["spec"],{"spec":OBJ,"source":{"type":"string","maxLength":110},"mapping":OBJ}),
  "run_physics_gates":schema(["spec","result"],{"spec":OBJ,"result":OBJ}),
@@ -24,6 +27,9 @@ SCHEMAS={
  "run_compact_eval":schema(["spec"],{"spec":OBJ}),
 }
 NAMES={
+ "list_device_packs":"Read solver compatibility and physics playbooks",
+ "evaluate_v2_gates":"Evaluate inline v2 evidence",
+ "suggest_v2_candidates":"Rank bounded design candidates offline",
  "read_simulation_contract":"Read the supported synthetic photonics contract",
  "preflight_check":"Read-only validation of a named project in a host-approved directory; no native solve",
  "run_physics_gates":"Evaluate typed spectra supplied inline",
@@ -40,6 +46,17 @@ def dispatch(name,args,root):
     if name not in SCHEMAS or not isinstance(args,dict):raise ValueError("unknown tool or invalid arguments")
     shape=SCHEMAS[name]
     if set(args)-set(shape["properties"]) or set(shape["required"])-set(args):raise ValueError("missing or unknown tool arguments")
+    if name=="list_device_packs":
+        from dataclasses import asdict
+        from .device_packs import DEVICE_PACKS
+        return {k:asdict(v) for k,v in DEVICE_PACKS.items()}
+    if name=="suggest_v2_candidates":
+        from .optimizer import suggest_v2
+        return suggest_v2(**args)
+    if name=="evaluate_v2_gates":
+        from .physics_gates_v2 import evaluate_v2, validate_result_v2
+        validate_result_v2(args["result"],args["spec"])
+        return {"gates":evaluate_v2(**args)}
     if name=="read_simulation_contract":
         return {"template":"mzi-width-sweep","drive_policy":"fixed_nominal","desired_port":"P3","input_mode":"TE0","gates":list(IDS),"solver_launch":False}
     if name=="suggest_next_candidates":return suggest(**args)

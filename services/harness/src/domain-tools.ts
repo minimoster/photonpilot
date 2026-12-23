@@ -1,3 +1,4 @@
+export { createV2Tools } from './v2.js';
 import { Type } from 'typebox';
 import { createEvidenceIO, type EvidenceIO, type Inspection } from './evidence-io.js';
 import { parseResponse } from './schema.js';
@@ -120,7 +121,7 @@ export function createDomainTools(request: PlanRequest, signal: AbortSignal, io?
         if (parent && !evidenceRead) throw new HarnessError('EVIDENCE_REQUIRED', 'Read the parent result summary first');
         if (++proposals > 3) throw new HarnessError('TOOL_BUDGET', 'Proposal correction budget exhausted');
         accepted = parseResponse(args, request);
-        return { content: [{ type: 'text' as const, text: JSON.stringify({ accepted: true, planned_trials: accepted.spec.widths_um.length * 3, requires_control_plane_validation: true }) }], details: { accepted: true } };
+        return { content: [{ type: 'text' as const, text: JSON.stringify({ accepted: true, planned_trials: accepted.spec.max_trials, requires_control_plane_validation: true }) }], details: { accepted: true } };
       },
     },
   ];

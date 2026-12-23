@@ -24,7 +24,7 @@ function keys(value: Record<string, unknown>, allowed: string[], field: string) 
 
 export function parseRequest(value: unknown): PlanRequest {
   const o = object(value, 'request');
-  keys(o, ['run_id', 'request', 'workflow', 'runtime', 'execution_mode', 'budget', 'source_asset_id', 'assets', 'parent_evidence', 'project_id', 'frozen_spec'], 'request');
+  keys(o, ['run_id', 'request', 'workflow', 'runtime', 'execution_mode', 'budget', 'source_asset_id', 'assets', 'parent_evidence', 'project_id', 'frozen_spec','spec_version','project_manifest'], 'request');
   const budget = object(o.budget, 'budget');
   keys(budget, ['max_trials', 'timeout_seconds','max_cost_units'], 'budget');
   const parsed: PlanRequest = {
@@ -32,7 +32,7 @@ export function parseRequest(value: unknown): PlanRequest {
     workflow: choice(o.workflow, 'workflow', ['improve', 'reproduce', 'design']),
     runtime: choice(o.runtime, 'runtime', runtimeIds),
     execution_mode: choice(o.execution_mode, 'execution_mode', ['demo', 'lumerical']),
-    budget: { max_trials: numeric(budget.max_trials, 'max_trials', 3, 120, true), timeout_seconds: numeric(budget.timeout_seconds, 'timeout_seconds', 1, 86400, true) },
+    budget: { max_trials: numeric(budget.max_trials, 'max_trials', o.spec_version==='2.0'?1:3, o.spec_version==='2.0'?576:120, true), timeout_seconds: numeric(budget.timeout_seconds, 'timeout_seconds', 1, 86400, true) },
   };
   if (budget.max_cost_units !== undefined) parsed.budget.max_cost_units=numeric(budget.max_cost_units,'budget.max_cost_units',1,1000000,true);
   if (o.source_asset_id !== undefined && o.source_asset_id !== '') parsed.source_asset_id = text(o.source_asset_id, 'source_asset_id', 1, 128);
@@ -41,8 +41,36 @@ export function parseRequest(value: unknown): PlanRequest {
     parsed.assets = o.assets.map((a: unknown) => {
       const row = object(a, 'asset');
       // Only these metadata fields enter a model prompt; paths and file contents do not.
-      return { id: text(row.id, 'asset.id', 1, 128), name: text(row.name, 'asset.name', 1, 255) };
+      return { id: text(row.id, 'asset.id', 1, 128), name: text(row.name, 'asset.name', 1, 255).split(/[\\/]/).pop()!, ...(o.spec_version==='2.0'&&typeof row.sha256==='string'&&/^[a-f0-9]{64}$/.test(row.sha256)?{sha256:row.sha256}:{}) };
     });
+  }
+  if(o.spec_version!==undefined) parsed.spec_version=choice(o.spec_version,'spec_version',['1.0','2.0']);
+  if(parsed.spec_version==='2.0'){
+    if(o.project_manifest){
+      const m=object(o.project_manifest,'manifest');
+      if(!parsed.source_asset_id||typeof m.source_sha256!=='string'||!parsed.assets?.some(a=>a.id===parsed.source_asset_id&&a.sha256===m.source_sha256)||!parsed.assets.some(a=>a.name==='project_manifest.json'&&a.id===m.asset_id)||!Array.isArray(m.objects)||m.objects.length>129)throw new HarnessError('INVALID_PLAN','Manifest source mismatch');
+      parsed.project_manifest={asset_id:String(m.asset_id),source_sha256:m.source_sha256,truncated:m.truncated===true,objects:m.objects.map(v=>{
+        const row=object(v,'manifest object');
+        const name=text(row.name,'name',1,160),kind=text(row.type,'type',1,160);
+        if(/[\\/:\r\n]/.test(name+kind))throw new HarnessError('INVALID_PLAN','Unsafe manifest metadata');
+        return {name,type:kind};
+      })};
+    }
+    if(o.project_id) parsed.project_id=text(o.project_id,'project_id',1,128);
+    if(o.parent_evidence || o.frozen_spec){
+      const e=object(o.parent_evidence,'parent');
+      const s=validateV2(o.frozen_spec,parsed,true);
+      if(e.engine!==s.engine||e.device_pack!==s.device_pack||!Array.isArray(e.candidate_results)||!e.candidate_results.length||e.candidate_results.length>576) throw new HarnessError('INVALID_PLAN','Missing matching parent evidence');
+      parsed.frozenV2=s;
+      parsed.parentV2={run_id:text(e.run_id,'parent',1,128),engine:s.engine,device_pack:s.device_pack,candidate_results:e.candidate_results.map(r=>{
+        const row=object(r,'result');
+        const metrics_map=object(row.metrics_map,'metrics') as Record<string,number>;
+        const failed_gates=row.failed_gates??[];
+        if(!s.candidates.some(c=>c.id===row.candidate_id)||!s.corners.some(c=>c.id===row.corner_id)||!Object.values(metrics_map).every(Number.isFinite)||!Array.isArray(failed_gates)||!failed_gates.every(g=>typeof g==='string')) throw new HarnessError('INVALID_PLAN','Invalid parent result');
+        return {candidate_id:String(row.candidate_id),corner_id:String(row.corner_id),metrics_map,failed_gates,...(row.loss_breakdown?{loss_breakdown:Object.fromEntries(Object.entries(object(row.loss_breakdown,'loss')).filter(([,v])=>Number.isFinite(v))) as Record<string,number>}:{})};
+      })};
+    }
+    return parsed;
   }
   if (o.parent_evidence !== undefined) parsed.parent_evidence = parseParentEvidence(o.parent_evidence);
   if (o.project_id !== undefined || o.frozen_spec !== undefined) {
@@ -108,7 +136,7 @@ export function parseResponse(value: unknown, request: PlanRequest): PlanRespons
   const o = object(parsed, 'response');
   keys(o, ['spec', 'summary', 'runtime'], 'response');
   if (o.runtime !== undefined && o.runtime !== request.runtime) throw new HarnessError('RUNTIME_MISMATCH', 'Provider reported a different runtime');
-  return { spec: parseSpec(o.spec, request), summary: text(o.summary, 'summary', 1, 4000), runtime: request.runtime };
+  return { spec: request.spec_version==='2.0'?validateV2(o.spec,request):parseSpec(o.spec, request), summary: text(o.summary, 'summary', 1, 4000), runtime: request.runtime };
 }
 
 const number = { type: 'number' };
@@ -131,3 +159,28 @@ export const outputSchema = {
     },
   },
 };
+
+import {readFileSync} from 'node:fs';
+import {Check} from 'typebox/value';
+import type {SpecV2} from './types.js';
+export const v2Schema=JSON.parse(readFileSync(new URL('../../../packages/contracts/experiment.v2.schema.json',import.meta.url),'utf8'));
+export function validateV2(value:unknown,r:PlanRequest,parent=false):SpecV2{
+ const s=value as SpecV2 & {wavelength_nm?:{start:number;stop:number;points:number}};
+ const invalid=()=>{throw new HarnessError('INVALID_PLAN','Invalid v2 schema, bounds, budget or asset scope')};
+ if(!Check(v2Schema,value))invalid();
+ const w=s.wavelength_nm;
+ if((!w&&s.engine!=='heat')||(w&&(w.stop<w.start||(w.points===1)!==(w.start===w.stop))))invalid();
+ if(s.execution_mode!==r.execution_mode||s.source_asset_id!==r.source_asset_id||s.project_source.asset_id!==r.source_asset_id||
+ (r.source_asset_id&&!r.assets?.some(a=>a.id===r.source_asset_id))||
+ s.upstream_artifacts?.some(u=>!r.assets?.some(a=>a.id===u.asset_id&&(!u.sha256||a.sha256===u.sha256))))invalid();
+ if(s.max_trials!==s.candidates.length*s.corners.length||(!parent&&(s.max_trials>r.budget.max_trials||(s.max_cost_units??0)>(r.budget.max_cost_units??1000000))))invalid();
+ for(const rows of [s.candidates,s.corners,s.goals_v2])if(new Set(rows.map(x=>x.id)).size!==rows.length)invalid();
+ if(new Set(s.parameters.map(p=>p.name)).size!==s.parameters.length||s.corners.some(c=>Object.keys(c.offsets).some(k=>!s.parameters.some(p=>p.name===k))))invalid();
+ for(const c of s.candidates){
+ if(Object.keys(c.values).length!==s.parameters.length)invalid();
+ for(const p of s.parameters){
+ const x=c.values[p.name];
+ if(x===undefined||!Number.isFinite(x)||!p.bounds||s.corners.some(c=>x+(c.offsets[p.name]??0)<p.bounds[0]||x+(c.offsets[p.name]??0)>p.bounds[1]))invalid();
+ }}
+ return structuredClone(s);
+}

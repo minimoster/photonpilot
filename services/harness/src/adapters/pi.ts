@@ -2,7 +2,7 @@ import { HarnessError } from '../types.js';
 import type { Env, PlannerAdapter, PlanRequest, RuntimeStatus } from '../types.js';
 import { SYSTEM_PROMPT, buildPrompt } from '../prompt.js';
 import { enabled, isolatedWorkspace, optionalImport, packageInstalled } from './common.js';
-import { createDomainTools } from '../domain-tools.js';
+import { createDomainTools, createV2Tools } from '../domain-tools.js';
 
 export class PiAdapter implements PlannerAdapter {
   id = 'pi' as const;
@@ -30,13 +30,13 @@ export class PiAdapter implements PlannerAdapter {
         getPrompts: () => ({ prompts: [], diagnostics: [] }),
         getThemes: () => ({ themes: [], diagnostics: [] }),
         getAgentsFiles: () => ({ agentsFiles: [] }),
-        getSystemPrompt: () => SYSTEM_PROMPT, getSystemPromptSource: () => undefined,
+        getSystemPrompt: () => request.spec_version==="2.0"?buildPrompt(request):SYSTEM_PROMPT, getSystemPromptSource: () => undefined,
         getAppendSystemPrompt: () => [], getAppendSystemPromptSources: () => [],
         extendResources: () => {}, reload: async () => {},
       };
-      const domain = createDomainTools(request, signal);
+      const domain = request.spec_version==="2.0"?await createV2Tools(request,signal):createDomainTools(request, signal);
       const toolNames = domain.tools.map(tool => tool.name);
-      const stepLimit = request.frozen_spec ? 9 : request.parent_evidence ? 6 : 5;
+      const stepLimit = request.spec_version==="2.0"?10:request.frozen_spec ? 9 : request.parent_evidence ? 6 : 5;
       const { session, modelFallbackMessage } = await sdk.createAgentSession({
         cwd, agentDir: `${cwd}/agent`, model, modelRuntime,
         tools: toolNames, noTools: 'builtin',

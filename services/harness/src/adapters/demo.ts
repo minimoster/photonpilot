@@ -1,3 +1,4 @@
+import {demoV2} from "../v2.js";
 import type { PlannerAdapter, PlanRequest, PlanResponse, RuntimeStatus } from '../types.js';
 
 export class DemoAdapter implements PlannerAdapter {
@@ -5,6 +6,7 @@ export class DemoAdapter implements PlannerAdapter {
   status(): RuntimeStatus { return { id: this.id, name: 'Demo · 离线规划', available: true, detail: '固定模板规划；不调用模型。演示求解结果必须标为 analytic-demo。' }; }
   async plan(request: PlanRequest, signal: AbortSignal): Promise<PlanResponse> {
     signal.throwIfAborted();
+    if(request.spec_version==="2.0")return demoV2(request);
     const widths = [1.35, 1.5, 1.75, 2].slice(0, Math.min(4, Math.floor(request.budget.max_trials / 3)));
     const assumptions = [
       '离线规划器使用固定 MZI 模板，不从自然语言推断任意器件。',

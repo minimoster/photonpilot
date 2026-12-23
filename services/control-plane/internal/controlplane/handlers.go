@@ -55,6 +55,51 @@ func (a *API) getProject(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, 200, p)
 }
+
+// planningManifest exposes only a bounded inventory associated by source digest.
+// Never forward settings, scripts, file names or arbitrary uploaded JSON.
+func (a *API) planningManifest(st State, run Run) map[string]any {
+	source, ok := st.Assets[run.SourceAssetID]
+	if !ok || source.ProjectID != run.ProjectID || !digestPattern.MatchString(source.SHA256) {
+		return nil
+	}
+	for _, asset := range projectAssets(st, run.ProjectID) {
+		if asset.Name != "project_manifest.json" || asset.Size > 262144 || !filepath.IsLocal(asset.ID) || filepath.Base(asset.ID) != asset.ID {
+			continue
+		}
+		f, err := os.Open(filepath.Join(a.Config.DataDir, "assets", asset.ID))
+		if err != nil {
+			continue
+		}
+		data, err := io.ReadAll(io.LimitReader(f, 262145))
+		f.Close()
+		digest := sha256.Sum256(data)
+		if err != nil || len(data) > 262144 || hex.EncodeToString(digest[:]) != asset.SHA256 {
+			continue
+		}
+		var m struct {
+			Status  string
+			Source  string `json:"source_sha256"`
+			Objects []struct {
+				Name string
+				Type string
+			}
+			Truncated bool
+		}
+		if json.Unmarshal(data, &m) != nil || m.Status != "ok" || m.Source != source.SHA256 || len(m.Objects) > 129 {
+			continue
+		}
+		objects := []map[string]string{}
+		for _, o := range m.Objects {
+			if validText(o.Name) && validText(o.Type) && !strings.ContainsAny(o.Name+o.Type, "/\\:\r\n") {
+				objects = append(objects, map[string]string{"name": o.Name, "type": o.Type})
+			}
+		}
+		return map[string]any{"asset_id": asset.ID, "source_sha256": source.SHA256, "objects": objects, "truncated": m.Truncated}
+	}
+	return nil
+}
+
 func projectAssets(st State, id string) []Asset {
 	out := []Asset{}
 	for _, asset := range st.Assets {
@@ -310,10 +355,13 @@ func (a *API) plan(run Run, version string) {
 	payload := map[string]any{"run_id": run.ID, "request": run.Request, "workflow": run.Workflow, "runtime": run.Runtime, "execution_mode": run.ExecutionMode, "budget": run.Budget, "assets": projectAssets(st, run.ProjectID)}
 	if version == "2.0" {
 		payload["spec_version"] = version
+		if manifest := a.planningManifest(st, run); manifest != nil {
+			payload["project_manifest"] = manifest
+		}
 	}
 	if run.ParentEvidence != nil {
 		payload["parent_evidence"] = run.ParentEvidence
-		if run.LineageMaxTrials > 0 {
+		if run.LineageMaxTrials > 0 || (version == "2.0" && st.Runs[run.ParentRunID].Spec != nil) {
 			payload["project_id"] = run.ProjectID
 			frozen := *st.Runs[run.ParentRunID].Spec
 			frozen.Assumptions = nil

@@ -170,8 +170,8 @@ test('derived plans read only their bound snapshot, including missing results', 
   }
 });
 
-for (const derived of [false, true]) {
-test(`installed Pi SDK runs a ${derived ? 'derived' : 'root'} plan with its scoped tools`, { skip: !packageInstalled('@earendil-works/pi-coding-agent') }, async t => {
+for (const v2 of [false,true]) for (const derived of [false, true]) {
+test(`installed Pi SDK v2=${v2} runs a ${derived ? 'derived' : 'root'} plan with its scoped tools`, { skip: !packageInstalled('@earendil-works/pi-coding-agent') }, async t => {
   const sdk = await optionalImport('@earendil-works/pi-coding-agent');
   const ai = await optionalImport('@earendil-works/pi-ai');
   const env = { ENABLE_PI: '1', PI_PROVIDER: 'anthropic', PI_MODEL: 'selected-from-local-catalog', PI_API_KEY: 'offline-test-key-not-a-real-credential', HARNESS_TOKEN: 'internal-control-secret' };
@@ -182,6 +182,14 @@ test(`installed Pi SDK runs a ${derived ? 'derived' : 'root'} plan with its scop
     return runtime;
   });
   const p = await proposal();
+  const root=await proposal(request({spec_version:'2.0'}));
+  const parent={run_id:'parent-2',engine:'mode_eme',device_pack:'mmi_splitter',candidate_results:[{candidate_id:'a',corner_id:'nominal',metrics_map:{IL_max_db:4},failed_gates:['insufficient_eme_modes']}]};
+  const repair={parent_run_id:'parent-2',simulation_valid:false,setup_issues:['insufficient_eme_modes'],recommended_action:'fix_setup',solver_settings:{num_modes:32}};
+  const calls=derived?[
+    ['read_simulation_contract',{}],['read_result_summary',{}],['read_physics_diagnostics',{}],
+    ['diagnose_and_propose_next',{diagnosis:{...repair,recommended_action:'parameter_tuning'}}],
+    ['diagnose_and_propose_next',{diagnosis:repair}]
+  ]:[['read_simulation_contract',{}],['propose_experiment',{summary:root.summary,spec:root.spec}]];
   let turns = 0;
   t.mock.method(sdk.ModelRuntime.prototype, 'streamSimple', (model: any, context: any) => {
     const serialized = JSON.stringify(context);
@@ -189,14 +197,15 @@ test(`installed Pi SDK runs a ${derived ? 'derived' : 'root'} plan with its scop
     assert(!serialized.includes(env.HARNESS_TOKEN));
     const expectedTools = ['propose_experiment', 'read_simulation_contract'];
     if (derived) expectedTools.push('read_result_summary');
-    assert.deepEqual(ai.getCurrentTools(context.messages).map((tool: any) => tool.name).sort(), expectedTools.sort());
+    if(!v2)assert.deepEqual(ai.getCurrentTools(context.messages).map((tool: any) => tool.name).sort(), expectedTools.sort());
     turns++;
-    const submitTurn = derived ? 3 : 2;
-    if (derived && turns === submitTurn) {
+    const submitTurn = v2?calls.length:derived ? 3 : 2;
+    if (!v2 && derived && turns === submitTurn) {
       const evidence = context.messages.find((m: any) => m.role === 'toolResult' && m.toolName === 'read_result_summary');
       assert.deepEqual(JSON.parse(evidence.content[0].text), parentEvidence);
     }
-    const content = turns === 1
+    const call=calls[turns-1];
+    const content = v2 && call ? [{type:'toolCall',id:'v2-'+turns,name:call[0],arguments:call[1]}] : turns === 1
       ? [{ type: 'toolCall', id: 'read-1', name: 'read_simulation_contract', arguments: {} }]
       : derived && turns === 2
         ? [{ type: 'toolCall', id: 'parent-1', name: 'read_result_summary', arguments: {} }]
@@ -210,7 +219,11 @@ test(`installed Pi SDK runs a ${derived ? 'derived' : 'root'} plan with its scop
     stream.push({ type: 'done', reason: stopReason, message });
     return stream;
   });
-  const result = await new PlannerService(env, { adapters: [new PiAdapter(env)] }).plan(request({ runtime: 'pi', parent_evidence: derived ? parentEvidence : undefined }));
+  const result = await new PlannerService(env, { adapters: [new PiAdapter(env)] }).plan(v2?parseRequest(request({runtime:'pi',spec_version:'2.0',...(derived?{parent_evidence:parent as any,frozen_spec:root.spec as any}:{})})):request({ runtime: 'pi', parent_evidence: derived ? parentEvidence : undefined }));
+  if(v2){
+    assert.deepEqual(result.spec,derived?{...root.spec,solver_settings:{num_modes:32}}:root.spec);
+    return;
+  }
   assert.equal(result.runtime, 'pi');
   assert.equal(result.spec.max_trials, 12);
   assert.equal(turns, derived ? 4 : 3);
@@ -265,3 +278,30 @@ test('scoped Pi domain round: inspect, diagnose, optimize, learned evidence, pre
   assert.equal(d.result().spec.max_trials,3);
 });
 
+
+test('v2 FDTD ripple trap blocks tuning and valid evidence invokes bounded optimizer',async()=>{
+  const {createV2Tools}=await import('../src/v2.js');
+  const root=await proposal(request({spec_version:'2.0'}));
+  for(const invalid of [true,false]){
+    const frozen_spec={...root.spec,engine:'fdtd'};
+    const parent_evidence={run_id:'parent-7',engine:'fdtd',device_pack:'mmi_splitter',candidate_results:[
+      {candidate_id:'a',corner_id:'nominal',metrics_map:{IL_max_db:4,auto_shutoff_level:invalid?.01:.000001},failed_gates:invalid?['spectral_ripple']:[]}
+    ]};
+    const domain=await createV2Tools(parseRequest({...request(),spec_version:'2.0',frozen_spec,parent_evidence}),new AbortController().signal);
+    const call=(name:string,args={})=>domain.tools.find(x=>x.name===name)!.execute('id',args);
+    const tuning={diagnosis:{parent_run_id:'parent-7',simulation_valid:true,setup_issues:[],recommended_action:'parameter_tuning',
+      bottlenecks:['loss'],loss_attribution:'Possible radiation',hypothesis:'parent-7 IL_max_db=4 shorter MMI should reduce radiation and IL'}};
+    await call('read_simulation_contract');
+    await assert.rejects(call('diagnose_and_propose_next',tuning));
+    await call('read_result_summary');
+    await call('read_physics_diagnostics');
+    if(invalid){
+      await assert.rejects(call('diagnose_and_propose_next',tuning));
+      await call('diagnose_and_propose_next',{diagnosis:{parent_run_id:'parent-7',simulation_valid:false,setup_issues:['ripple'],recommended_action:'fix_setup',solver_settings:{simulation_time_fs:4000}}});
+      assert.deepEqual(domain.result().spec,{...frozen_spec,solver_settings:{simulation_time_fs:4000}});
+    }else{
+      await call('diagnose_and_propose_next',tuning);
+      assert.equal(domain.result().spec.max_trials,12);
+    }
+  }
+});

@@ -5,6 +5,18 @@ import { HarnessError, type PlanRequest } from './types.js';
 
 type Observation = {width_um:number; score:number|null; physics_status:string};
 export type Candidate = {widths_um:number[];predicted_mean:number|null;uncertainty:number|null;reason:string};
+export async function offlineV2(command:'list_device_packs'|'suggest_v2_candidates',input:unknown,signal:AbortSignal){
+  const env:NodeJS.ProcessEnv={PYTHONPATH:resolve(fileURLToPath(new URL('../../../workers/lumerical/src',import.meta.url))),PYTHONIOENCODING:'utf-8'};
+  for(const k of ['PATH','Path','SystemRoot','WINDIR','TEMP','TMP','LANG'])if(process.env[k])env[k]=process.env[k];
+  return new Promise<unknown>((done,fail)=>{
+    const child=execFile(process.env.PYTHON_BIN||'python',['-B','-m','photonpilot_worker.cli',command],{env,signal,maxBuffer:1<<20,timeout:12000,windowsHide:true},(err,out)=>{
+      try{if(!err)return done(JSON.parse(out));}catch{}
+      fail(new HarnessError('OPTIMIZER_FAILED','Offline device registry or suggestion unavailable'));
+    });
+    child.stdin?.on('error',()=>{});
+    child.stdin?.end(JSON.stringify(input));
+  });
+}
 export type Inspection = {run_id:string; status:string; parent_run_id:string; history:Observation[]; lessons:unknown[]; metrics?:unknown; spec?:unknown; physics_status?:string; evidence_bundle?:{ gates: {gate_id:string;status:string}[] }; diagnostics?:unknown};
 export type EvidenceIO = { inspect(runId:string):Promise<Inspection>; suggest(rows:Observation[],n:number):Promise<Candidate[]> };
 export function createEvidenceIO(request:PlanRequest, signal:AbortSignal):EvidenceIO {

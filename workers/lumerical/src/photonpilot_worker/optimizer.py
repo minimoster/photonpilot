@@ -206,10 +206,88 @@ def select_promotions(rows, target_tier, budget, top_k):
         budget-=TIERS[target_tier];seen.add(cid);out.append(cid)
     return {"promoted":out,"remaining_cost_units":budget,"target_tier":target_tier}
 
+def suggest_v2(parameters, history, goals_v2, budget, seed=42):
+    """Seeded maximin exploration around a normalized Pareto frontier."""
+    def require(ok):
+        if not ok:
+            raise ValueError("invalid bounded v2 optimization input")
+
+    require(type(budget) is int and 1 <= budget <= 64 and type(seed) is int and 0 <= seed < 2**32)
+    require(isinstance(parameters, list) and 1 <= len(parameters) <= 10)
+    require(isinstance(history, list) and len(history) <= 256 and isinstance(goals_v2, list) and 1 <= len(goals_v2) <= 16)
+    axes = {}
+    for p in parameters:
+        name = p["name"]
+        require(isinstance(name, str) and 0 < len(name) <= 160 and name not in axes)
+        lo, hi = [finite(x, name) for x in p["bounds"]]
+        require(lo < hi and math.isfinite(hi-lo))
+        choices = p.get("choices", p.get("values"))
+        if choices is not None:
+            require(isinstance(choices, list) and 1 <= len(choices) <= 256)
+            choices = sorted(set(finite(v, name) for v in choices))
+            require(lo <= choices[0] <= choices[-1] <= hi)
+        elif p.get("type") in ("integer", "discrete"):
+            require(int(lo) == lo and int(hi) == hi)
+        axes[name] = lo, hi, choices, p.get("type") in ("integer", "discrete")
+    for g in goals_v2:
+        require(g["comparator"] in ("lte", "gte") and isinstance(g["metric"], str))
+        finite(g["threshold"], "threshold")
+
+    def distance(a, b):
+        return math.sqrt(sum(((a[k]-b[k])/(hi-lo))**2 for k,(lo,hi,_,_) in axes.items()))
+
+    seen, bad, scores = [], [], []
+    for row in history:
+        x = row["values"]
+        require(isinstance(x, dict) and x.keys() == axes.keys())
+        for k,(lo,hi,c,i) in axes.items():
+            v = finite(x[k], k)
+            require(lo <= v <= hi and (v in c if c else not i or int(v)==v))
+        seen.append(x)
+        if row.get("failed_gates"):
+            bad.append(x)
+            continue
+        if all(g["metric"] in row.get("metrics", {}) for g in goals_v2):
+            scores.append(([(finite(row["metrics"][g["metric"]], "metric")-g["threshold"])
+                            * (1 if g["comparator"]=="lte" else -1)/max(abs(g["threshold"]),1e-9)
+                            for g in goals_v2], row))
+
+    import re
+    if any(re.search("converg|shutoff|ripple|insufficient.*mode|boundary|passiv|truncat|diverg", gate, re.I)
+           for row in history for gate in row.get("failed_gates", [])):
+        return {"recommended_action":"fix_setup","candidates":[],"pareto":[],"promotions":[]}
+    front = [(a,r) for a,r in scores if not any(a!=b and all(y<=x for x,y in zip(a,b)) for b,_ in scores)]
+    front.sort(key=lambda pair: sum(max(0,z) for z in pair[0]))
+    rng = random.Random(seed)
+    out = []
+    for n in range(budget):
+        pool = []
+        for j in range(32):
+            base = front[n % len(front)][1]["values"] if front and j%2 else None
+            x = {}
+            for k,(lo,hi,c,i) in axes.items():
+                v = rng.uniform(lo,hi) if base is None else min(hi,max(lo,rng.gauss(base[k],.12*(hi-lo))))
+                x[k] = min(c,key=lambda z:abs(v-z)) if c else round(v) if i else v
+            if x in seen or any(distance(x,b)<.08 for b in bad):
+                continue
+            score = min((distance(x,b) for b in seen),default=1)
+            if base:
+                score = min(score,.18)+.35-distance(x,base)
+            pool.append((score,x))
+        if not pool:
+            break
+        x = max(pool,key=lambda item:item[0])[1]
+        seen.append(x)
+        out.append({"id":f"opt-{n+1}", "values":x})
+    return {"candidates":out, "pareto":[r["values"] for _,r in front],
+            "promotions":[{"values":r["values"],"targets":["fdtd","interconnect"]}
+                          for a,r in front if max(a)<=0 and r.get("engine") in ("mode_eme","mode_fde","mode_varfdtd")][:budget]}
+
+
 if __name__=="__main__":
     # Adapter for the hosted, bounded tool. Only typed stdin; no input paths.
     buf=sys.stdin.buffer.read((1<<20)+1)
     if len(buf)>1<<20: raise ValueError("optimizer input too large")
     data=json.loads(buf)
-    print(json.dumps(suggest(**data),allow_nan=False,separators=(",",":")))
+    print(json.dumps((suggest_v2 if "parameters" in data else suggest)(**data),allow_nan=False,separators=(",",":")))
 
