@@ -16,6 +16,7 @@ def main() -> int:
     parser.add_argument("--job-file", required=True)
     parser.add_argument("--result-file", required=True)
     parser.add_argument("--work-dir", required=True)
+    parser.add_argument("--source-file")
     args = parser.parse_args()
     destination = Path(args.result_file)
     try:
@@ -29,7 +30,7 @@ def main() -> int:
         if spec.get("max_cost_units",0)>run["budget"].get("max_cost_units",0) or (run["budget"].get("max_cost_units",0)>0 and spec["max_trials"]*adapter.estimated_unit_cost>run["budget"]["max_cost_units"]):
             raise ValueError("Plan exceeds authorized cost")
         work=Path(args.work_dir)
-        result=adapter.run(spec,progress=lambda message: print(message,flush=True),delay=.12,source=work/"source.fsp",work_dir=work)
+        result=adapter.run(spec,progress=lambda message: print(message,flush=True),delay=.12,source=Path(args.source_file) if args.source_file else work/"source.fsp",work_dir=work)
         result["fidelity_tier"]=adapter.fidelity_tier
         result["estimated_unit_cost"]=adapter.estimated_unit_cost
         payload = {"result": attach_evidence(spec, result)}

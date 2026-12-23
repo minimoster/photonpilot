@@ -14,12 +14,14 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 )
 
 type Config struct {
+	MaxAssetBytes int64
 	Addr          string
 	DataDir       string
 	HarnessURL    string
@@ -37,9 +39,16 @@ func env(key, def string) string {
 	return def
 }
 func ConfigFromEnv() Config {
-	return Config{Addr: env("PHOTONPILOT_ADDR", "127.0.0.1:8080"), DataDir: env("DATA_DIR", ".data"), HarnessURL: env("HARNESS_URL", "http://127.0.0.1:8090"), HarnessToken: os.Getenv("HARNESS_TOKEN"), APIToken: os.Getenv("API_TOKEN"), WorkerToken: os.Getenv("WORKER_TOKEN"), WebOrigin: env("WEB_ORIGIN", "http://localhost:5173,http://127.0.0.1:5173"), LeaseDuration: 90 * time.Second}
+	limit, err := strconv.ParseInt(env("MAX_ASSET_BYTES", "268435456"), 10, 64)
+	if err != nil || limit <= 0 {
+		limit = -1
+	}
+	return Config{MaxAssetBytes: limit, Addr: env("PHOTONPILOT_ADDR", "127.0.0.1:8080"), DataDir: env("DATA_DIR", ".data"), HarnessURL: env("HARNESS_URL", "http://127.0.0.1:8090"), HarnessToken: os.Getenv("HARNESS_TOKEN"), APIToken: os.Getenv("API_TOKEN"), WorkerToken: os.Getenv("WORKER_TOKEN"), WebOrigin: env("WEB_ORIGIN", "http://localhost:5173,http://127.0.0.1:5173"), LeaseDuration: 90 * time.Second}
 }
 func (c Config) Validate() error {
+	if c.MaxAssetBytes < 0 || c.MaxAssetBytes > 1<<62 {
+		return fmt.Errorf("invalid MAX_ASSET_BYTES")
+	}
 	host, _, err := net.SplitHostPort(c.Addr)
 	if err != nil {
 		return fmt.Errorf("invalid bind address: %w", err)
@@ -84,6 +93,9 @@ type API struct {
 func New(c Config) (*API, error) {
 	if err := c.Validate(); err != nil {
 		return nil, err
+	}
+	if c.MaxAssetBytes == 0 {
+		c.MaxAssetBytes = 256 << 20
 	}
 	if c.LeaseDuration <= 0 {
 		c.LeaseDuration = 90 * time.Second
@@ -149,7 +161,9 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("POST /worker/runs/{id}/events", a.workerEvent)
 	mux.HandleFunc("POST /worker/runs/{id}/complete", a.complete)
 	mux.HandleFunc("POST /worker/runs/{id}/fail", a.fail)
+	mux.HandleFunc("POST /worker/runs/{id}/artifacts", a.workerArtifact)
 	mux.HandleFunc("GET /worker/runs/{id}/source", a.workerSource)
+	mux.HandleFunc("GET /worker/runs/{id}/artifacts/{asset}", a.workerSource)
 	root := http.NewServeMux()
 	root.Handle("/api/", http.StripPrefix("/api", mux))
 	root.Handle("/worker/", mux)

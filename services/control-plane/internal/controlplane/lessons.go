@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"reflect"
 	"sort"
 )
 
@@ -40,7 +41,7 @@ func saveLessons(st *State, run Run) {
 			key := run.ParentRunID + ":" + g.ID
 			if old, ok := st.Lessons[key]; ok {
 				prior := st.Runs[old.SourceRunID]
-				if prior.Spec != nil && sameFrozen(*run.Spec, *prior.Spec) && sameWidths(run.Spec.WidthsUM, prior.Spec.WidthsUM) {
+				if prior.Spec != nil && sameFrozen(*run.Spec, *prior.Spec) && reflect.DeepEqual(run.Spec.Candidates, prior.Spec.Candidates) && sameWidths(run.Spec.WidthsUM, prior.Spec.WidthsUM) {
 					old.Status = "superseded"
 					st.Lessons[key] = old
 				}
@@ -63,6 +64,12 @@ func sameWidths(a, b []float64) bool {
 	return true
 }
 func sameFrozen(a, b Spec) bool {
+	if a.Version == "2.0" {
+		a.Candidates, b.Candidates = nil, nil
+		a.MaxTrials, b.MaxTrials = 0, 0
+		a.Assumptions, b.Assumptions = nil, nil
+		return reflect.DeepEqual(a, b)
+	}
 	return a.Version == b.Version && a.Template == b.Template && a.WavelengthNM == b.WavelengthNM && a.ArmLengthUM == b.ArmLengthUM && a.WidthErrorNM == b.WidthErrorNM && a.InputMode == b.InputMode && a.Metric == b.Metric && a.DrivePolicy == b.DrivePolicy && a.Goals == b.Goals && a.SourceAssetID == b.SourceAssetID && a.ExecutionMode == b.ExecutionMode && a.FidelityTier == b.FidelityTier
 }
 func treeRoot(s *State, r Run) Run {
@@ -196,6 +203,13 @@ func (a *API) inspectLineage(w http.ResponseWriter, r *http.Request) {
 	}
 	if target.Result != nil {
 		z := target.Result
+		if z.SchemaVersion == "2.0" {
+			out["candidate_results"] = z.CandidateResults[:min(32, len(z.CandidateResults))]
+			out["physics_status"] = z.PhysicsStatus
+			out["evidence_bundle"] = z.Evidence
+			writeJSON(w, 200, out)
+			return
+		}
 		out["metrics"] = z.Metrics
 		out["physics_status"] = z.PhysicsStatus
 		out["evidence_bundle"] = z.Evidence

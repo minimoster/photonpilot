@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from email.message import Message
 import hashlib
 import json
 import os
@@ -58,28 +59,38 @@ class Client:
             raw = exc.read(2000).decode(errors="replace")
             raise APIError(exc.code, f"Control plane returned {exc.code}: {raw}") from exc
 
-    def source(self, run_id: str, worker_id: str, lease_token: str, destination: Path) -> str:
+    def source(self, run_id: str, worker_id: str, lease_token: str, destination: Path) -> tuple[str, Path]:
         request = urllib.request.Request(
             self.base + f"/api/worker/runs/{run_id}/source",
             headers={"Authorization": f"Bearer {self.token}", "X-Worker-Id": worker_id, "X-Lease-Token": lease_token},
         )
         hasher = hashlib.sha256()
         total = 0
+        limit = int(os.environ.get("MAX_ASSET_BYTES", 256 << 20))
         with self.opener.open(request, timeout=20) as response, destination.open("wb") as output:
             expected_hash = response.headers.get("X-Content-SHA256", "")
             if not re.fullmatch(r"[a-fA-F0-9]{64}", expected_hash):
                 raise ValueError("Source response is missing its SHA-256 integrity header")
             while chunk := response.read(65536):
                 total += len(chunk)
-                if total > 20 * 1024 * 1024:
-                    raise ValueError("Source project exceeds 20 MiB")
+                if total > limit:
+                    raise ValueError("Source project exceeds MAX_ASSET_BYTES")
                 hasher.update(chunk)
                 output.write(chunk)
         digest = hasher.hexdigest()
         if digest != expected_hash.lower():
             destination.unlink(missing_ok=True)
             raise ValueError("Downloaded source does not match its stored SHA-256")
-        return digest
+        headers = Message()
+        headers["Content-Disposition"] = response.headers.get("Content-Disposition", "")
+        suffix = Path(headers.get_filename() or "source.fsp").suffix.lower()
+        if suffix not in {".fsp", ".lms", ".ldev", ".icp"}:
+            destination.unlink(missing_ok=True)
+            raise ValueError("Unsupported project extension")
+        # Never trust the server filename as a local path.
+        source = destination.with_suffix(suffix)
+        destination.replace(source)
+        return digest, source
 
 
 def terminate_tree(process: subprocess.Popen) -> None:
@@ -139,21 +150,22 @@ class Worker:
         credentials = {"worker_id": self.id, "lease_token": lease}
         endpoint = f"/worker/runs/{run_id}"
         try:
-            if self.mode == "lumerical":
+            source = work_dir / "source.fsp"
+            if self.mode == "lumerical" and run.get("spec", {}).get("project_source", {}).get("mode") != "parameterized_builder":
                 if not run.get("source_asset_id"):
-                    raise ValueError("A real existing-project run needs an uploaded .fsp source asset")
-                source_hash = self.client.source(run_id, self.id, lease, work_dir / "source.fsp")
+                    raise ValueError("A real existing-project run needs an uploaded source asset")
+                source_hash, source = self.client.source(run_id, self.id, lease, work_dir / "source.part")
                 (work_dir / "source-sha256.txt").write_text(source_hash + "\n", encoding="utf-8")
             job_file = work_dir / "job.json"
             result_file = work_dir / "result.json"
             result_file.unlink(missing_ok=True)
             job_file.write_text(json.dumps(run, allow_nan=False, ensure_ascii=False), encoding="utf-8")
-            self.client.post(endpoint + "/events", {**credentials, "type": "progress", "message": "Starting isolated analytic demonstration" if self.mode == "demo" else "Starting operator-mapped native FDTD experiment"})
+            self.client.post(endpoint + "/events", {**credentials, "type": "progress", "message": "Starting isolated analytic demonstration" if self.mode == "demo" else "Starting native experiment"})
             python_bin=sys.executable
             if run.get("spec",{}).get("fidelity_tier")=="L1_fast_physics" and run["spec"]["execution_mode"]=="demo":
                 # Host-controlled path, never supplied by user spec or model.
                 python_bin=os.environ.get("PHOTONPILOT_L1_PYTHON") or python_bin
-            command = [python_bin, "-m", "photonpilot_worker.execute", "--job-file", str(job_file), "--result-file", str(result_file), "--work-dir", str(work_dir)]
+            command = [python_bin, "-m", "photonpilot_worker.execute", "--job-file", str(job_file), "--result-file", str(result_file), "--work-dir", str(work_dir), "--source-file", str(source.resolve())]
             # Provider and control-plane tokens are not passed to the solver child.
             allowed = {"PATH", "PYTHONPATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "LD_LIBRARY_PATH", "DISPLAY", "QT_QPA_PLATFORM"}
             child_env = {key: value for key, value in os.environ.items() if key in allowed or key.startswith(("LUMERICAL_", "ANSYS", "LM_LICENSE"))}

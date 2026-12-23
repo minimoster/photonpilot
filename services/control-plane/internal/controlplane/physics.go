@@ -49,6 +49,9 @@ type PhysicsTelemetry struct {
 
 func ref(v float64) *float64 { return &v }
 func reviewPhysics(result *Result, s Spec, sourceSHA string) error {
+	if s.Version == "2.0" {
+		return reviewPhysicsV2(result, s, sourceSHA)
+	}
 	gates := []PhysicsGate{}
 	add := func(id, status string, measured, limit *float64, msg string) {
 		gates = append(gates, PhysicsGate{id, status, measured, limit, msg})

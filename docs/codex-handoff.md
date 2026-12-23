@@ -95,3 +95,11 @@ PostgreSQL事务队列、对象存储、组织/项目RBAC、OIDC登录、审计�
 ## v0.3.1 本地交接（2026-12-22）
 
 WP1–WP5 按顺序提交，详细验收见 [verification.md](verification.md)。当前是本地分支，未推送。B5 仍是代理保真基准（20 个固定种子）；开放 L1 是标记为 needs_review 的 EIM/有限差分/TMM 与简化热传导，不能冒充原生 Lumerical。优先做真实 MODE/HEAT 对照与网格收敛，而非扩大不合格样本的结论。Windows 可设 PHOTONPILOT_L1_PYTHON 为可信的 .venv-physics/Scripts/python.exe，仅 L1 子进程使用；普通 Worker 保持原解释器。运行 L1 集成检查时另设 PHOTONPILOT_TEST_L1=1。
+
+## v2 M0
+
+See [the v2 contract](plan-v2-all-in-one.md). Go accepts universal proposals,
+approves reviewed plans and verifies worker uploads and results. HTTP v2 tests
+use a fixture harness. Production Pi planning, UI, Python universal adapters,
+artifact content interpretation and licensed workstation baselines are pending
+M1–M6. Do not route v2 jobs to legacy workers during mixed deployments.

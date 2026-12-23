@@ -2,6 +2,9 @@
 
 This file is the integration contract for the PhotonPilot Lab Workbench. All HTTP JSON uses snake_case. The Go control plane owns domain state and persistence. Agent runtimes only propose typed plans. The Python worker owns solver execution. Every synthetic result is explicitly `analytic-demo`, never Lumerical data. The v0.2 review and lineage additions preserve the original API queue behavior for older clients and retain version 1.0 of the scientific Spec/Result contract.
 
+For universal plans and results, see [the v2 contract and milestones](plan-v2-all-in-one.md).
+Existing v1 job semantics and evidence encoding remain unchanged.
+
 ## Layout and ownership
 
 - `apps/web`: React + TypeScript + Vite frontend.
@@ -17,7 +20,7 @@ JSON response bodies are direct objects or arrays, not `{data:...}`. Errors: `{e
 - GET `/health`: `{status:"ok",version:"0.2.0",store:"file"}`
 - GET/POST `/projects`: Project[] / create `{name,description}` -> Project (201).
 - GET `/projects/{id}`: Project.
-- GET/POST `/projects/{id}/assets`: Asset[] / multipart `file` -> Asset (201), max 20 MiB.
+- GET/POST `/projects/{id}/assets`: Asset[] / multipart `file` -> Asset (201), MAX_ASSET_BYTES (default 256 MiB).
 - GET `/assets/{id}/content`: download original bytes.
 - GET `/projects/{id}/runs`: Run[].
 - POST `/projects/{id}/runs`: `{title,request,workflow,runtime,execution_mode,budget,source_asset_id?,parent_run_id?,require_review?}` -> Run (202). workflow `improve|reproduce|design`; runtime `demo|pi` (demo is an offline deterministic test mode, not a second framework); execution_mode `demo|lumerical`. budget defaults `{max_trials:12,timeout_seconds:300}`. `require_review` defaults to `false` for compatibility. Optional `parent_run_id` must refer to an existing run and an acyclic ancestor chain in the same project; it can only be selected at creation. Scientific goal requests are suggestions until a typed plan validates.

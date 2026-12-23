@@ -1,0 +1,494 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "template",
+    "execution_mode",
+    "max_trials",
+    "engine",
+    "device_pack",
+    "project_source",
+    "parameters",
+    "candidates",
+    "corners",
+    "goals_v2"
+  ],
+  "properties": {
+    "version": {
+      "const": "2.0"
+    },
+    "template": {
+      "const": "universal-lumerical-v2"
+    },
+    "execution_mode": {
+      "enum": [
+        "demo",
+        "lumerical"
+      ]
+    },
+    "source_asset_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "max_trials": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 576
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 160
+      },
+      "minItems": 0,
+      "maxItems": 32
+    },
+    "fidelity_tier": {
+      "enum": [
+        "L0_analytic",
+        "L1_fast_physics",
+        "L2_high_fidelity_lumerical"
+      ]
+    },
+    "max_cost_units": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "engine": {
+      "enum": [
+        "fdtd",
+        "mode_fde",
+        "mode_eme",
+        "mode_varfdtd",
+        "heat",
+        "interconnect"
+      ]
+    },
+    "device_pack": {
+      "enum": [
+        "strip_waveguide",
+        "rib_waveguide",
+        "waveguide_bend",
+        "waveguide_crossing",
+        "layer_transition",
+        "y_branch",
+        "mmi_splitter",
+        "directional_coupler",
+        "adiabatic_coupler",
+        "edge_coupler_ssc",
+        "grating_coupler",
+        "bragg_grating",
+        "mzi_interferometer",
+        "thermal_phase_shifter",
+        "microring_resonator",
+        "interconnect_circuit",
+        "custom_project"
+      ]
+    },
+    "project_source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "uploaded_asset",
+            "parameterized_builder"
+          ]
+        },
+        "asset_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "builder_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "stack_id": {
+          "enum": [
+            "soi_220nm",
+            "sin_400nm",
+            "custom"
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "uploaded_asset"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "asset_id"
+        ],
+        "not": {
+          "required": [
+            "builder_id"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "builder_id"
+        ],
+        "not": {
+          "required": [
+            "asset_id"
+          ]
+        }
+      }
+    },
+    "wavelength_nm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "stop",
+        "points"
+      ],
+      "properties": {
+        "start": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "stop": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "points": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10001
+        }
+      }
+    },
+    "parameters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "target_object",
+          "property",
+          "unit"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "target_object": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "property": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "bounds": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 16
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "values"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "maxProperties": 16
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 64
+    },
+    "corners": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "offsets"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "offsets": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "maxProperties": 16
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 9,
+      "contains": {
+        "properties": {
+          "id": {
+            "const": "nominal"
+          },
+          "offsets": {
+            "additionalProperties": {
+              "const": 0
+            }
+          }
+        }
+      }
+    },
+    "solver_settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "mesh_accuracy": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "simulation_time_fs": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "auto_shutoff_min": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "num_modes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 128
+        },
+        "boundary_condition": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      }
+    },
+    "port_mappings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "port_id",
+          "monitor_object",
+          "result_dataset",
+          "mode_index"
+        ],
+        "properties": {
+          "port_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "monitor_object": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "result_dataset": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "mode_index": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 128
+          },
+          "direction": {
+            "enum": [
+              "forward",
+              "backward"
+            ]
+          }
+        }
+      },
+      "minItems": 0,
+      "maxItems": 128
+    },
+    "upstream_artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "asset_id"
+        ],
+        "properties": {
+          "role": {
+            "enum": [
+              "temperature_map",
+              "sparam_compact_model",
+              "project_manifest"
+            ]
+          },
+          "asset_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      },
+      "minItems": 0,
+      "maxItems": 64
+    },
+    "goals_v2": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "metric",
+          "comparator",
+          "threshold"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "metric": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "comparator": {
+            "enum": [
+              "lte",
+              "gte"
+            ]
+          },
+          "threshold": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "port_in": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "port_out": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "band_nm": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 16
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "engine": {
+            "const": "heat"
+          }
+        }
+      },
+      "else": {
+        "required": [
+          "wavelength_nm"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "project_source": {
+            "properties": {
+              "mode": {
+                "const": "uploaded_asset"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "source_asset_id"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "source_asset_id"
+          ]
+        }
+      }
+    }
+  ]
+}

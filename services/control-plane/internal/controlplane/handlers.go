@@ -80,10 +80,23 @@ func (a *API) uploadAsset(w http.ResponseWriter, r *http.Request) {
 		handleError(w, notFound())
 		return
 	}
-	const maxBytes = 20 << 20
+	a.storeUpload(w, r, projectID, "", workerAuth{})
+}
+func (a *API) workerArtifact(w http.ResponseWriter, r *http.Request) {
+	st := a.Store.Snapshot()
+	auth := workerAuth{WorkerID: r.Header.Get("X-Worker-Id"), LeaseToken: r.Header.Get("X-Lease-Token")}
+	run, _, err := checkLease(&st, r.PathValue("id"), auth, true)
+	if err != nil {
+		handleError(w, err)
+		return
+	}
+	a.storeUpload(w, r, run.ProjectID, run.ID, auth)
+}
+func (a *API) storeUpload(w http.ResponseWriter, r *http.Request, projectID, runID string, auth workerAuth) {
+	maxBytes := a.Config.MaxAssetBytes
 	r.Body = http.MaxBytesReader(w, r.Body, maxBytes+(1<<20))
 	if err := r.ParseMultipartForm(1 << 20); err != nil {
-		writeError(w, 413, "invalid_upload", "Expected multipart file up to 20 MiB")
+		writeError(w, 413, "invalid_upload", "Invalid or oversized multipart upload")
 		return
 	}
 	defer r.MultipartForm.RemoveAll()
@@ -96,6 +109,10 @@ func (a *API) uploadAsset(w http.ResponseWriter, r *http.Request) {
 	name := filepath.Base(strings.ReplaceAll(header.Filename, "\\", "/"))
 	if name == "." || name == "" || len(name) > 240 || strings.IndexFunc(name, unicode.IsControl) >= 0 {
 		writeError(w, 400, "invalid_filename", "Invalid file name")
+		return
+	}
+	if runID != "" && !member(strings.ToLower(filepath.Ext(name)), ".mat", ".json", ".sparam") {
+		writeError(w, 400, "invalid_artifact", "Unsupported artifact extension")
 		return
 	}
 	id := newID("asset")
@@ -112,14 +129,23 @@ func (a *API) uploadAsset(w http.ResponseWriter, r *http.Request) {
 	if copyErr != nil || syncErr != nil || closeErr != nil || n > maxBytes {
 		_ = os.Remove(dst)
 		if n > maxBytes {
-			writeError(w, 413, "file_too_large", "File exceeds 20 MiB")
+			writeError(w, 413, "file_too_large", "File exceeds MAX_ASSET_BYTES")
 		} else {
 			writeError(w, 500, "upload_failed", "Could not store the uploaded file")
 		}
 		return
 	}
-	asset := Asset{ID: id, ProjectID: projectID, Name: name, Kind: strings.TrimPrefix(strings.ToLower(filepath.Ext(name)), "."), Size: n, SHA256: hex.EncodeToString(hash.Sum(nil)), CreatedAt: time.Now().UTC()}
-	if err = a.Store.Update(func(s *State) error { s.Assets[id] = asset; return nil }); err != nil {
+	asset := Asset{RunID: runID, ID: id, ProjectID: projectID, Name: name, Kind: strings.TrimPrefix(strings.ToLower(filepath.Ext(name)), "."), Size: n, SHA256: hex.EncodeToString(hash.Sum(nil)), CreatedAt: time.Now().UTC()}
+	if err = a.Store.Update(func(s *State) error {
+		if runID != "" {
+			if _, _, err := checkLease(s, runID, auth, true); err != nil {
+				return err
+			}
+			addEvent(s, runID, "artifact", "Worker artifact stored", asset)
+		}
+		s.Assets[id] = asset
+		return nil
+	}); err != nil {
 		_ = os.Remove(dst)
 		handleError(w, err)
 		return
@@ -194,6 +220,7 @@ func (a *API) createRun(w http.ResponseWriter, r *http.Request) {
 		SourceAssetID    string `json:"source_asset_id"`
 		ParentRunID      string `json:"parent_run_id"`
 		RequireReview    bool   `json:"require_review"`
+		SpecVersion      string `json:"spec_version"`
 		LineageMaxTrials int    `json:"lineage_max_trials"`
 	}
 	if !decode(w, r, &in, 1<<20) {
@@ -216,11 +243,20 @@ func (a *API) createRun(w http.ResponseWriter, r *http.Request) {
 	if in.Budget.TimeoutSeconds == 0 {
 		in.Budget.TimeoutSeconds = 300
 	}
-	if in.Budget.MaxTrials < 3 || in.Budget.MaxTrials > 96 || in.Budget.TimeoutSeconds < 5 || in.Budget.TimeoutSeconds > 86400 || in.Budget.MaxCostUnits < 0 || in.Budget.MaxCostUnits > 1000000 {
-		writeError(w, 400, "invalid_budget", "max_trials must be 3–96 and timeout_seconds 5–86400")
+	if !member(in.SpecVersion, "", "1.0", "2.0") {
+		writeError(w, 400, "invalid_version", "Unsupported spec version")
 		return
 	}
-	if in.ExecutionMode == "lumerical" && in.SourceAssetID == "" {
+	minTrials, maxTrials := 3, 96
+	if in.SpecVersion == "2.0" {
+		minTrials, maxTrials = 1, 576
+		in.RequireReview = true
+	}
+	if in.Budget.MaxTrials < minTrials || in.Budget.MaxTrials > maxTrials || in.Budget.TimeoutSeconds < 5 || in.Budget.TimeoutSeconds > 86400 || in.Budget.MaxCostUnits < 0 || in.Budget.MaxCostUnits > 1000000 {
+		writeError(w, 400, "invalid_budget", "Invalid trial budget or timeout_seconds 5–86400")
+		return
+	}
+	if in.SpecVersion != "2.0" && in.ExecutionMode == "lumerical" && in.SourceAssetID == "" {
 		writeError(w, 400, "source_required", "The Lumerical bridge requires an uploaded source .fsp project")
 		return
 	}
@@ -244,8 +280,8 @@ func (a *API) createRun(w http.ResponseWriter, r *http.Request) {
 			if !ok || asset.ProjectID != run.ProjectID {
 				return httpError{400, "invalid_source", "Source asset must belong to this project"}
 			}
-			if run.ExecutionMode == "lumerical" && asset.Kind != "fsp" {
-				return httpError{400, "invalid_source", "Current Lumerical bridge accepts .fsp projects"}
+			if run.ExecutionMode == "lumerical" && asset.Kind != "fsp" && (in.SpecVersion != "2.0" || !member(asset.Kind, "lms", "ldev", "icp")) {
+				return httpError{400, "invalid_source", "Unsupported project extension"}
 			}
 		}
 		s.Runs[run.ID] = run
@@ -257,10 +293,10 @@ func (a *API) createRun(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.wg.Add(1)
-	go func() { defer a.wg.Done(); a.plan(run) }()
+	go func() { defer a.wg.Done(); a.plan(run, in.SpecVersion) }()
 	writeJSON(w, 202, run)
 }
-func (a *API) plan(run Run) {
+func (a *API) plan(run Run, version string) {
 	ctx, cancel := context.WithTimeout(a.ctx, 120*time.Second)
 	defer cancel()
 	a.planningMu.Lock()
@@ -272,6 +308,9 @@ func (a *API) plan(run Run) {
 		return
 	}
 	payload := map[string]any{"run_id": run.ID, "request": run.Request, "workflow": run.Workflow, "runtime": run.Runtime, "execution_mode": run.ExecutionMode, "budget": run.Budget, "assets": projectAssets(st, run.ProjectID)}
+	if version == "2.0" {
+		payload["spec_version"] = version
+	}
 	if run.ParentEvidence != nil {
 		payload["parent_evidence"] = run.ParentEvidence
 		if run.LineageMaxTrials > 0 {
@@ -334,6 +373,10 @@ func (a *API) plan(run Run) {
 	// Execution privileges and the source are authored by the caller, not the LLM.
 	out.Spec.ExecutionMode = run.ExecutionMode
 	out.Spec.SourceAssetID = run.SourceAssetID
+	if version != "" && out.Spec.Version != version {
+		a.planFailed(run.ID, "Harness returned wrong spec version")
+		return
+	}
 	if err = ValidateSpec(out.Spec, run.Budget); err != nil {
 		a.planFailed(run.ID, "Plan validation failed: "+err.Error())
 		return
@@ -342,6 +385,12 @@ func (a *API) plan(run Run) {
 		r := s.Runs[run.ID]
 		if r.Status != "planning" {
 			return nil
+		}
+		if err := validateAssets(s, r, out.Spec); err != nil {
+			return err
+		}
+		if out.Spec.Version == "2.0" {
+			r.RequireReview = true
 		}
 		if r.ParentRunID != "" && r.LineageMaxTrials > 0 {
 			parent := s.Runs[r.ParentRunID]
@@ -492,7 +541,11 @@ func (a *API) report(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s-report.json\"", run.ID))
-	writeJSON(w, 200, map[string]any{"schema_version": "1.0", "run": run, "events": events, "assets": projectAssets(st, run.ProjectID), "exported_at": time.Now().UTC()})
+	version := "1.0"
+	if run.Spec != nil {
+		version = run.Spec.Version
+	}
+	writeJSON(w, 200, map[string]any{"schema_version": version, "run": run, "events": events, "assets": projectAssets(st, run.ProjectID), "exported_at": time.Now().UTC()})
 }
 func (a *API) runtimes(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 4*time.Second)

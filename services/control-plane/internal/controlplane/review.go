@@ -64,13 +64,8 @@ func (a *API) approveRun(w http.ResponseWriter, r *http.Request) {
 			return httpError{400, "invalid_spec", err.Error()}
 		}
 		// Ownership is checked again at the transition that authorizes execution.
-		if run.SourceAssetID != "" {
-			asset, ok := s.Assets[run.SourceAssetID]
-			if !ok || asset.ProjectID != run.ProjectID || (run.ExecutionMode == "lumerical" && asset.Kind != "fsp") {
-				return httpError{400, "invalid_source", "The authorized source asset is unavailable or invalid"}
-			}
-		} else if run.ExecutionMode == "lumerical" {
-			return httpError{400, "source_required", "Native execution requires an authorized .fsp source asset"}
+		if err := validateAssets(s, run, approved); err != nil {
+			return httpError{400, "invalid_source", err.Error()}
 		}
 		run.Spec = &approved
 		run.Status = "queued"

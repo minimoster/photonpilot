@@ -15,18 +15,19 @@ type workerAuth struct {
 
 func (a *API) registerWorker(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		ID   string `json:"id"`
-		Name string `json:"name"`
-		Mode string `json:"mode"`
+		Engines []string `json:"engines"`
+		ID      string   `json:"id"`
+		Name    string   `json:"name"`
+		Mode    string   `json:"mode"`
 	}
 	if !decode(w, r, &in, 16384) {
 		return
 	}
-	if strings.TrimSpace(in.ID) == "" || len(in.ID) > 120 || strings.TrimSpace(in.Name) == "" || len(in.Name) > 200 || !member(in.Mode, "demo", "lumerical") {
+	if !validEngines(in.Engines) || strings.TrimSpace(in.ID) == "" || len(in.ID) > 120 || strings.TrimSpace(in.Name) == "" || len(in.Name) > 200 || !member(in.Mode, "demo", "lumerical") {
 		writeError(w, 400, "invalid_worker", "Worker id, name and supported mode are required")
 		return
 	}
-	out := WorkerStatus{ID: in.ID, Name: in.Name, Mode: in.Mode, Status: "idle", LastSeen: time.Now().UTC()}
+	out := WorkerStatus{Engines: in.Engines, ID: in.ID, Name: in.Name, Mode: in.Mode, Status: "idle", LastSeen: time.Now().UTC()}
 	err := a.Store.Update(func(s *State) error {
 		for id, lease := range s.Leases {
 			if lease.WorkerID == in.ID && s.Runs[id].Status == "running" {
@@ -47,10 +48,15 @@ func (a *API) registerWorker(w http.ResponseWriter, r *http.Request) {
 }
 func (a *API) claim(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		WorkerID string `json:"worker_id"`
-		Mode     string `json:"mode"`
+		Engines  []string `json:"engines"`
+		WorkerID string   `json:"worker_id"`
+		Mode     string   `json:"mode"`
 	}
 	if !decode(w, r, &in, 16384) {
+		return
+	}
+	if !validEngines(in.Engines) {
+		writeError(w, 400, "invalid_engine", "Unsupported engine")
 		return
 	}
 	var claimed *Run
@@ -73,6 +79,11 @@ func (a *API) claim(w http.ResponseWriter, r *http.Request) {
 		candidates := []Run{}
 		for _, run := range s.Runs {
 			if run.Status == "queued" && run.ExecutionMode == in.Mode {
+				if spec := run.Spec; spec != nil && spec.Version == "2.0" {
+					if len(worker.Engines) > 0 && !member(spec.Engine, worker.Engines...) || len(in.Engines) > 0 && !member(spec.Engine, in.Engines...) {
+						continue
+					}
+				}
 				candidates = append(candidates, run)
 			}
 		}
@@ -227,6 +238,12 @@ func (a *API) complete(w http.ResponseWriter, r *http.Request) {
 		if err = ValidateResult(in.Result, *run.Spec); err != nil {
 			return httpError{400, "invalid_result", err.Error()}
 		}
+		for _, v := range in.Result.ProducedArtifacts {
+			asset, ok := s.Assets[v.AssetID]
+			if !ok || asset.ProjectID != run.ProjectID || asset.RunID != run.ID || asset.SHA256 != v.SHA256 || asset.Kind != artifactKinds[v.Role] {
+				return httpError{400, "invalid_artifact", "Produced artifact provenance mismatch"}
+			}
+		}
 		if err = reviewPhysics(&in.Result, *run.Spec, s.Assets[run.SourceAssetID].SHA256); err != nil {
 			return httpError{400, "invalid_result", err.Error()}
 		}
@@ -300,7 +317,19 @@ func (a *API) workerSource(w http.ResponseWriter, r *http.Request) {
 		handleError(w, err)
 		return
 	}
-	asset, ok := st.Assets[run.SourceAssetID]
+	assetID := run.SourceAssetID
+	if id := r.PathValue("asset"); id != "" {
+		assetID = ""
+		if run.Spec != nil {
+			for _, ref := range run.Spec.UpstreamArtifacts {
+				if ref.AssetID == id && (ref.SHA256 == "" || ref.SHA256 == st.Assets[id].SHA256) {
+					assetID = id
+					break
+				}
+			}
+		}
+	}
+	asset, ok := st.Assets[assetID]
 	if !ok || asset.ProjectID != run.ProjectID {
 		handleError(w, notFound())
 		return

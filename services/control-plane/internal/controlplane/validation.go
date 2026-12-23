@@ -28,7 +28,7 @@ func effectiveTier(s Spec) string {
 	}
 	return "L2_high_fidelity_lumerical"
 }
-func ValidateSpec(s Spec, b Budget) error {
+func validateCost(s Spec, b Budget) error {
 	if b.MaxCostUnits > 0 && (tierCost(effectiveTier(s)) == 0 || s.MaxTrials > b.MaxCostUnits/tierCost(effectiveTier(s))) {
 		return fmt.Errorf("plan exceeds authorized effective cost budget")
 	}
@@ -37,6 +37,18 @@ func ValidateSpec(s Spec, b Budget) error {
 		if cost == 0 || ((s.ExecutionMode == "demo") != (cost == 1) && !(cost == 10 && s.ExecutionMode == "demo")) || s.MaxCostUnits < 1 || s.MaxCostUnits > 1000000 || s.MaxCostUnits > b.MaxCostUnits || s.MaxTrials > s.MaxCostUnits/cost {
 			return fmt.Errorf("fidelity plan exceeds the authorized cost budget")
 		}
+	}
+	return nil
+}
+func ValidateSpec(s Spec, b Budget) error {
+	if s.Version == "2.0" {
+		return ValidateSpecV2(s, b)
+	}
+	if err := validateCost(s, b); err != nil {
+		return err
+	}
+	if s.Engine != "" || s.ProjectSource != nil || s.DevicePack != "" || s.Parameters != nil || s.Candidates != nil || s.Corners != nil || s.GoalsV2 != nil || s.UpstreamArtifacts != nil || s.PortMappings != nil || s.SolverSettings != nil {
+		return fmt.Errorf("v2 fields on v1 plan")
 	}
 	if s.Version != "1.0" || s.Template != "mzi-width-sweep" {
 		return fmt.Errorf("unsupported spec version or template")
@@ -90,6 +102,12 @@ func ValidateSpec(s Spec, b Budget) error {
 // ValidateResult checks data integrity, not whether a physical model is correct.
 // Scientific validation stays demo_only or needs_review in this foundation.
 func ValidateResult(result Result, s Spec) error {
+	if s.Version == "2.0" {
+		return ValidateResultV2(result, s)
+	}
+	if result.SchemaVersion != "" || result.CandidateResults != nil || result.SMatrix != nil || result.ModeTable != nil || result.ThermalSummary != nil || result.CircuitSummary != nil || result.ProducedArtifacts != nil || result.Diagnosis != nil {
+		return fmt.Errorf("v2 fields on v1 result")
+	}
 	if s.ExecutionMode == "demo" && s.FidelityTier == "L1_fast_physics" {
 		if result.Provenance != "l1-fdms-tmm" || result.ValidationStatus != "needs_review" || result.SolverAdapter != "l1-fdms-tmm" {
 			return fmt.Errorf("open numerical L1 requires explicit review provenance")

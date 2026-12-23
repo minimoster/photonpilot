@@ -54,6 +54,20 @@ class WorkerProtocolTests(unittest.TestCase):
             server.server_close()
             thread.join(timeout=2)
 
+    def test_download_preserves_only_project_extension(self):
+        client = Client("http://127.0.0.1:8080", "worker-secret")
+        with tempfile.TemporaryDirectory() as directory:
+            for ext in ("lms", "ldev", "icp", "fsp"):
+                response = io.BytesIO(b"verified")
+                response.headers = {
+                    "X-Content-SHA256": hashlib.sha256(b"verified").hexdigest(),
+                    "Content-Disposition": f'attachment; filename="../design.{ext}"',
+                }
+                with patch.object(client.opener, "open", return_value=response):
+                    _, path = client.source("run_a", "worker", "lease", Path(directory) / "source.part")
+                    self.assertEqual(path, Path(directory) / f"source.{ext}")
+                    self.assertEqual(path.read_bytes(), b"verified")
+
     def test_source_integrity_is_checked(self):
         class Response(io.BytesIO):
             headers = {"X-Content-SHA256": hashlib.sha256(b"expected").hexdigest()}
