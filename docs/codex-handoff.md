@@ -125,3 +125,9 @@ only after independently establishing that no solve is still active. Checkpoints
 are local, never automatically transferred between leases. Telemetry takes linear
 power vectors and Kelvin samples from the adapter. No native solves were validated
 in M1.
+
+Local v261 follow-up (2026-12-23): the worker environment opened and closed
+FDTD, MODE, DEVICE and INTERCONNECT via bundled lumapi. CLI inspection of fresh
+FDTD, FDE, EME, varFDTD, HEAT and ONA layouts preserved all six file hashes.
+FDTD mesh accuracy and simulation time passed setnamed/getnamed readback.
+No solve, forced shutdown or solver-license release drill was performed.

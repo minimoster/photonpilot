@@ -83,6 +83,29 @@ class Engines(unittest.TestCase):
             self.assertEqual(obj["settings"], {"mesh accuracy": 3})
             self.assertNotIn("password", str(obj))
 
+    def test_v261_metadata(self):
+        class NativeHost(Host):
+            def get(self, prop, index):
+                if self.filename.endswith(".icp"):
+                    return {"name": "ONA_1", "type": "Optical Network Analyzer"}[prop]
+                return {"name": "HEAT", "type": "Solver"}[prop]
+
+            def getnamed(self, name, prop=None):
+                values = {"HEAT": {"solver mode": "steady state", "solver physics": "thermal only"},
+                          "ONA_1": {"analysis type": "scattering data"}}.get(name, {})
+                return "\n".join(values) if prop is None else values[prop]
+
+        api = SimpleNamespace(DEVICE=NativeHost, INTERCONNECT=NativeHost)
+        for suffix, engine, key in [(".ldev", "heat", "solver mode"),
+                                    (".icp", "interconnect", "analysis type")]:
+            path = self.root / ("native" + suffix)
+            path.touch()
+            obj = introspect(path, api)["objects"][-1]
+            self.assertEqual(obj["engine_hint"], engine)
+            self.assertIn(key, obj["settings"])
+            if engine == "heat":
+                self.assertEqual(obj["settings"]["solver physics"], "thermal only")
+
     def test_resume(self):
         solve = Mock(side_effect=[1, RuntimeError(), 2])
         with self.assertRaises(RuntimeError):

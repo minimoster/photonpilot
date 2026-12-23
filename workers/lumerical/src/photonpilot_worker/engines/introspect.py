@@ -10,6 +10,7 @@ from .session import HOSTS, session
 
 SETTINGS = {"mesh accuracy", "simulation time", "auto shutoff min", "number of trial modes",
             "cells", "number of cell groups", "modes", "number of modes", "solver type",
+            "solver mode", "solver physics", "analysis type",
             "start frequency", "stop frequency", "center frequency", "frequency range",
             "number of points", "enabled", "wavelength start", "wavelength stop", "material"}
 
@@ -99,6 +100,11 @@ def introspect(project, api=None):
                 hint = (obj["name"] + " " + obj["type"]).lower()
                 obj["role"] = next((r for r in ("source", "port", "monitor", "group", "ona")
                                     if r in hint), "object")
+                if host == "INTERCONNECT" and obj["type"].lower() == "optical network analyzer":
+                    obj["role"] = "ona"
+                    if obj["settings"].get("enabled", 1):
+                        obj["engine_hint"] = "interconnect"
+                    continue
                 for engine, token in (("mode_varfdtd", "varfdtd"), ("mode_fde", "fde"),
                                       ("mode_eme", "eme"), ("fdtd", "fdtd"),
                                       ("heat", "heat"), ("interconnect", "ona")):
