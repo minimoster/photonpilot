@@ -70,9 +70,23 @@ def main(argv=None):
     p=sub.add_parser("gate");p.add_argument("--result",required=True);p.add_argument("--output")
     p=sub.add_parser("optimize");p.add_argument("--history",required=True);p.add_argument("--budget",type=int,required=True);p.add_argument("--seed",type=int,default=42)
     p=sub.add_parser("bench");p.add_argument("--suite",required=True,choices=["mini"]);p.add_argument("--out-dir")
+    p = sub.add_parser("introspect")
+    p.add_argument("--source", required=True)
+    p.add_argument("--output", default="project_manifest.json")
     a=parser.parse_args(argv)
     try:
-        if a.command=="preflight":
+        if a.command == "introspect":
+            from .engines.session import isolated
+            import subprocess
+            try:
+                outdata = isolated("introspect", str(Path(a.source).resolve()), 60)
+            except subprocess.TimeoutExpired:
+                outdata = {"status": "timeout"}
+            if outdata["status"] != "ok":
+                print(json.dumps(outdata))
+                return 2
+            write_new(a.output, json.dumps(outdata, allow_nan=False))
+        elif a.command=="preflight":
             spec_path=Path(a.spec)
             spec=read_json(spec_path)
             m=read_json(a.mapping) if a.mapping else None

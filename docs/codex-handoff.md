@@ -103,3 +103,25 @@ approves reviewed plans and verifies worker uploads and results. HTTP v2 tests
 use a fixture harness. Production Pi planning, UI, Python universal adapters,
 artifact content interpretation and licensed workstation baselines are pending
 M1–M6. Do not route v2 jobs to legacy workers during mixed deployments.
+
+### M1 native foundation
+
+Run `photonpilot-cli introspect --source device.lms --output project_manifest.json`
+from the installed worker. Output must be new. The isolated CLI reads top-level
+metadata without switching an analyzed project to layout, running or saving.
+Object roles and engine hints use names/types. Nested group traversal, host-specific
+property names, log formats, license checkout and release after forced process-tree
+termination still need licensed fixtures. Opening a hidden host probes CAD access
+only. Enrich inspection metadata with confirmed stack, axes, units, transforms,
+trial IDs and sibling hashes when exporting cross-engine results.
+
+M2/M3 register trusted adapters in engines.runner.ADAPTERS. The registry starts
+empty. Go treats empty engine lists as mode-only claims, so an unsupported job can
+be claimed and rejected before launch. Use separate queues until Go distinguishes
+explicit empty capabilities from omitted capabilities. Each adapter supplies its
+approved mapping, solver region and solve/extract callback to run_trials and stages
+approved files in work_dir/artifacts. Keep one writer per lease directory. Resume
+only after independently establishing that no solve is still active. Checkpoints
+are local, never automatically transferred between leases. Telemetry takes linear
+power vectors and Kelvin samples from the adapter. No native solves were validated
+in M1.

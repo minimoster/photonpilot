@@ -59,6 +59,27 @@ class Client:
             raw = exc.read(2000).decode(errors="replace")
             raise APIError(exc.code, f"Control plane returned {exc.code}: {raw}") from exc
 
+    def upload_artifact(self, run_id, worker_id, lease, path):
+        roles = {".mat": "temperature_map", ".sparam": "sparam_compact_model",
+                 "project_manifest.json": "project_manifest"}
+        role = roles.get(path.name) or roles.get(path.suffix)
+        if not role or not lease or not re.fullmatch(r"[a-zA-Z0-9_.-]+", path.name):
+            raise ValueError("Invalid artifact or lease")
+        boundary = os.urandom(24).hex()
+        content = path.read_bytes()
+        header = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; '
+                  f'filename="{path.name}"\r\nContent-Type: application/octet-stream\r\n\r\n')
+        request = urllib.request.Request(
+            self.base + f"/api/worker/runs/{run_id}/artifacts",
+            data=header.encode() + content + f"\r\n--{boundary}--\r\n".encode(),
+            headers={"Authorization": f"Bearer {self.token}", "X-Worker-Id": worker_id,
+                     "X-Lease-Token": lease, "Content-Type": f"multipart/form-data; boundary={boundary}"})
+        with self.opener.open(request, timeout=60) as response:
+            asset = json.load(response)
+        if asset["run_id"] != run_id or asset["sha256"] != hashlib.sha256(content).hexdigest():
+            raise ValueError("Artifact identity mismatch")
+        return {"role": role, "asset_id": asset["id"], "sha256": asset["sha256"]}
+
     def source(self, run_id: str, worker_id: str, lease_token: str, destination: Path) -> tuple[str, Path]:
         request = urllib.request.Request(
             self.base + f"/api/worker/runs/{run_id}/source",
@@ -213,6 +234,15 @@ class Worker:
                 raise RuntimeError(payload["error"])
             if returncode != 0:
                 raise RuntimeError(f"Solver process exited {returncode}")
+            if run.get("spec", {}).get("version") == "2.0":
+                artifacts = work_dir / "artifacts"
+                if artifacts.is_dir() and not artifacts.is_symlink():
+                    refs = []
+                    for path in sorted(artifacts.iterdir()):
+                        if path.is_symlink() or not path.is_file() or path.resolve().parent != artifacts.resolve():
+                            raise ValueError("Invalid artifact path")
+                        refs.append(self.client.upload_artifact(run_id, self.id, lease, path))
+                    payload["result"]["produced_artifacts"] = refs
             self.client.post(endpoint + "/complete", {**credentials, "result": payload["result"]})
             print(f"Completed {run_id} ({self.mode})", flush=True)
         except Exception as exc:
@@ -228,13 +258,19 @@ class Worker:
             self.active = None
 
     def serve(self, once: bool = False):
+        from .engines.runner import ADAPTERS
+        from .engines.session import probe_capabilities
+        engines = []
+        if self.mode == "lumerical" and ADAPTERS:
+            available = probe_capabilities()["engines"]
+            engines = sorted({key[0] for key in ADAPTERS if key[0] in available})
         last_registration = 0.0
         while not self.stopping:
             try:
                 if time.monotonic() - last_registration >= 10:
-                    self.client.post("/worker/register", {"id": self.id, "name": f"{socket.gethostname()} · {self.mode}", "mode": self.mode})
+                    self.client.post("/worker/register", {"id": self.id, "name": f"{socket.gethostname()} · {self.mode}", "mode": self.mode, "engines": engines})
                     last_registration = time.monotonic()
-                claim = self.client.post("/worker/claim", {"worker_id": self.id, "mode": self.mode})
+                claim = self.client.post("/worker/claim", {"worker_id": self.id, "mode": self.mode, "engines": engines})
                 if claim.get("run"):
                     self.run_job(claim["run"], claim["lease_token"])
                     if once:
