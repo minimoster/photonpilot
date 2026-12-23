@@ -15,7 +15,7 @@ export interface PlanRequest {
   execution_mode: ExecutionMode;
   budget: { max_trials: number; timeout_seconds: number; max_cost_units?: number };
   source_asset_id?: string;
-  assets?: Array<{ id: string; name: string; kind?: string; size?: number; sha256?: string }>;
+  assets?: Array<{ run_id?:string; id: string; name: string; kind?: string; size?: number; sha256?: string }>;
   parent_evidence?: ParentEvidence;
   project_id?: string;
   frozen_spec?: ExperimentSpec;

@@ -173,11 +173,16 @@ class Client:
         return digest, target
 
 
+def solver_environment() -> dict[str, str]:
+    allowed = {"PATH", "PYTHONPATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "LD_LIBRARY_PATH", "DISPLAY", "QT_QPA_PLATFORM"}
+    return  {key: value for key, value in os.environ.items() if key in allowed or key.startswith(("LUMERICAL_", "ANSYS", "LM_LICENSE")) and not any(part in key.upper() for part in ("TOKEN", "SECRET", "PASSWORD", "KEY"))}
+
+
 def terminate_tree(process: subprocess.Popen) -> None:
     if os.name == "nt":
         if process.poll() is not None:
             return
-        subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True, timeout=15, check=False)
+        subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], env=solver_environment(), capture_output=True, timeout=15, check=False)
     else:
         # The group may outlive its leader. Never skip group cleanup merely
         # because the Python job process already exited.
@@ -270,8 +275,7 @@ class Worker:
                 python_bin=os.environ.get("PHOTONPILOT_L1_PYTHON") or python_bin
             command = [python_bin, "-m", "photonpilot_worker.execute", "--job-file", str(job_file), "--result-file", str(result_file), "--work-dir", str(work_dir), "--source-file", str(source.resolve())]
             # Provider and control-plane tokens are not passed to the solver child.
-            allowed = {"PATH", "PYTHONPATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "LD_LIBRARY_PATH", "DISPLAY", "QT_QPA_PLATFORM"}
-            child_env = {key: value for key, value in os.environ.items() if key in allowed or key.startswith(("LUMERICAL_", "ANSYS", "LM_LICENSE"))}
+            child_env = solver_environment()
             # Progress includes µm; redirected logs must also work on Windows GBK hosts.
             child_env["PYTHONIOENCODING"] = "utf-8"
             # The job cwd differs from the worker cwd; preserve import/config

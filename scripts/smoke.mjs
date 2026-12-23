@@ -204,6 +204,43 @@ try {
     assert.equal(done.result.evidence_bundle.gates.find(g=>g.gate_id==='solver_convergence').status,'pass');
     console.log('PASS: actual open numerical L1 through local Go and worker, no commercial solver');
   }
+  async function reviewedV2(engine, parent) {
+    const draft = await post(`/projects/${project.id}/runs`, {
+      title: engine, request: parent ? 'Test INTERCONNECT ring from parent MMI' : 'Model MMI splitter',
+      workflow: 'design', runtime: 'demo', execution_mode: 'demo', spec_version: '2.0',
+      parent_run_id: parent?.id, require_review: true, budget: {max_trials:4, timeout_seconds:60}
+    });
+    const waitFor = status => until(async () => {
+      const run = await json(`/runs/${draft.id}`);
+      if (run.status === 'failed') throw new Error(run.error);
+      return run.status === status ? run : null;
+    });
+    const plan = await waitFor('awaiting_review');
+    assert.equal(plan.spec.engine, engine);
+    if (parent) {
+      assert.equal(plan.parent_evidence.run_id, parent.id);
+      const {role,asset_id,sha256} = parent.result.produced_artifacts[0];
+      assert.deepEqual(plan.spec.upstream_artifacts, [{role,asset_id,sha256}]);
+    }
+    assert.equal((await post(`/runs/${draft.id}/approve`, {})).status, 'queued');
+    const done = await waitFor('completed');
+    assert.equal(done.result.provenance, 'analytic-demo');
+    assert.equal(done.result.validation_status, 'demo_only');
+    assert.match(done.result.evidence_bundle.artifact_sha256, /^[a-f0-9]{64}$/);
+    const report = await json(`/runs/${draft.id}/report`);
+    assert.deepEqual(report.run.result, done.result);
+    assert.ok(report.events.some(e => e.type === 'approved'));
+    if (parent) assert.match(JSON.stringify(report.events), /Tier-1.*Tier-2.*IL_max_db=/);
+    return done;
+  }
+  const mmi = await reviewedV2('mode_eme');
+  const model = mmi.result.produced_artifacts[0];
+  assert.equal(model.role, 'sparam_compact_model');
+  const bytes = await (await request(`/assets/${model.asset_id}/content`)).arrayBuffer();
+  assert.equal(createHash('sha256').update(Buffer.from(bytes)).digest('hex'), model.sha256);
+  await reviewedV2('interconnect', mmi);
+  console.log('PASS: reviewed v2 MMI -> .sparam -> INTERCONNECT ring, diagnosis and reports');
+
   const pending = await post(`/projects/${project.id}/runs`, {
     title: 'Cancellation integration', request: 'Run an offline MZI batch.',
     workflow: 'design', runtime: 'demo', execution_mode: 'demo', budget: { max_trials: 12, timeout_seconds: 30 },

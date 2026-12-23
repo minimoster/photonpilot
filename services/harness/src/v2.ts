@@ -120,6 +120,27 @@ export async function createV2Tools(r: PlanRequest, signal: AbortSignal) {
     return { tools, result: () => accepted ?? reject('No accepted v2 proposal') };
 }
 export function demoV2(r: PlanRequest): PlanResponse {
+    const parent = r.parentV2;
+    if (parent && !r.source_asset_id && r.execution_mode === 'demo' &&
+        parent.engine === 'mode_eme' && parent.device_pack === 'mmi_splitter' && /interconnect/i.test(r.request)) {
+        const model = r.assets?.find(a => a.run_id === parent.run_id && a.name.endsWith('.sparam'));
+        const loss = parent.candidate_results[0]?.metrics_map.IL_max_db;
+        if (!model?.sha256 || !Number.isFinite(loss) || parent.candidate_results.some(row => row.failed_gates.length))
+            return reject('Repair parent gates or supply a parent compact model before promotion');
+        return { runtime: 'demo', summary: 'analytic-demo / demo_only. Tier-1 no reported failures, convergence unverified. Tier-2 ' +
+            parent.run_id + ' IL_max_db=' + loss + '. Test whether coupling permits ring FSR >= 2 nm.', spec: validateV2({
+            version: '2.0', template: 'universal-lumerical-v2', engine: 'interconnect', device_pack: 'microring_resonator',
+            execution_mode: 'demo', max_trials: 1, wavelength_nm: {start:1540,stop:1560,points:21},
+            project_source: {mode:'parameterized_builder',builder_id:'add_drop_ring',stack_id:'soi_220nm'},
+            parameters: [
+                {name:'radius_um',target_object:'ring_wg',property:'radius',unit:'um',bounds:[3,200]},
+                {name:'kappa',target_object:'coupler_1',property:'coupling coefficient 1',unit:'1',bounds:[0.01,0.95]}
+            ],
+            candidates:[{id:'ring',values:{radius_um:15,kappa:0.22}}], corners:[{id:'nominal',offsets:{}}],
+            goals_v2:[{id:'fsr',metric:'fsr_nm',comparator:'gte',threshold:2}],
+            upstream_artifacts:[{role:'sparam_compact_model',asset_id:model.id,sha256:model.sha256}]
+        }, r) };
+    }
     if (r.parentV2 || r.source_asset_id || r.execution_mode !== 'demo')
         reject('Offline v2 example requires a demo builder root');
     return { runtime: 'demo', summary: 'analytic-demo / demo_only MMI example', spec: validateV2({

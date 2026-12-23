@@ -43,7 +43,16 @@ const env = {
 const bin = join(root, '.data/bin', process.platform === 'win32' ? 'control-plane.exe' : 'control-plane');
 mkdirSync(dirname(bin), { recursive: true });
 console.log('[PhotonPilot] Building Go control plane…');
-const build = spawnSync(go, ['build', '-buildvcs=false', '-o', bin, './cmd/server'], { cwd: join(root, 'services/control-plane'), env, stdio: 'inherit' });
+// Pass credentials only to the service that consumes them.
+function serviceEnv(name) {
+  return Object.fromEntries(Object.entries(env).filter(([key]) => {
+    if (!/TOKEN|API_KEY|SECRET|PASSWORD/i.test(key)) return true;
+    if (name === 'api') return ['API_TOKEN', 'WORKER_TOKEN', 'HARNESS_TOKEN'].includes(key);
+    if (name === 'worker') return key === 'WORKER_TOKEN';
+    return name === 'pi-harness' && !['API_TOKEN', 'WORKER_TOKEN'].includes(key.toUpperCase());
+  }));
+}
+const build = spawnSync(go, ['build', '-buildvcs=false', '-o', bin, './cmd/server'], { cwd: join(root, 'services/control-plane'), env: serviceEnv('build'), stdio: 'inherit' });
 if (build.status !== 0) process.exit(build.status || 1);
 
 const children = [];
@@ -54,7 +63,7 @@ function stop(code = 0) {
   for (const child of children) if (child.exitCode === null) child.kill('SIGTERM');
   setTimeout(() => { for (const child of children) if (child.exitCode === null) child.kill('SIGKILL'); process.exit(code); }, 3000).unref();
 }
-function start(name, executable, argv, cwd = root, childEnv = env) {
+function start(name, executable, argv, cwd = root, childEnv = serviceEnv(name)) {
   const child = spawn(executable, argv, { cwd, env: childEnv, stdio: ['ignore', 'pipe', 'pipe'], shell: false });
   children.push(child);
   for (const stream of [child.stdout, child.stderr]) stream.on('data', data => process.stdout.write(`[${name}] ${data}`));
@@ -78,7 +87,7 @@ try {
   await Promise.all([ready(`${env.CONTROL_PLANE_URL}/api/health`), ready(`${env.HARNESS_URL}/health`)]);
   start('worker', python, ['-m', 'photonpilot_worker.worker']);
   // Vite is only a web development process; never give it provider/service credentials.
-  const webEnv = Object.fromEntries(Object.entries(env).filter(([key]) => !/(TOKEN|API_KEY|SECRET|PASSWORD)/i.test(key)));
+  const webEnv = serviceEnv('web');
   start('web', process.execPath, [join(root, 'node_modules/vite/bin/vite.js'), '--host', webHost, '--port', String(port), '--strictPort'], join(root, 'apps/web'), webEnv);
   console.log(`[PhotonPilot] Open http://localhost:${port}; Pi is the sole Agent framework. Default runs are clearly labelled analytic demos.`);
 } catch (error) {

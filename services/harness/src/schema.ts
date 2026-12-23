@@ -41,7 +41,7 @@ export function parseRequest(value: unknown): PlanRequest {
     parsed.assets = o.assets.map((a: unknown) => {
       const row = object(a, 'asset');
       // Only these metadata fields enter a model prompt; paths and file contents do not.
-      return { id: text(row.id, 'asset.id', 1, 128), name: text(row.name, 'asset.name', 1, 255).split(/[\\/]/).pop()!, ...(o.spec_version==='2.0'&&typeof row.sha256==='string'&&/^[a-f0-9]{64}$/.test(row.sha256)?{sha256:row.sha256}:{}) };
+      return { ...(o.spec_version==="2.0" && typeof row.run_id==="string"?{run_id:row.run_id}:{}), id: text(row.id, 'asset.id', 1, 128), name: text(row.name, 'asset.name', 1, 255).split(/[\\/]/).pop()!, ...(o.spec_version==='2.0'&&typeof row.sha256==='string'&&/^[a-f0-9]{64}$/.test(row.sha256)?{sha256:row.sha256}:{}) };
     });
   }
   if(o.spec_version!==undefined) parsed.spec_version=choice(o.spec_version,'spec_version',['1.0','2.0']);

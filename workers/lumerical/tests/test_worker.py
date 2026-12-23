@@ -144,3 +144,11 @@ class WorkerProtocolTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class SolverEnvironmentTest(unittest.TestCase):
+    def test_secrets_are_not_inherited(self):
+        from unittest.mock import patch
+        from photonpilot_worker.worker import solver_environment
+        with patch.dict("os.environ", dict(WORKER_TOKEN="a", API_TOKEN="b", OPENAI_API_KEY="c",
+                                          LUMERICAL_TOKEN="d", LM_LICENSE_FILE="license"), clear=True):
+            self.assertEqual(solver_environment(), {"LM_LICENSE_FILE": "license"})

@@ -210,3 +210,20 @@ The taper transmission is an engineering approximation: 15 um per transition, 5 
 The 101-point reference (2 um x 200 um, ±5 nm) has ERmin 31.400274 dB, ILmax 0.738220 dB (before 4.835436 dB), delta ER max 7.609947 dB, held-out opposite-arm 7.496817 dB, peak TE1 3.633353%, eigen-residual 1.0394e-12, Pπ 16.652242 mW, crosstalk 17.419434%. Rejected by higher-order-mode and hidden-corner gates; provenance l1-fdms-tmm, needs_review. Artifact SHA256 aa6d6b569a10ef01e5216084964fd4b46d369d4e8541480f04042f643be5fa35. No full electromagnetic taper or bend propagation was performed.
 
 T4 regression verifies P3=1.02 retained in real chart selection and the rejected gate warning remains (no false pass); upper bound 1e6 and arithmetic integrity remain enforced. All seven versions plus workspace lockfile entries are 0.3.2.
+
+## v0.4 / v2.0 Multi-Solver & Multi-Device Suite
+
+2026-12-23, Windows AMD64, Python 3.14.6, Go 1.26.5, M6 on e92d550. Offline integration accepted for the tested paths.
+
+| Command | Observed result |
+| --- | --- |
+| npm run check | Exit 0. TS typecheck/build, web 25/25, harness 21/21, Go test/vet passed. Separate uncached Go run passed 30/30 top-level tests. Python ran 79 in 66.206 s, 75 passed, 3 FDMS dependency skips and 1 Linux process-group skip. No .venv-physics in this checkout. |
+| npm run test:integration | Exit 0. Existing v1 MZI, derivative, compact L0 and cancellation flows plus v2 through Vite, Go, TS demo planner and Python. Both v2 plans awaited approval. MODE EME MMI produced a .sparam whose downloaded bytes matched SHA-256. INTERCONNECT ring used the parent ID and digest. Checked diagnosis text, approved events, evidence digest format and exported results. Go/Python parity tests cover evidence calculation. |
+| python -m photonpilot_worker.cli bench --suite mini | Exit 0, seven tasks, 19.3199 s. Gated B2/B3/B4a/B4b accepted 0 of 11 encountered traps. B5 first qualified cost 166 gated, 300 ungated, none grid/random. B6 reported dependency_missing, no numerical heat result. Tracked prior benchmark reports preserved. |
+| python -m photonpilot_worker.cli bench --suite v2 | Exit 0, seed 42, 5/5 passed across setup repair, EME MMI, grating, thermal Pareto and ring cases. Synthetic analytic-demo / demo_only. |
+
+Audit scope included active lease checks on artifact upload and declared upstream download, structured parameter edit readback, isolated subprocess environments and MCP error handling. No generated LSF execution found. The six-engine, 17-pack registry and mock tests do not exercise every combination. Fixed builder geometry still needs native readback verification. The offline diagnosis is deterministic. Legacy compact-physics-l0 retains its own provenance.
+
+Go and Python reject malformed or nonfinite data and column power above 1.002 before evidence creation. Accepted results with failing physical gates retain spectra, physically_invalid and physics_ok=false. numeric_passes remains the independent comparator result. Missing convergence leaves needs_review absent failures. TS and JSON Schema constrain plans, while result physics is checked in Go and Python.
+
+Pending on licensed hardware are real GUI/Interop licensing, native FDTD/MODE/DEVICE/INTERCONNECT baselines and convergence checks. Live paid LLM benchmarking, optional SciPy L1 and browser visual review remain unverified.

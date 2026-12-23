@@ -39,11 +39,11 @@ def session(host, project=None, api=None, *, edit=True):
 
 
 def isolated(module, argument, timeout):
-    from ..worker import terminate_tree
+    from ..worker import solver_environment, terminate_tree
 
     process = subprocess.Popen(
         [sys.executable, "-m", __package__ + "." + module, argument],
-        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=os.name != "nt",
+        env=solver_environment(), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=os.name != "nt",
     )
     try:
         output, _ = process.communicate(timeout=timeout)
