@@ -336,3 +336,36 @@ func (a *API) workerSource(w http.ResponseWriter, r *http.Request) {
 	}
 	a.serveAsset(w, r, asset)
 }
+func (a *API) workerUpstream(w http.ResponseWriter, r *http.Request) {
+	st := a.Store.Snapshot()
+	auth := workerAuth{WorkerID: r.Header.Get("X-Worker-Id"), LeaseToken: r.Header.Get("X-Lease-Token")}
+	run, _, err := checkLease(&st, r.PathValue("id"), auth, true)
+	if err != nil {
+		handleError(w, err)
+		return
+	}
+	id := r.PathValue("asset")
+	var authorized *Artifact
+	if run.Spec != nil {
+		for i := range run.Spec.UpstreamArtifacts {
+			if run.Spec.UpstreamArtifacts[i].AssetID == id {
+				authorized = &run.Spec.UpstreamArtifacts[i]
+				break
+			}
+		}
+	}
+	if authorized == nil {
+		writeError(w, 403, "unauthorized_artifact", "Asset is not authorized in spec.upstream_artifacts")
+		return
+	}
+	asset, ok := st.Assets[id]
+	if !ok || asset.ProjectID != run.ProjectID {
+		writeError(w, 403, "unauthorized_artifact", "Upstream asset does not belong to this project")
+		return
+	}
+	if authorized.SHA256 != "" && !constantEqual(authorized.SHA256, asset.SHA256) {
+		writeError(w, 403, "artifact_digest_mismatch", "Upstream asset digest does not match authorized spec")
+		return
+	}
+	a.serveAsset(w, r, asset)
+}

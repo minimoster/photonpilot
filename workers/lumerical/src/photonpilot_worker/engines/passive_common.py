@@ -1,6 +1,7 @@
 """Shared helpers for v2 passive optical engine adapters (FDE, EME, varFDTD, FDTD)."""
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -121,6 +122,58 @@ def prepare_native_project(spec: dict[str, Any], source: Path | None, work_dir: 
     if source is None or not Path(source).is_file():
         raise ValueError("Uploaded native project source file is missing")
     return Path(source), region
+
+
+def load_upstream_artifacts(
+    spec: dict[str, Any],
+    work_dir: Path | None = None,
+    upstream_files: dict[str, Path] | None = None,
+) -> list[dict[str, Any]]:
+    """Resolve and SHA-256-verify authorized upstream_artifacts declared on Spec v2.0."""
+    declared = spec.get("upstream_artifacts") or []
+    if not declared:
+        return []
+
+    manifest_by_id: dict[str, Path] = {}
+    if work_dir is not None:
+        manifest_path = Path(work_dir) / "upstream" / "manifest.json"
+        if manifest_path.is_file():
+            entries = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if isinstance(entries, list):
+                for entry in entries:
+                    if isinstance(entry, dict) and entry.get("asset_id") and entry.get("path"):
+                        manifest_by_id[str(entry["asset_id"])] = Path(str(entry["path"]))
+
+    resolved: list[dict[str, Any]] = []
+    for ref in declared:
+        asset_id = str(ref["asset_id"])
+        role = str(ref["role"])
+        expected_sha = str(ref.get("sha256") or "").lower()
+        local_path: Path | None = None
+        if upstream_files:
+            if asset_id in upstream_files:
+                local_path = Path(upstream_files[asset_id])
+            elif role in upstream_files:
+                local_path = Path(upstream_files[role])
+        if local_path is None:
+            local_path = manifest_by_id.get(asset_id)
+        if local_path is None and work_dir is not None:
+            ext = {"temperature_map": ".mat", "sparam_compact_model": ".sparam", "project_manifest": ".json"}.get(role, "")
+            candidate = Path(work_dir) / "upstream" / f"{asset_id}{ext}"
+            if candidate.is_file():
+                local_path = candidate
+        if local_path is None or not local_path.is_file():
+            raise ValueError(f"Authorized upstream artifact '{asset_id}' (role='{role}') is missing on worker disk")
+        actual_sha = hashlib.sha256(local_path.read_bytes()).hexdigest()
+        if expected_sha and actual_sha != expected_sha:
+            raise ValueError(f"Upstream artifact '{asset_id}' SHA-256 mismatch: expected {expected_sha}, got {actual_sha}")
+        resolved.append({
+            "role": role,
+            "asset_id": asset_id,
+            "sha256": actual_sha,
+            "path": local_path,
+        })
+    return resolved
 
 
 def _port_power(outputs: dict[str, list[float]], port: str) -> float:

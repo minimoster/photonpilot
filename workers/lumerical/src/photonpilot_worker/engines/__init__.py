@@ -1,13 +1,16 @@
-"""Native host infrastructure and v2 passive optical solver adapters."""
+"""Native host infrastructure and v2 universal optical, thermal, and circuit solver adapters."""
 from __future__ import annotations
 
-from ..device_packs import DEVICE_PACKS, PASSIVE_PACK_IDS
+from ..device_packs import ACTIVE_AND_CIRCUIT_PACK_IDS, DEVICE_PACKS, PASSIVE_PACK_IDS
 from .fdtd_solver import FDTDSolverAdapter
+from .heat_solver import HeatSolverAdapter
+from .interconnect_solver import InterconnectSolverAdapter
 from .mode_eme_solver import ModeEMESolverAdapter
 from .mode_fde_solver import ModeFDESolverAdapter
 from .mode_varfdtd_solver import ModeVarFDTDSolverAdapter
 from .runner import ADAPTERS
 from .sparam import parse_sparam, write_sparam
+from .thermal_map import read_thermal_mat, write_thermal_mat
 
 PASSIVE_ENGINES = {
     "mode_fde": ModeFDESolverAdapter,
@@ -16,18 +19,24 @@ PASSIVE_ENGINES = {
     "fdtd": FDTDSolverAdapter,
 }
 
+ALL_V2_ENGINES = {
+    **PASSIVE_ENGINES,
+    "heat": HeatSolverAdapter,
+    "interconnect": InterconnectSolverAdapter,
+}
 
-def register_passive_adapters() -> int:
-    """Populate engines.runner.ADAPTERS for all approved parameterized passive packs (A, B, C).
+
+def register_v2_adapters() -> int:
+    """Populate engines.runner.ADAPTERS for all approved parameterized device packs (A-E).
 
     Uploaded custom_project assets are intentionally NOT registered without an explicit
     operator-reviewed mapping so unapproved native targets are always refused.
     """
     added = 0
-    for pack_id in PASSIVE_PACK_IDS:
+    for pack_id in (*PASSIVE_PACK_IDS, *ACTIVE_AND_CIRCUIT_PACK_IDS):
         pack = DEVICE_PACKS[pack_id]
         for engine in pack.supported_engines:
-            adapter_cls = PASSIVE_ENGINES.get(engine)
+            adapter_cls = ALL_V2_ENGINES.get(engine)
             if adapter_cls is None:
                 continue
             for builder_id in pack.builder_ids:
@@ -36,7 +45,6 @@ def register_passive_adapters() -> int:
                     if key not in ADAPTERS:
                         ADAPTERS[key] = adapter_cls()
                         added += 1
-                    # Also allow omitted stack_id (defaults to soi_220nm in builders_passive).
                     key_default = (engine, pack_id, builder_id, None)
                     if key_default not in ADAPTERS:
                         ADAPTERS[key_default] = adapter_cls()
@@ -44,15 +52,22 @@ def register_passive_adapters() -> int:
     return added
 
 
-register_passive_adapters()
+register_passive_adapters = register_v2_adapters
+register_v2_adapters()
 
 __all__ = [
+    "ALL_V2_ENGINES",
     "FDTDSolverAdapter",
+    "HeatSolverAdapter",
+    "InterconnectSolverAdapter",
     "ModeEMESolverAdapter",
     "ModeFDESolverAdapter",
     "ModeVarFDTDSolverAdapter",
     "PASSIVE_ENGINES",
     "parse_sparam",
+    "read_thermal_mat",
     "register_passive_adapters",
+    "register_v2_adapters",
     "write_sparam",
+    "write_thermal_mat",
 ]

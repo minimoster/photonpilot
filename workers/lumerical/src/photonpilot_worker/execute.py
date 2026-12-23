@@ -42,7 +42,7 @@ def main() -> int:
             source=source_path,
             work_dir=work,
         )
-        if v2 and "emit_sparam" in (spec.get("assumptions") or []):
+        if v2 and spec.get("engine") != "heat" and "emit_sparam" in (spec.get("assumptions") or []):
             run_kwargs["emit_sparam"] = True
         result = adapter.run(spec, **run_kwargs)
         result["fidelity_tier"] = adapter.fidelity_tier

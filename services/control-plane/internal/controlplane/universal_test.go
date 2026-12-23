@@ -186,6 +186,39 @@ func TestUniversalHTTP(t *testing.T) {
 			t.Fatal(resp.StatusCode)
 		}
 	}
+	other := f.upload("other.sparam", "not-authorized-for-run")
+	for id, want := range map[string]int{up.ID: 200, other.ID: 403, "foreign": 403} {
+		req, _ := http.NewRequest("GET", f.server.URL+base+"/upstream/"+id, nil)
+		req.Header.Set("Authorization", "Bearer "+testWorkerToken)
+		req.Header.Set("X-Worker-Id", "w")
+		req.Header.Set("X-Lease-Token", token)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		gotHash := resp.Header.Get("X-Content-SHA256")
+		bodyBytes, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode != want {
+			t.Fatalf("upstream %s: got %d want %d (%s)", id, resp.StatusCode, want, bodyBytes)
+		}
+		if want == 200 && (gotHash != up.SHA256 || string(bodyBytes) != "fixture") {
+			t.Fatalf("upstream content/hash mismatch: %q %q", gotHash, bodyBytes)
+		}
+	}
+	// Stale lease on /upstream must be rejected with 403.
+	staleReq, _ := http.NewRequest("GET", f.server.URL+base+"/upstream/"+up.ID, nil)
+	staleReq.Header.Set("Authorization", "Bearer "+testWorkerToken)
+	staleReq.Header.Set("X-Worker-Id", "w")
+	staleReq.Header.Set("X-Lease-Token", "stale")
+	staleResp, err := http.DefaultClient.Do(staleReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	staleResp.Body.Close()
+	if staleResp.StatusCode != 403 {
+		t.Fatalf("stale upstream lease got %d want 403", staleResp.StatusCode)
+	}
 	upload("model.sparam", "stale", 403)
 	upload("script.lsf", token, 400)
 	a := upload("model.sparam", token, 201)

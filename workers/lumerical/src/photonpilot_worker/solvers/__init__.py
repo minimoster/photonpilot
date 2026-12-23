@@ -9,15 +9,15 @@ from .l2_lumerical import LumericalAdapter
 
 
 def select_v2(spec: dict[str, Any]):
-    """Route Spec.version == '2.0' passive engines through the unified v2 adapters."""
+    """Route Spec.version == '2.0' engines (FDE/EME/varFDTD/FDTD/HEAT/INTERCONNECT) through unified v2 adapters."""
     from ..device_packs import get_pack, resolve_builder
-    from ..engines import PASSIVE_ENGINES, register_passive_adapters
+    from ..engines import ALL_V2_ENGINES, register_v2_adapters
     from ..engines.runner import select_adapter
     from ..physics_gates_v2 import effective_tier
 
-    register_passive_adapters()
+    register_v2_adapters()
     engine = spec.get("engine")
-    if engine not in PASSIVE_ENGINES:
+    if engine not in ALL_V2_ENGINES:
         raise ValueError(f"No approved v2 adapter for engine '{engine}'")
     mode = spec.get("execution_mode")
     if mode not in ("demo", "lumerical"):
@@ -47,7 +47,7 @@ def select_v2(spec: dict[str, Any]):
     else:
         raise ValueError(f"Invalid project_source mode '{src_mode}'")
 
-    return PASSIVE_ENGINES[engine](spec)
+    return ALL_V2_ENGINES[engine](spec)
 
 
 def select(spec: dict[str, Any]):

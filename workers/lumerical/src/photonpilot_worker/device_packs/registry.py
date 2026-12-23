@@ -60,6 +60,8 @@ SOLVER_REGIONS = {
     "mode_eme": "EME",
     "mode_varfdtd": "varFDTD",
     "fdtd": "FDTD",
+    "heat": "HEAT",
+    "interconnect": "ONA_1",
 }
 
 
@@ -349,7 +351,7 @@ DEVICE_PACKS: dict[str, DevicePackSpec] = {
         family="C",
         description="V2 multi-parameter passive Mach-Zehnder interferometer with fixed nominal drive.",
         builder_ids=("mzi_interferometer", "mzi"),
-        supported_engines=("mode_eme", "mode_varfdtd", "fdtd"),
+        supported_engines=("mode_eme", "mode_varfdtd", "fdtd", "interconnect"),
         supported_stacks=("soi_220nm", "sin_400nm"),
         ports=("p1", "p2", "p3", "p4"),
         signal_ports=("p3",),
@@ -367,13 +369,94 @@ DEVICE_PACKS: dict[str, DevicePackSpec] = {
             PlaybookRule("ER_change_max_db", "gt", 5.0, "High process-corner width sensitivity", "Widen arm width to reduce dneff/dw sensitivity"),
         ),
     ),
+    # --- Pack D: Active Thermo-Optic ---
+    "thermal_phase_shifter": DevicePackSpec(
+        pack_id="thermal_phase_shifter",
+        family="D",
+        description="Thermo-optic waveguide phase shifter (TiN top heater, doped-Si heater, air-trench low-power shifter).",
+        builder_ids=("thermal_phase_shifter", "tin_top_heater", "doped_si_heater", "air_trench_shifter"),
+        supported_engines=("heat", "mode_fde"),
+        supported_stacks=("soi_220nm", "sin_400nm"),
+        ports=("p1", "p2"),
+        parameters=(
+            ParamDef("heater_width_um", "heater", "x span", "um", 2.5, (0.5, 10.0)),
+            ParamDef("waveguide_width_um", "wg_core", "x span", "um", 0.5, (0.2, 4.0)),
+            ParamDef("pitch_um", "wg_adjacent", "x", "um", 10.0, (4.0, 50.0)),
+            ParamDef("trench_width_um", "air_trench_left", "x span", "um", 2.0, (0.0, 12.0)),
+            ParamDef("cladding_thickness_um", "heater", "z", "um", 1.0, (0.3, 3.0)),
+            ParamDef("heater_length_um", "heater", "y span", "um", 200.0, (20.0, 2000.0)),
+            ParamDef("heater_power_mw", "HEAT::boundary_conditions::heater_power", "total power", "mW", 15.0, (0.5, 200.0)),
+        ),
+        playbooks=(
+            PlaybookRule("max_t_heater_k", "gt", 750.0, "Heater peak temperature exceeds 750 K reliability/melting cap", "Lengthen heater_length_um, widen heater_width_um, or lower heater_power_mw"),
+            PlaybookRule("p_pi_mw", "gt", 23.0, "High pi-phase-shift power P_pi", "Increase trench_width_um for air-trench thermal isolation, reduce cladding_thickness_um (>=0.8 um), or use doped_si_heater"),
+            PlaybookRule("crosstalk_ratio", "gt", 0.036, "Elevated thermal crosstalk to adjacent waveguide", "Increase pitch_um or add deep air-isolation trenches (trench_width_um >= 1.5 um)"),
+            PlaybookRule("metal_absorption_loss_db_cm", "gt", 1.0, "High metal heater optical proximity absorption", "Increase cladding_thickness_um above 0.9 um before finalizing heater placement"),
+        ),
+    ),
+    # --- Pack E: Resonators & System Circuits ---
+    "microring_resonator": DevicePackSpec(
+        pack_id="microring_resonator",
+        family="E",
+        description="All-pass and add-drop microring resonator synthesized from coupler .sparam and waveguide dispersion.",
+        builder_ids=("microring_resonator", "all_pass_ring", "add_drop_ring"),
+        supported_engines=("interconnect", "mode_varfdtd", "fdtd"),
+        supported_stacks=("soi_220nm", "sin_400nm"),
+        ports=("p1", "p2"),
+        alt_ports_by_builder=(("add_drop_ring", ("p1", "p2", "p3", "p4")),),
+        signal_ports=("p2",),
+        drop_ports=("p3",),
+        xtalk_ports=("p4",),
+        parameters=(
+            ParamDef("radius_um", "ring_wg", "radius", "um", 15.0, (3.0, 200.0)),
+            ParamDef("coupling_gap_nm", "coupler_1", "gap", "nm", 200.0, (80.0, 600.0)),
+            ParamDef("coupling_length_um", "coupler_1", "coupling length", "um", 4.0, (0.0, 50.0)),
+            ParamDef("kappa", "coupler_1", "coupling coefficient 1", "1", 0.25, (0.01, 0.95)),
+            ParamDef("loss_db_cm", "ring_wg", "loss 1", "1", 2.0, (0.05, 50.0)),
+            ParamDef("heater_power_mw", "ring_shifter", "power", "mW", 0.0, (0.0, 100.0)),
+        ),
+        playbooks=(
+            PlaybookRule("q_factor", "gt", 5000.0, "High-Q microring resonator detected (Q>5000): avoid brute-force 3D FDTD on the full ring", "Extract the coupling region .sparam via FDTD/EME + waveguide dispersion via MODE FDE and synthesize the resonator in INTERCONNECT"),
+            PlaybookRule("extinction_ratio_db", "lt", 15.0, "Shallow ring resonance extinction ratio (under- or over-coupled)", "Adjust coupling_gap_nm or kappa toward critical coupling (|t| ~= round-trip attenuation a)"),
+            PlaybookRule("insertion_loss_db", "gt", 2.0, "Elevated resonator insertion loss", "Lower waveguide propagation loss_db_cm or reduce coupler excess loss"),
+            PlaybookRule("fsr_nm", "lt", 1.0, "Narrow Free Spectral Range (FSR)", "Decrease radius_um or coupling_length_um to enlarge FSR"),
+        ),
+    ),
+    "interconnect_circuit": DevicePackSpec(
+        pack_id="interconnect_circuit",
+        family="E",
+        description="Photonic circuit netlists (thermo-optic MZI switch and multi-channel WDM ring filter bank) in INTERCONNECT.",
+        builder_ids=("interconnect_circuit", "thermo_optic_mzi_switch", "wdm_ring_bank"),
+        supported_engines=("interconnect",),
+        supported_stacks=("soi_220nm", "sin_400nm"),
+        ports=("p1", "p2", "p3", "p4"),
+        signal_ports=("p3",),
+        drop_ports=("p4",),
+        xtalk_ports=("p4",),
+        parameters=(
+            ParamDef("heater_power_mw", "phase_shifter_1", "power", "mW", 0.0, (0.0, 100.0)),
+            ParamDef("p_pi_mw", "phase_shifter_1", "p_pi", "mW", 18.0, (1.0, 100.0)),
+            ParamDef("arm_length_um", "wg_arm_1", "length", "um", 200.0, (10.0, 5000.0)),
+            ParamDef("delta_length_um", "wg_arm_2", "delta length", "um", 0.0, (0.0, 500.0)),
+            ParamDef("num_channels", "wdm_bank", "channels", "1", 4.0, (1.0, 16.0)),
+            ParamDef("channel_spacing_nm", "wdm_bank", "channel spacing", "nm", 1.6, (0.2, 20.0)),
+            ParamDef("ring_radius_um", "wdm_ring_1", "radius", "um", 12.0, (3.0, 100.0)),
+            ParamDef("kappa", "wdm_coupler_1", "coupling coefficient 1", "1", 0.22, (0.02, 0.9)),
+            ParamDef("loss_db_cm", "wg_arm_1", "loss 1", "1", 1.6, (0.05, 50.0)),
+        ),
+        playbooks=(
+            PlaybookRule("extinction_ratio_db", "lt", 20.0, "Low circuit extinction ratio", "Tune heater_power_mw to pi/0 operating point, balance coupler .sparam split ratio, or match ring critical coupling"),
+            PlaybookRule("insertion_loss_db", "gt", 3.0, "Elevated circuit insertion loss", "Reduce waveguide loss_db_cm and inspect upstream component .sparam excess loss"),
+            PlaybookRule("crosstalk_max_db", "gt", -20.0, "High inter-channel WDM or switch port crosstalk", "Increase channel_spacing_nm, sharpen ring Q, or balance MZI splitter"),
+        ),
+    ),
     # --- Passthrough ---
     "custom_project": DevicePackSpec(
         pack_id="custom_project",
         family="E",
-        description="Uploaded native .fsp/.lms project passthrough with explicit reviewed mappings.",
+        description="Uploaded native .fsp/.lms/.ldev/.icp project passthrough with explicit reviewed mappings.",
         builder_ids=(),
-        supported_engines=("mode_fde", "mode_eme", "mode_varfdtd", "fdtd"),
+        supported_engines=("mode_fde", "mode_eme", "mode_varfdtd", "fdtd", "heat", "interconnect"),
         supported_stacks=("soi_220nm", "sin_400nm", "custom"),
         ports=("p1", "p2"),
         parameters=(),
@@ -383,7 +466,14 @@ DEVICE_PACKS: dict[str, DevicePackSpec] = {
     ),
 }
 
-PASSIVE_PACK_IDS: tuple[str, ...] = tuple(k for k in DEVICE_PACKS if k != "custom_project")
+PASSIVE_PACK_IDS: tuple[str, ...] = tuple(
+    k for k, v in DEVICE_PACKS.items() if v.family in ("A", "B", "C")
+)
+ACTIVE_AND_CIRCUIT_PACK_IDS: tuple[str, ...] = (
+    "thermal_phase_shifter",
+    "microring_resonator",
+    "interconnect_circuit",
+)
 
 
 def get_pack(pack_id: str) -> DevicePackSpec:

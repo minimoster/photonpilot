@@ -164,6 +164,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("POST /worker/runs/{id}/artifacts", a.workerArtifact)
 	mux.HandleFunc("GET /worker/runs/{id}/source", a.workerSource)
 	mux.HandleFunc("GET /worker/runs/{id}/artifacts/{asset}", a.workerSource)
+	mux.HandleFunc("GET /worker/runs/{id}/upstream/{asset}", a.workerUpstream)
 	root := http.NewServeMux()
 	root.Handle("/api/", http.StripPrefix("/api", mux))
 	root.Handle("/worker/", mux)

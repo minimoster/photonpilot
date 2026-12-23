@@ -213,6 +213,10 @@ class FDTDSolverAdapter:
                     raise InterruptedError("Cancelled")
                 progress(f"FDTD trial {idx}/{len(tuples)}: {cid} ({kid})")
                 data = evaluate_surrogate(spec, vals, wls, use_l1_scipy=use_l1, nominal_values=nominals.get(cid))
+                if spec["device_pack"] == "microring_resonator":
+                    data.setdefault("extra_diagnosis", []).append(
+                        "WARNING: Avoid brute-force 3D FDTD on high-Q microring resonators; extract coupler .sparam via FDTD/EME + waveguide dispersion via MODE FDE and synthesize in INTERCONNECT."
+                    )
                 trial_outputs.append((cid, kid, data))
             return build_v2_result(
                 spec,

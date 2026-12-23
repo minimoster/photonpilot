@@ -223,6 +223,14 @@ def _build_geometry(app: Any, pack_id: str, builder_id: str, stack: dict[str, An
         _add_if_present(app, "addstructuregroup", "mzi_upper_arm", {"delta length": 0.0})
         _add_if_present(app, "addstructuregroup", "mzi_splitter", {"split ratio": 0.5})
         return 240e-6, 20e-6
+    if pack_id == "thermal_phase_shifter":
+        _add_if_present(app, "addrect", "wg_core", {"material": core_mat, "x": 0.0, "x span": w0, "y": 0.0, "y span": 200e-6, "z min": 0.0, "z max": core_z})
+        _add_if_present(app, "addrect", "heater", {"material": "TiN (Titanium Nitride)", "x": 0.0, "x span": 2.5e-6, "y": 0.0, "y span": 200e-6, "z": 1.0e-6, "z span": 0.25e-6})
+        return 12e-6, 220e-6
+    if pack_id == "microring_resonator":
+        _add_if_present(app, "addring", "ring_wg", {"material": core_mat, "x": 0.0, "y": 0.0, "radius": 15e-6, "outer radius": 15e-6 + 0.5 * w0, "inner radius": 15e-6 - 0.5 * w0, "z min": 0.0, "z max": core_z})
+        _add_if_present(app, "addstructuregroup", "coupler_1", {"gap": 200e-9, "coupling length": 4e-6, "coupling coefficient 1": 0.25})
+        return 40e-6, 40e-6
     raise ValueError(f"No passive builder registered for {pack_id}")
 
 

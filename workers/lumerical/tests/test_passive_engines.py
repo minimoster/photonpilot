@@ -242,15 +242,18 @@ class PassiveEnginesTest(unittest.TestCase):
         expected = {
             "strip_waveguide", "rib_waveguide", "waveguide_bend", "waveguide_crossing", "layer_transition",
             "y_branch", "mmi_splitter", "directional_coupler", "adiabatic_coupler", "edge_coupler_ssc",
-            "grating_coupler", "bragg_grating", "mzi_interferometer", "custom_project",
+            "grating_coupler", "bragg_grating", "mzi_interferometer",
+            "thermal_phase_shifter", "microring_resonator", "interconnect_circuit", "custom_project",
         }
         self.assertEqual(set(DEVICE_PACKS), expected)
         self.assertEqual(len(PASSIVE_PACK_IDS), 13)
-        self.assertEqual(len(list_packs()), 14)
+        self.assertEqual(len(list_packs()), 17)
         self.assertEqual(ports_for_pack("mmi_splitter", "mmi_1x2"), ("p1", "p2", "p3"))
         self.assertEqual(ports_for_pack("mmi_splitter", "mmi_2x2"), ("p1", "p2", "p3", "p4"))
         # Approved parameterized builders are registered in runner.ADAPTERS; unmapped custom_project is NOT.
         self.assertIn(("fdtd", "mmi_splitter", "mmi_1x2", "soi_220nm"), ADAPTERS)
+        self.assertIn(("heat", "thermal_phase_shifter", "air_trench_shifter", "soi_220nm"), ADAPTERS)
+        self.assertIn(("interconnect", "microring_resonator", "add_drop_ring", "soi_220nm"), ADAPTERS)
         self.assertNotIn(("fdtd", "custom_project", None, None), ADAPTERS)
 
     def test_all_passive_packs_demo_mode_both_stacks_and_passivity(self):

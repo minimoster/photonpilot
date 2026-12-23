@@ -61,16 +61,33 @@ def solve_modes(width,wl,dx=.035,extent=4.):
     if neff0<=ox:raise ValueError("no guided fundamental in EIM")
     return neff0,neff1,max(res),vec[:,0],vec[:,1]
 
-@lru_cache(maxsize=160)
-def thermal(width, length, pitch=8., step=.25):
+@lru_cache(maxsize=256)
+def thermal(
+    width,
+    length,
+    pitch=8.,
+    step=.25,
+    trench_width=0.,
+    heater_width=3.,
+    cladding_thickness=1.,
+    trench_depth=3.4,
+    ambient_k=300.,
+    heater_power_mw=None,
+    dn_dt=1.86e-4,
+    return_field=False,
+):
     np,sp,sl=deps()
     if not .1<=width<=6 or not 1<=length<=10000 or not pitch>max(width,3):raise ValueError("invalid thermal geometry")
     if not .05<=step<=.5:raise ValueError("unsupported thermal mesh")
+    if not 0.<=trench_width<=12. or not .3<=heater_width<=12. or not .1<=cladding_thickness<=4.:
+        raise ValueError("invalid heater or trench geometry")
     # Cell-centred finite volume: bottom y=-4 um at T=0, top/side
     # adiabatic (no face flux). Source integrates to 1 W/m of heater.
-    nx=math.ceil((pitch+12)/step);ny=math.ceil(6/step)
-    dx=(pitch+12)/nx;dy=6/ny
-    xs=-pitch/2-6+(np.arange(nx)+.5)*dx
+    margin=6.+max(0.,trench_width)
+    y_top=max(2.,cladding_thickness+1.)
+    nx=math.ceil((pitch+2*margin)/step);ny=math.ceil((y_top+4.)/step)
+    dx=(pitch+2*margin)/nx;dy=(y_top+4.)/ny
+    xs=-pitch/2-margin+(np.arange(nx)+.5)*dx
     ys=-4+(np.arange(ny)+.5)*dy
     xx,yy=np.meshgrid(xs,ys)
     centers=(-pitch/2,pitch/2)
@@ -79,8 +96,27 @@ def thermal(width, length, pitch=8., step=.25):
     # 220 nm silicon film, exact cell-volume fraction including partial edges.
     cores=[frac(xx,dx,c-width/2,c+width/2)*frac(yy,dy,-.11,.11) for c in centers]
     conductivity=1.38+(148.-1.38)*(cores[0]+cores[1])
-    # Fixed 3 um x 250 nm heater cross-section independent of mesh.
-    src=frac(xx,dx,centers[1]-1.5,centers[1]+1.5)*frac(yy,dy,.875,1.125)
+    if trench_width>0.:
+        # Deep air-isolation trenches (k_air = 0.026 W/m/K) flanking the heated arm
+        # without overlapping either silicon waveguide core or the heater strip.
+        clearance=max(width/2,heater_width/2)+0.5
+        inner_max_w=max(0.,pitch-width/2-clearance-0.3)
+        tw_in=min(trench_width,inner_max_w)
+        y_bot=max(-3.8,cladding_thickness-trench_depth)
+        trench_mask=np.zeros_like(conductivity)
+        if tw_in>0.05:
+            x_in_hi=centers[1]-clearance
+            x_in_lo=max(centers[0]+width/2+0.3,x_in_hi-tw_in)
+            if x_in_hi>x_in_lo:
+                trench_mask=np.maximum(trench_mask,frac(xx,dx,x_in_lo,x_in_hi)*frac(yy,dy,y_bot,y_top))
+        x_out_lo=centers[1]+clearance
+        x_out_hi=x_out_lo+trench_width
+        trench_mask=np.maximum(trench_mask,frac(xx,dx,x_out_lo,x_out_hi)*frac(yy,dy,y_bot,y_top))
+        # Preserve Si cores strictly; apply air conductivity only in cladding/BOX cells.
+        trench_mask=trench_mask*(1.-np.clip(cores[0]+cores[1],0.,1.))
+        conductivity=conductivity*(1.-trench_mask)+0.026*trench_mask
+    # Heater cross-section independent of mesh (0.25 um thick at y=cladding_thickness).
+    src=frac(xx,dx,centers[1]-heater_width/2,centers[1]+heater_width/2)*frac(yy,dy,cladding_thickness-.125,cladding_thickness+.125)
     rhs=src.ravel()/(src.sum()*dx*dy*1e-12)
     rows=[];cols=[];vals=[]
     for j in range(ny):
@@ -99,9 +135,41 @@ def thermal(width, length, pitch=8., step=.25):
     T=u.reshape(ny,nx);lo,up=(float((T*c).sum()/c.sum()) for c in cores)
     if not 0<=lo<up:raise ValueError("thermal model has invalid differential temperature")
     # Bulk coefficient approximation, unity thermal overlap, differential phase.
-    dt=1.55e-6/(2*1.86e-4*length*1e-6)
-    p=dt/(up-lo)*length*1e-6*1000
-    return dict(width_um=width,p_pi_mw=p,relative_thermal_crosstalk=lo/up,thermal_residual=float(np.linalg.norm(A@u-rhs)/np.linalg.norm(rhs)))
+    dt_pi=1.55e-6/(2*dn_dt*length*1e-6)
+    p_pi_mw=dt_pi/(up-lo)*length*1e-6*1000
+    drive_mw=float(heater_power_mw) if heater_power_mw is not None else p_pi_mw
+    w_per_m=(drive_mw*1e-3)/(length*1e-6)
+    T_k=ambient_k+T*w_per_m
+    delta_t_core=up*w_per_m
+    delta_t_adj=lo*w_per_m
+    r_th_k_per_mw=delta_t_core/max(drive_mw,1e-12)
+    # Outer lateral boundary temperature-rise ratio as heat-flux truncation indicator.
+    edge_rise=float(max(T[:,0].max(),T[:,-1].max()))
+    boundary_flux_ratio=edge_rise/max(float(T.max()),1e-12)
+    residual=float(np.linalg.norm(A@u-rhs)/np.linalg.norm(rhs))
+    out=dict(
+        width_um=width,
+        pitch_um=pitch,
+        trench_width_um=trench_width,
+        p_pi_mw=p_pi_mw,
+        relative_thermal_crosstalk=lo/up,
+        crosstalk_ratio=lo/up,
+        delta_t_core_k=delta_t_core,
+        delta_t_adjacent_k=delta_t_adj,
+        max_t_heater_k=float(T_k.max()),
+        min_t_k=float(T_k.min()),
+        r_th_k_per_mw=r_th_k_per_mw,
+        heater_power_mw=drive_mw,
+        boundary_flux_ratio=boundary_flux_ratio,
+        thermal_residual=residual,
+    )
+    if return_field:
+        out["x_m"]=(xs*1e-6).tolist()
+        out["y_m"]=(ys*1e-6).tolist()
+        out["T_K"]=T_k.tolist()
+        out["core_mask"]=cores[1].tolist()
+        out["domain_mask"]=np.ones_like(T_k).tolist()
+    return out
 
 # Explicit model assumptions, not calibrated taper/bend parameters.
 TAPER_LENGTH_UM=15.0

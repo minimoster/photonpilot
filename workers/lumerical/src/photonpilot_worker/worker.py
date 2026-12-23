@@ -113,6 +113,65 @@ class Client:
         destination.replace(source)
         return digest, source
 
+    def upstream_artifact(
+        self,
+        run_id: str,
+        worker_id: str,
+        lease_token: str,
+        asset_id: str,
+        role: str,
+        destination_dir: Path,
+        expected_sha256: str = "",
+    ) -> tuple[str, Path]:
+        if not re.fullmatch(r"[a-zA-Z0-9_-]{1,160}", asset_id):
+            raise ValueError("Unsafe upstream asset identifier")
+        expected_suffix = {"temperature_map": ".mat", "sparam_compact_model": ".sparam", "project_manifest": ".json"}.get(role)
+        if not expected_suffix:
+            raise ValueError(f"Unsupported upstream artifact role '{role}'")
+        request = urllib.request.Request(
+            self.base + f"/api/worker/runs/{run_id}/upstream/{asset_id}",
+            headers={"Authorization": f"Bearer {self.token}", "X-Worker-Id": worker_id, "X-Lease-Token": lease_token},
+        )
+        destination_dir.mkdir(parents=True, exist_ok=True)
+        part = destination_dir / f"{asset_id}.part"
+        hasher = hashlib.sha256()
+        total = 0
+        limit = int(os.environ.get("MAX_ASSET_BYTES", 256 << 20))
+        try:
+            with self.opener.open(request, timeout=30) as response, part.open("wb") as output:
+                header_hash = response.headers.get("X-Content-SHA256", "")
+                if not re.fullmatch(r"[a-fA-F0-9]{64}", header_hash):
+                    raise ValueError("Upstream artifact response is missing its SHA-256 integrity header")
+                while chunk := response.read(65536):
+                    total += len(chunk)
+                    if total > limit:
+                        raise ValueError("Upstream artifact exceeds MAX_ASSET_BYTES")
+                    hasher.update(chunk)
+                    output.write(chunk)
+                headers = Message()
+                headers["Content-Disposition"] = response.headers.get("Content-Disposition", "")
+                suffix = Path(headers.get_filename() or f"{asset_id}{expected_suffix}").suffix.lower()
+        except urllib.error.HTTPError as exc:
+            part.unlink(missing_ok=True)
+            raw = exc.read(2000).decode(errors="replace")
+            raise APIError(exc.code, f"Control plane returned {exc.code}: {raw}") from exc
+        except BaseException:
+            part.unlink(missing_ok=True)
+            raise
+        digest = hasher.hexdigest()
+        if digest != header_hash.lower():
+            part.unlink(missing_ok=True)
+            raise ValueError("Downloaded upstream artifact does not match X-Content-SHA256")
+        if expected_sha256 and digest != expected_sha256.lower():
+            part.unlink(missing_ok=True)
+            raise ValueError("Downloaded upstream artifact does not match spec pinned SHA-256")
+        if suffix != expected_suffix:
+            part.unlink(missing_ok=True)
+            raise ValueError(f"Upstream artifact extension '{suffix}' does not match role '{role}'")
+        target = destination_dir / f"{asset_id}{suffix}"
+        part.replace(target)
+        return digest, target
+
 
 def terminate_tree(process: subprocess.Popen) -> None:
     if os.name == "nt":
@@ -177,6 +236,29 @@ class Worker:
                     raise ValueError("A real existing-project run needs an uploaded source asset")
                 source_hash, source = self.client.source(run_id, self.id, lease, work_dir / "source.part")
                 (work_dir / "source-sha256.txt").write_text(source_hash + "\n", encoding="utf-8")
+            spec = run.get("spec") or {}
+            if spec.get("version") == "2.0" and spec.get("upstream_artifacts"):
+                upstream_dir = work_dir / "upstream"
+                manifest: list[dict[str, str]] = []
+                for ref in spec["upstream_artifacts"]:
+                    digest, local_path = self.client.upstream_artifact(
+                        run_id,
+                        self.id,
+                        lease,
+                        ref["asset_id"],
+                        ref["role"],
+                        upstream_dir,
+                        expected_sha256=ref.get("sha256", ""),
+                    )
+                    manifest.append({
+                        "role": ref["role"],
+                        "asset_id": ref["asset_id"],
+                        "sha256": digest,
+                        "path": str(local_path.resolve()),
+                    })
+                (upstream_dir / "manifest.json").write_text(
+                    json.dumps(manifest, allow_nan=False, indent=2), encoding="utf-8"
+                )
             job_file = work_dir / "job.json"
             result_file = work_dir / "result.json"
             result_file.unlink(missing_ok=True)
@@ -263,10 +345,10 @@ class Worker:
             self.active = None
 
     def serve(self, once: bool = False):
-        from .engines import PASSIVE_ENGINES
+        from .engines import ALL_V2_ENGINES
         from .engines.runner import ADAPTERS
         from .engines.session import probe_capabilities
-        engines = sorted(PASSIVE_ENGINES) if self.mode == "demo" else []
+        engines = sorted(ALL_V2_ENGINES) if self.mode == "demo" else []
         if self.mode == "lumerical" and ADAPTERS:
             available = probe_capabilities()["engines"]
             engines = sorted({key[0] for key in ADAPTERS if key[0] in available})
