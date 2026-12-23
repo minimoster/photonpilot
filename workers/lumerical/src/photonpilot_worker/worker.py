@@ -234,6 +234,7 @@ class Worker:
                 raise RuntimeError(payload["error"])
             if returncode != 0:
                 raise RuntimeError(f"Solver process exited {returncode}")
+            submit_result = payload["result"]
             if run.get("spec", {}).get("version") == "2.0":
                 artifacts = work_dir / "artifacts"
                 if artifacts.is_dir() and not artifacts.is_symlink():
@@ -242,8 +243,12 @@ class Worker:
                         if path.is_symlink() or not path.is_file() or path.resolve().parent != artifacts.resolve():
                             raise ValueError("Invalid artifact path")
                         refs.append(self.client.upload_artifact(run_id, self.id, lease, path))
-                    payload["result"]["produced_artifacts"] = refs
-            self.client.post(endpoint + "/complete", {**credentials, "result": payload["result"]})
+                    if refs:
+                        submit_result = {**submit_result, "produced_artifacts": refs}
+                # Per v2 contract, omit local evidence_bundle on initial submission so Go seals
+                # the canonical SHA-256 over Go's typed JSON including produced_artifacts.
+                submit_result = {k: v for k, v in submit_result.items() if k != "evidence_bundle"}
+            self.client.post(endpoint + "/complete", {**credentials, "result": submit_result})
             print(f"Completed {run_id} ({self.mode})", flush=True)
         except Exception as exc:
             if self.active is not None:
@@ -258,9 +263,10 @@ class Worker:
             self.active = None
 
     def serve(self, once: bool = False):
+        from .engines import PASSIVE_ENGINES
         from .engines.runner import ADAPTERS
         from .engines.session import probe_capabilities
-        engines = []
+        engines = sorted(PASSIVE_ENGINES) if self.mode == "demo" else []
         if self.mode == "lumerical" and ADAPTERS:
             available = probe_capabilities()["engines"]
             engines = sorted({key[0] for key in ADAPTERS if key[0] in available})

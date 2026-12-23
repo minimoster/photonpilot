@@ -131,3 +131,9 @@ FDTD, MODE, DEVICE and INTERCONNECT via bundled lumapi. CLI inspection of fresh
 FDTD, FDE, EME, varFDTD, HEAT and ONA layouts preserved all six file hashes.
 FDTD mesh accuracy and simulation time passed setnamed/getnamed readback.
 No solve, forced shutdown or solver-license release drill was performed.
+
+### M2 passive engines, v2 gates, and Device Packs A/B/C
+
+Implemented the four passive optical adapters (`mode_fde`, `mode_eme`, `mode_varfdtd`, `fdtd`), Lumerical/INTERCONNECT `.sparam` writer/passivity checker (`engines/sparam.py`), declarative passive device packs A/B/C + `custom_project` (`device_packs/`), parameterized `lumapi` builders (`soi_220nm`, `sin_400nm`, zero LLM codegen), offline deterministic `analytic-demo` surrogates (plus `open-numerical` SciPy L1 path when installed, never silently downgraded), unified v2 solver routing (`solvers/__init__.py`, `execute.py`, `worker.py`), and `physics_gates_v2.py` with live HTTP-verified Go `reviewPhysicsV2` parity.
+
+Unverified assumptions pending M6 licensed workstation baselines: native `lumapi` solve/extract method signatures (`addfde`, `addeme`, `addvarfdtd`, `addfdtd`, `findmodes`, `frequencysweep`, `setemeanalysis`, `emepropagate`, `FDTD::ports::<p>` S-matrix and expansion datasets, and `status` auto-shutoff fields) were verified against mock `lumapi` hosts only—no licensed commercial Lumerical solve was executed in M2. Native `custom_project` uploaded assets remain refused unless an explicit operator-reviewed `LUMERICAL_MAPPING_FILE` (`approved_parameters`) is provided. `.venv-physics` was not present in this checkout; default Python fallback was verified and L1 SciPy mode raises `DependencyMissing` cleanly without silently downgrading to L0. Live `.sparam` import into INTERCONNECT and `heat`/`interconnect` engines are deferred to M3.
