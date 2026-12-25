@@ -3,6 +3,7 @@ from __future__ import annotations
 import platform,random,subprocess,sys,time
 from pathlib import Path
 from photonpilot_worker.optimizer import select_promotions,suggest,suggest_vectors
+from photonpilot_worker.solvers.l1_fdms import DependencyMissing
 from .tasks import TASKS,trial,LABEL
 
 SEED=42
@@ -138,7 +139,13 @@ def run_task(t,method,seed=SEED):
             p=suggest(_score_history(rows,gated),1,seed=SEED+i,bounds=t.bounds)["candidates"]
             if not p:break
             w=p[0]["widths_um"][0]
-        _append(rows,t,w,0,t.budget)
+        try:
+            _append(rows,t,w,0,t.budget)
+        except DependencyMissing:
+            if not t.id.startswith("B6"):
+                raise
+            return {**_summary(rows,gated,t.budget), "status":"dependency_missing",
+                    "reason":"B6 thermal evaluation requires NumPy and SciPy."}
     return _summary(rows,gated,t.budget)
 
 def build_report():
@@ -168,7 +175,8 @@ def build_report():
         hits=sorted(r["first_qualified_cost"] for r in v if r["first_qualified_cost"] is not None)
         scores=[r["best_qualified_score"] for r in v if r["best_qualified_score"] is not None]
         agg[method]={"success_at_cap":len(hits)/len(v),"mean":mean(hits) if hits else None,"median":median(hits) if hits else None,"p90":hits[ceil(len(hits)*.9)-1] if hits else None,"capped_expected_cost":mean([r["first_qualified_cost"] if r["first_qualified_cost"] is not None else task.budget for r in v]),"best_score_mean":mean(scores) if scores else None,"mean_budget_utilization":mean(r["budget_utilization"] for r in v),"mean_rounds":mean(r["rounds"] for r in v)}
-    return {"suite":"mini","schema_version":"1.1","b5_seed_runs":seed_rows,"b5_statistics":agg,"status":"ok","provenance":LABEL,"disclaimer":"Synthetic optical compact-model benchmark and labelled fidelity cost proxies; B6 uses a simplified numerical steady-state heat solver when dependencies are available. No real Lumerical, chip or paid model data.",
+    incomplete=any(r["status"]=="dependency_missing" for t in records for r in t["baselines"].values())
+    return {"suite":"mini","schema_version":"1.1","b5_seed_runs":seed_rows,"b5_statistics":agg,"status":"partial" if incomplete else "ok","provenance":LABEL,"disclaimer":"Synthetic optical compact-model benchmark and labelled fidelity cost proxies; B6 uses a simplified numerical steady-state heat solver when dependencies are available. No real Lumerical, chip or paid model data.",
             "environment":{"python":platform.python_version(),"os":platform.system(),"arch":platform.machine(),"git_sha":git_sha},"seed":SEED,
             "elapsed_seconds":round(time.perf_counter()-start,4),"baselines":list(BASELINES),"tasks":records,
             "findings":{"gate_traps":blocked,"b5_first_qualified_cost":{k:b5[k].get("first_qualified_cost") for k in BASELINES[:3]}}}
