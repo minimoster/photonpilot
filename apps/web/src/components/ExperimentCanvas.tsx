@@ -388,7 +388,10 @@ function V2SMatrixView({ run, selectedCandidates, onSelectCandidate, onClearCand
   }, [seriesList, plotMode]);
 
   const plotWidth = Math.max(box.width, 280), plotHeight = Math.max(box.height, 180);
-  const left = 58, right = 18, top = 16, bottom = 40;
+  const tickLabels = scale.ticks.map(value => fmt(value, plotMode === 'linear' ? 2 : 1));
+  // The 58px gutter fits four monospace characters. Reserve space for longer reflection labels.
+  const extraChars = Math.max(4, ...tickLabels.map(label => label.length)) - 4;
+  const left = 58 + 7 * extraChars, right = 18, top = 16, bottom = 40;
   const innerWidth = plotWidth - left - right, innerHeight = plotHeight - top - bottom;
   const x = (wl: number) => left + (wl - lowX) / Math.max(highX - lowX, 1e-6) * innerWidth;
   const y = (v: number) => top + (scale.high - v) / Math.max(scale.high - scale.low, 1e-6) * innerHeight;
@@ -441,7 +444,7 @@ function V2SMatrixView({ run, selectedCandidates, onSelectCandidate, onClearCand
           <defs><clipPath id={clipId}><rect x={left} y={top} width={innerWidth} height={innerHeight} /></clipPath></defs>
           {scale.ticks.map((val, idx) => <g key={idx}>
             <line className="ec-grid-line" x1={left} x2={plotWidth - right} y1={y(val)} y2={y(val)} />
-            <text className="ec-axis-label" x={left - 8} y={y(val) + 4} textAnchor="end">{fmt(val, plotMode === 'linear' ? 2 : 1)}</text>
+            <text className="ec-axis-label" x={left - 8} y={y(val) + 4} textAnchor="end">{tickLabels[idx]}</text>
           </g>)}
           {xTicks.map((val, idx) => <g key={idx}>
             <line className="ec-grid-line vertical" x1={x(val)} x2={x(val)} y1={top} y2={plotHeight - bottom} />

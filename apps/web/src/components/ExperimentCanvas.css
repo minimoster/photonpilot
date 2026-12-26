@@ -272,6 +272,10 @@
 .experiment-canvas .ec-matrix-scroll { flex: 1; overflow: auto; border: 1px solid var(--ec-line); border-radius: 4px; scrollbar-width: thin; }
 .experiment-canvas .ec-matrix-view .ec-table-footnote { padding: 11px 0; }
 
+/* Side panels can wrap controls even on desktop. Let the readout push the drawer down. */
+.experiment-canvas .ec-chart-section:has(.ec-scrubber) { flex: 1 0 auto; }
+.experiment-canvas .ec-chart-section:has(.ec-scrubber) .ec-plot { contain: size; }
+
 @media (max-width: 1150px) {
   .experiment-canvas .ec-run-label { display: none; }
   .experiment-canvas .ec-chart-definition { display: none; }
@@ -291,9 +295,7 @@
   .experiment-canvas .ec-view-actions { gap: 3px; }
   .experiment-canvas .ec-chart-controls { gap: 7px; }
   .experiment-canvas .ec-chart-section { min-height: 412px; padding-top: 8px; }
-  /* Let wrapped controls and readouts push the drawer down without sizing from the SVG. */
-  .experiment-canvas .ec-chart-section:has(.ec-scrubber) { flex: 1 0 auto; }
-  .experiment-canvas .ec-plot { min-height: 170px; contain: size; }
+  .experiment-canvas .ec-plot { min-height: 170px; }
   .experiment-canvas .ec-legend { gap: 2px; }
   .experiment-canvas .ec-legend button { font-size: 12px; padding: 4px 5px; gap: 5px; }
   .experiment-canvas .ec-legend button i { width: 10px; }

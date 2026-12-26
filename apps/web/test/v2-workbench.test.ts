@@ -334,6 +334,24 @@ test('workerSupportsEngine and assetMatchesEngine filter by worker.engines and n
   assert.equal(assetMatchesEngine(icpAsset, 'interconnect'), true);
 });
 
+test('S-matrix reserves extra space for five-character reflection ticks without rounding them away', () => {
+  const run = makeV2Run('reflection');
+  const noop = () => {};
+  const render = () => renderToStaticMarkup(createElement(ExperimentCanvas, {
+    run, tab: 'spectra', selectedWidths: [], cornerNm: 0,
+    onTabChange: noop, onWidthsChange: noop, onCornerChange: noop, onCompare: noop, onIterate: noop, onExport: noop,
+  }));
+  const axisLeft = (html: string) => Number(/class="ec-axis-border" x="([\d.]+)"/.exec(html)?.[1]);
+  const transmission = render();
+  for (const sample of run.result!.s_matrix!) {
+    sample.outputs = { p1: [sample.wavelength_nm === 1500 ? 10 ** (-20.8 / 20) : 0.1, 0] };
+  }
+  const reflection = render();
+  assert.match(reflection, />-20\.5<\/text>/);
+  assert.match(reflection, />-20\.0<\/text>/);
+  assert.ok(axisLeft(reflection) >= axisLeft(transmission) + 6);
+});
+
 test('SSR rendering covers v2 S-matrix canvas, Mode FDE, HEAT thermal view, INTERCONNECT summary, and SpecReview v2', () => {
   const noop = () => {};
   const mmiRun = makeV2Run('r_ui_mmi');
