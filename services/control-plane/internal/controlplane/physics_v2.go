@@ -159,7 +159,7 @@ func reviewPhysicsV2(r *Result, s Spec, sourceSHA string) error {
 	}
 	if t := r.ThermalSummary; t != nil {
 		thermal = "needs_review"
-		if !t.DomainOK || !finite(t.MinK) || !finite(t.MaxK) || t.MinK <= 0 || t.MaxK < t.MinK {
+		if !t.DomainOK || !finite(t.MinK) || !finite(t.MaxK) || t.MinK <= 0 || t.MaxK < t.MinK || t.MaxK > 750 {
 			thermal = "fail"
 		}
 	}

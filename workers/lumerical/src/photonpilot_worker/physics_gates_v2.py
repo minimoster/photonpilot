@@ -308,6 +308,7 @@ def evaluate_v2(spec: dict[str, Any], result: dict[str, Any]) -> list[dict[str, 
             or not is_finite(max_k)
             or min_k <= 0
             or max_k < min_k
+            or max_k > 750.0
         ):
             thermal_status = "fail"
     gates.append(
