@@ -388,7 +388,7 @@ function V2SMatrixView({ run, selectedCandidates, onSelectCandidate, onClearCand
   }, [seriesList, plotMode]);
 
   const plotWidth = Math.max(box.width, 280), plotHeight = Math.max(box.height, 180);
-  const left = plotWidth < 500 ? 48 : 58, right = 18, top = 16, bottom = 40;
+  const left = 58, right = 18, top = 16, bottom = 40;
   const innerWidth = plotWidth - left - right, innerHeight = plotHeight - top - bottom;
   const x = (wl: number) => left + (wl - lowX) / Math.max(highX - lowX, 1e-6) * innerWidth;
   const y = (v: number) => top + (scale.high - v) / Math.max(scale.high - scale.low, 1e-6) * innerHeight;
@@ -1025,7 +1025,7 @@ function SpectraView({ run, compareRun, selectedWidths, onSelectWidth, onWidthsC
     return { low, high, ticks: Array.from({ length: Math.round((high - low) / step) + 1 }, (_, i) => low + i * step) };
   }, [curves, threshold, lowX, highX, metric]);
   const plotWidth = Math.max(box.width, 280), plotHeight = Math.max(box.height, 180);
-  const left = plotWidth < 500 ? 58 : 66, right = 24, top = 18, bottom = 43;
+  const left = 66, right = 24, top = 18, bottom = 43;
   const innerWidth = plotWidth - left - right, innerHeight = plotHeight - top - bottom;
   const x = (lambda: number) => left + (lambda - lowX) / Math.max(highX - lowX, 1e-6) * innerWidth;
   const y = (value: number) => top + (scale.high - value) / Math.max(scale.high - scale.low, 1e-6) * innerHeight;
