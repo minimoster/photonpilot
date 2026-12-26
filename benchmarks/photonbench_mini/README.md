@@ -33,3 +33,25 @@ The report captures the Python and OS environment, fixed seed and Git SHA of
 the code used to generate it. Elapsed time may vary; per-task results are
 deterministic for the same implementation and seed.
 
+
+### B5 paired gate ablation (synthetic, analytic-demo, demo_only)
+
+    python -m benchmarks.photonbench_mini.b5_paired
+
+The original mini report stays unchanged. Its optimizer spends all 700 units
+on L2, while the gated method first screens at L0/L1. That comparison mixes
+search strategy and gating. The separate JSON command runs both arms through
+the same multifidelity search with seeds 0–19, eight shared initial L0 points
+per seed, costs 1/10/100 and cap 700. Only use of physics verdicts changes
+(feasibility, promotion and acceptance). Later samples can therefore diverge.
+
+The holdout shifts the three synthetic peak centers to (1.86,174),
+(1.91,179), (1.94,181) in micrometers, fixed before evaluation. The search
+uses the same bounds and settings throughout. These are two synthetic cases
+with shared model assumptions, not independent physical validation.
+
+Each pair compares cumulative cost to the first numerically passing, safe L2.
+A hit beats a miss, equal costs or two misses tie. Off can stop on an unsafe
+numeric pass, counted as unsafe acceptance and a miss. Attempts and costs
+include screening. Success rates exclude unexecuted runs, medians include
+only hits, and pairs missing either execution are unpaired.
