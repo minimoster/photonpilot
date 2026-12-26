@@ -1,8 +1,56 @@
+import json
 import tempfile
+from unittest.mock import patch
 import unittest
 from pathlib import Path
 from benchmarks.photonbench_mini.report import markdown,write_reports
-from benchmarks.photonbench_mini.runner import build_report
+from benchmarks.photonbench_mini.runner import build_report, run_task
+from photonpilot_worker.solvers.l1_fdms import DependencyMissing
+
+
+class ThermalReportTest(unittest.TestCase):
+    def test_b6_execution_and_selection(self):
+        # Skip the unrelated 20-seed optimizer sweep in this reporting test.
+        def run(task, method, *args):
+            if task.id.startswith("B5") and args:
+                return dict(first_qualified_cost=None, cost_used=0, attempts=0,
+                            unsafe_accepted=0, trace=[])
+            return run_task(task, method, *args)
+
+        for power, verdict in [(None, "dependency_missing"), (24, "no candidate"), (20, "pass")]:
+            missing = power is None
+            def thermal(width, length):
+                if missing:
+                    raise DependencyMissing("SciPy unavailable")
+                return dict(p_pi_mw=power, relative_thermal_crosstalk=.01)
+
+            with self.subTest(verdict=verdict), patch(
+                "photonpilot_worker.solvers.l1_fdms.thermal", thermal
+            ), patch("benchmarks.photonbench_mini.runner.run_task", run):
+                report = build_report()
+                data = json.loads(json.dumps(report, allow_nan=False))
+                md = markdown(report)
+                self.assertEqual(data["status"], "partial" if missing else "ok")
+                self.assertIn("Status: " + data["status"], md)
+                task = next(t for t in data["tasks"] if t["task_id"].startswith("B6"))
+                for name, result in task["baselines"].items():
+                    row = next(s for s in md.splitlines() if s.startswith(f"| B6_") and f"| {name} |" in s)
+                    if name == "photonpilot_pi_live":
+                        self.assertEqual(result["status"], "not_run")
+                        self.assertIn("not_run", row)
+                        continue
+                    self.assertIn(f"| {verdict} |", row)
+                    self.assertEqual(result["status"], "dependency_missing" if missing else "ok")
+                    self.assertEqual(result["attempts"], 0 if missing else task["budget"])
+                    self.assertEqual(result["cost_used"], result["attempts"])
+                    self.assertEqual(len(result["trace"]), result["attempts"])
+                    self.assertEqual(result["unsafe_evaluations"], sum(not z["physics_ok"] for z in result["trace"]))
+                    self.assertEqual(result["picked"] is not None, verdict == "pass")
+                    self.assertEqual(result["first_qualified_cost"] is not None, verdict == "pass")
+                    if missing:
+                        self.assertEqual(result["unsafe_accepted"], 0)
+                        self.assertIn("SciPy", result["reason"])
+                        self.assertIn("dependency_missing", md.split("## B6:")[1])
 
 class BenchmarkTest(unittest.TestCase):
     @classmethod

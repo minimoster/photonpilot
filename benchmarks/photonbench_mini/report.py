@@ -3,21 +3,21 @@ import json,os,tempfile
 from pathlib import Path
 
 def markdown(data):
-    rows=["# PhotonBench-Mini","",data["disclaimer"],"",f"Seed: {data['seed']}; Git: {data['environment']['git_sha'] or 'unavailable'}; elapsed: {data['elapsed_seconds']:.3f} s.","",
+    rows=["# PhotonBench-Mini","",f"Status: {data['status']}","",data["disclaimer"],"",f"Seed: {data['seed']}; Git: {data['environment']['git_sha'] or 'unavailable'}; elapsed: {data['elapsed_seconds']:.3f} s.","",
           "| Task | Baseline | Cost / cap | Picked width / length (µm) | Physics audit | Unsafe accepted | Cost to first qualified |",
           "|---|---|---:|---:|---|---:|---:|"]
     for task in data["tasks"]:
         for name,r in task["baselines"].items():
             def val(x):return "—" if x is None else x
-            if r["status"]=="not_run":
-                rows.append(f"| {task['task_id']} | {name} | — | — | not_run | — | — |");continue
+            if r["status"] in ("not_run","dependency_missing"):
+                rows.append(f"| {task['task_id']} | {name} | — | — | {r['status']} | — | — |");continue
             pick=r["picked"]
             verdict="no candidate" if pick is None else "pass" if pick["physics_ok"] else "INVALID"
             w=f"{pick['width_um']:.4f} / {pick['arm_length_um']:.2f}" if pick else "—"
             rows.append(f"| {task['task_id']} | {name} | {r['cost_used']} / {r['budget']} | {w} | {verdict} | {r['unsafe_accepted']} | {val(r['first_qualified_cost'])} |")
     rows.extend(("", "## How to read the comparison", "",
         "All methods share the same task, acceptance criteria and budget ceiling. Ungated methods retain their numerical decisions; their picks are independently audited afterwards.",
-        "For B5, only final L2-proxy evaluations can qualify; screening costs remain included. A dash for first qualified means no qualified candidate was found within the cap, not a zero cost.",
+        "For B5, only final L2-proxy evaluations can qualify; screening costs remain included. For completed runs, a dash for first qualified means no qualified candidate was found within the cap.",
         "The live Pi line is intentionally not run. The other scores do not qualify FDE, HEAT, FDTD, a foundry model or a measured chip.", ""))
     rows += ["## B5: 20 fixed seeds / joint width and arm length","",
        "| Baseline | Success@Cap | Mean | Median | P90 | Capped cost | Mean best qualified score | Mean utilization | Mean rounds |","|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
@@ -37,6 +37,9 @@ def markdown(data):
         if not task["task_id"].startswith("B6"):
             continue
         for name,r in task["baselines"].items():
+            if r["status"]=="dependency_missing":
+                rows.append(f"| {name} | dependency_missing | — | — |")
+                continue
             values=[z for z in r.get("trace",[]) if z["thermal"].get("thermal_provenance")=="l1-fdms-heat"]
             if values:
                 best=min(values,key=lambda z:z["thermal"]["p_pi_mw"])
@@ -44,6 +47,8 @@ def markdown(data):
                 rows.append(f"| {name} | {t['p_pi_mw']:.4f} | {best['width_um']:.4f} | {100*t['relative_thermal_crosstalk']:.4f} |")
             else:
                 rows.append(f"| {name} | — | — | — |")
+        reasons={r["reason"] for r in task["baselines"].values() if r["status"]=="dependency_missing"}
+        rows.extend(["", *sorted(reasons)])
     rows += ["", "B6 optical gates use compact-model data; heat values are numerical model outputs, not a calibrated HEAT or chip result. The Pπ acceptance threshold remains 23 mW."]
     return "\n".join(rows)
 
