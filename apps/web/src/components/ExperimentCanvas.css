@@ -291,7 +291,9 @@
   .experiment-canvas .ec-view-actions { gap: 3px; }
   .experiment-canvas .ec-chart-controls { gap: 7px; }
   .experiment-canvas .ec-chart-section { min-height: 412px; padding-top: 8px; }
-  .experiment-canvas .ec-plot { min-height: 170px; }
+  /* Let wrapped controls and readouts push the drawer down without sizing from the SVG. */
+  .experiment-canvas .ec-chart-section:has(.ec-scrubber) { flex: 1 0 auto; }
+  .experiment-canvas .ec-plot { min-height: 170px; contain: size; }
   .experiment-canvas .ec-legend { gap: 2px; }
   .experiment-canvas .ec-legend button { font-size: 12px; padding: 4px 5px; gap: 5px; }
   .experiment-canvas .ec-legend button i { width: 10px; }
