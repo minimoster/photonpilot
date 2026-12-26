@@ -1,8 +1,13 @@
 // Run on a loaded demo in the browser console with the tree open and closed.
 // Sweep 320–1440px, including 759/760/761 and 1300/1301. Use real pointer
 // clicks at each tab center, then Home, ArrowLeft, ArrowRight and End.
+// Repeat with short and wrapping /projects errors after refreshing the demo.
 (() => {
   const toolbar = document.querySelector('.lab-toolbar');
+  const banner = document.querySelector('.lab-banner');
+  if (banner && banner.getBoundingClientRect().top < toolbar.getBoundingClientRect().bottom) {
+    throw Error('Error banner covers the toolbar');
+  }
   const tabs = [...toolbar.querySelectorAll('[role="tab"]')];
   const actions = toolbar.querySelector('.toolbar-actions').getBoundingClientRect();
   const buttons = [...toolbar.querySelectorAll('button')].filter(button => button.offsetWidth);
