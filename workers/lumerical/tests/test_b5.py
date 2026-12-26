@@ -37,7 +37,7 @@ class PairedTest(unittest.TestCase):
         from benchmarks.photonbench_mini.b5_paired import compare, outcome, summarize
         skip = outcome(run_task(replace(TASK, budget=0), B5_UNGATED))
         miss = outcome(run_task(replace(TASK, budget=8), B5_UNGATED))
-        hit = dict(miss, first_qualified_cost=166)
+        hit = dict(miss, first_qualified_cost=166, termination="success")
         self.assertEqual(compare(skip, hit), "unpaired")
         self.assertEqual(compare(miss, miss), "tie")
         self.assertEqual(compare(miss, hit), "loss")
@@ -72,6 +72,11 @@ class PairedTest(unittest.TestCase):
             faulty = run(BASELINES[2])
         for result in (off, faulty):
             self.assertEqual(result["unsafe_accepted"], 1)
+            from benchmarks.photonbench_mini.b5_paired import outcome, summarize
+            unsafe = outcome(result)
+            self.assertEqual(unsafe["termination"], "unsafe_accepted")
+            totals = summarize([unsafe])
+            self.assertEqual((totals["no_solution"], totals["success_rate"]), (0, 0))
             self.assertFalse(result["picked"]["physics_ok"])
             self.assertIsNone(result["first_qualified_cost"])
             self.assertEqual(result["trace"], gated["trace"][:result["attempts"]])
@@ -98,8 +103,49 @@ class PairedTest(unittest.TestCase):
             with patch("benchmarks.photonbench_mini.runner.trial", side_effect=error("test")):
                 with self.assertRaises(error):
                     run_task(TASK, BASELINES[2])
-        skipped = [outcome(dict(status=s, attempts=1, cost_used=1))
-                   for s in ("dependency_missing", "error", "not_run")]
-        totals = summarize([outcome(miss), *skipped])
+        spare = outcome(run_task(replace(TASK, budget=17), B5_UNGATED))
+        skip = outcome(run_task(replace(TASK, budget=0), B5_UNGATED))
+        self.assertEqual(spare["termination"], "stalled")
+        self.assertEqual(outcome(miss)["termination"], "budget_exhausted")
+        self.assertEqual((skip["status"], skip["attempts"], skip["cost_used"]), ("not_run", 0, 0))
+        failures = [outcome(dict(status=s, attempts=1, cost_used=1, reason="test"))
+                    for s in ("dependency_missing", "error")]
+        totals = summarize([outcome(miss), spare, skip, *failures])
         self.assertEqual((totals["no_solution"], totals["unexecuted"], totals["cost_used"]),
-                         (1, 3, 166))
+                         (2, 1, 166 + spare["cost_used"] + 2))
+        self.assertEqual((totals["dependency_missing"], totals["error"]), (1, 1))
+        unknown = outcome(dict(status="error", reason="unknown progress"))
+        totals = summarize([unknown, *failures])
+        self.assertIsNone(totals["attempts"])
+        self.assertIsNone(totals["cost_used"])
+        self.assertEqual(totals["known_cost_used"], 2)
+        self.assertIsNone(totals["success_rate"])
+
+    def test_pair_interruption(self):
+        from benchmarks.photonbench_mini.b5_paired import group
+        from benchmarks.photonbench_mini.runner import DependencyMissing
+
+        screen = dict(width_um=1., arm_length_um=150., proxy_level=0, score=1.,
+                      numeric_pass=False, physics_ok=True, failed_gates=[])
+        with patch("benchmarks.photonbench_mini.b5_paired.range", return_value=[0]):
+            self.assertEqual(group(replace(TASK, budget=0))["status"], "not_run")
+            with patch("benchmarks.photonbench_mini.runner.trial",
+                       side_effect=[FloatingPointError("interrupted"), screen]):
+                partial = group(replace(TASK, budget=1))
+            self.assertEqual(partial["status"], "partial")
+            self.assertEqual(partial["gated_counts"]["unpaired"], 1)
+            self.assertEqual(partial["totals"]["on"]["budget_exhausted"], 1)
+        for error, status in [(DependencyMissing, "dependency_missing"), (FloatingPointError, "error")]:
+            with patch("benchmarks.photonbench_mini.b5_paired.range", return_value=[0]), patch(
+                    "benchmarks.photonbench_mini.runner.trial",
+                    side_effect=[screen, error("interrupted"), error("before first result")]):
+                report = group(replace(TASK, budget=2))
+            self.assertEqual(report["status"], "failed")
+            self.assertEqual(report["gated_counts"]["unpaired"], 1)
+            arm = report["pairs"][0]["off"]
+            self.assertEqual((arm["status"], arm["reason"]), (status, "interrupted"))
+            self.assertEqual((arm["attempts"], arm["cost_used"]), (1, 1))
+            self.assertEqual(report["totals"]["off"]["no_solution"], 0)
+        with patch("benchmarks.photonbench_mini.runner.trial", side_effect=RuntimeError("bug")):
+            with self.assertRaisesRegex(RuntimeError, "bug"):
+                group(TASK)

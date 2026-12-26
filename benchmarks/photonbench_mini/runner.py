@@ -39,7 +39,7 @@ def _score_history(rows,gated):
 def _candidate_ids(rows,level):
     return [{"candidate_id":f"{z['width_um']:.6f}","score":z["score"],"physics_status":"screened" if z["physics_ok"] else "physically_invalid","gates":z["gates"],"fidelity_tier":TIERS[level]} for z in rows]
 
-def run_task(t,method,seed=SEED):
+def run_task(t,method,seed=SEED,*,progress=None):
     if method=="photonpilot_pi_live":
         return {"status":"not_run","reason":"No authorized live Pi model or real solver is called by this offline suite."}
     gated=method=="photonpilot_gated_multifidelity"
@@ -50,7 +50,11 @@ def run_task(t,method,seed=SEED):
         def add(x,level):
             used=rows[-1]["cumulative_cost"] if rows else 0
             if used+COST[level]>t.budget:return False
-            z=trial(t,x[0],level,length=x[1]);rows.append({**z,"cost":COST[level],"cumulative_cost":used+COST[level]});return True
+            z=trial(t,x[0],level,length=x[1])
+            rows.append({**z,"cost":COST[level],"cumulative_cost":used+COST[level]})
+            if progress is not None:
+                progress.update(attempts=len(rows), cost_used=used+COST[level])
+            return True
         def history(level,gate):
             return [{"x":[z["width_um"],z["arm_length_um"]],"score":z["score"],"physics_ok":z["physics_ok"] if gate else True} for z in rows if z["proxy_level"]==level]
         if not gated and method != B5_UNGATED:

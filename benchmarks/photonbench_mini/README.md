@@ -51,7 +51,16 @@ uses the same bounds and settings throughout. These are two synthetic cases
 with shared model assumptions, not independent physical validation.
 
 Each pair compares cumulative cost to the first numerically passing, safe L2.
-A hit beats a miss, equal costs or two misses tie. Off can stop on an unsafe
-numeric pass, counted as unsafe acceptance and a miss. Attempts and costs
-include screening. Success rates exclude unexecuted runs, medians include
-only hits, and pairs missing either execution are unpaired.
+A hit beats a miss. Equal costs or two misses tie. An unsafe admission
+ends either arm as a miss and is counted separately from no_solution.
+The latter includes budget_exhausted (exact cap) and stalled (unused
+balance, including insufficient funds for another eligible evaluation).
+
+Executed counts completed searches. Only not_run counts as unexecuted.
+Dependency failures and floating-point errors retain their reason and
+completed evaluations, including screening. They and skipped runs are
+excluded from success rates and paired comparisons. Medians use hits only.
+Attempts and cost_used sum completed evaluations across all statuses.
+Missing measurements make the corresponding total null. The known_ fields
+sum available measurements only. No cost is assigned to an unfinished trial.
+Incomplete reports exit nonzero. Unexpected exceptions propagate.
