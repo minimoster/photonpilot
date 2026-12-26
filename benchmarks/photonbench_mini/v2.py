@@ -1,4 +1,5 @@
 """Seeded offline regression suite. No native solver or empirical calibration."""
+from .report import report_environment
 from math import isfinite, log10
 from photonpilot_worker.optimizer import suggest_v2
 from photonpilot_worker.device_packs import evaluate_surrogate
@@ -7,7 +8,7 @@ from photonpilot_worker.engines.interconnect_solver import _evaluate_circuit_tri
 
 
 def run(seed=42):
-    report = dict(provenance="analytic-demo", validation_status="demo_only", seed=seed, tasks={})
+    report = dict(environment=report_environment(), provenance="analytic-demo", validation_status="demo_only", seed=seed, tasks={})
     tasks = report["tasks"]
     trap = suggest_v2([dict(name="width", bounds=[1, 3])],
                       [dict(values={"width": 2}, failed_gates=["auto_shutoff", "spectral_ripple"])],

@@ -1,9 +1,37 @@
 """Write JSON details and a readable, comparable report."""
-import json,os,tempfile
+import json,os,platform,re,subprocess,tempfile
 from pathlib import Path
 
+def report_environment():
+    root = Path(__file__).resolve().parents[2]
+    result = dict(python=platform.python_version(), os=platform.system(),
+                  os_version=platform.version() if os.name == "nt" else platform.release(),
+                  arch=platform.machine(),
+                  git_sha=None, git_dirty=None)
+
+    def git(*args):
+        return subprocess.check_output(
+            ["git", "--no-optional-locks", *args], cwd=root,
+            env={k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")},
+            stderr=subprocess.DEVNULL, timeout=5)
+
+    try:
+        # Exported sources can be nested in an unrelated checkout.
+        if git("rev-parse", "--show-prefix").strip():
+            return result
+        sha = git("rev-parse", "--verify", "HEAD^{commit}").strip()
+        if re.fullmatch(rb"[0-9a-f]{40}(?:[0-9a-f]{24})?", sha):
+            result["git_sha"] = sha.decode("ascii")
+            result["git_dirty"] = bool(git("status", "--porcelain=v1", "--untracked-files=normal"))
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return result
+
 def markdown(data):
+    env = data["environment"]
+    state = {True: "dirty", False: "clean", None: "unknown"}[env.get("git_dirty")]
     rows=["# PhotonBench-Mini","",f"Status: {data['status']}","",data["disclaimer"],"",f"Seed: {data['seed']}; Git: {data['environment']['git_sha'] or 'unavailable'}; elapsed: {data['elapsed_seconds']:.3f} s.","",
+          f"{data.get('model_source', 'unknown')} / {data.get('validation_status', 'unknown')} | Worktree: {state} | Python {env.get('python')} | {env.get('os')} {env.get('os_version', 'unknown')} {env.get('arch')}", "",
           "| Task | Baseline | Cost / cap | Picked width / length (µm) | Physics audit | Unsafe accepted | Cost to first qualified |",
           "|---|---|---:|---:|---|---:|---:|"]
     for task in data["tasks"]:
