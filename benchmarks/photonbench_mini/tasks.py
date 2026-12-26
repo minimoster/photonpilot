@@ -10,6 +10,7 @@ class Task:
     purpose:str
     bounds:tuple[float,float]=(0.9,3.0)
     budget:int=12
+    b5_centers:tuple[tuple[float,float], ...]=((2.16,193.),(2.21,198.),(2.24,200.))
 
 TASKS=(
  Task("B1_nominal_mzi_balance","Nominal ER/IL and fixed-drive width error"),
@@ -55,8 +56,7 @@ def trial(task,w,level=0,length=200):
     if kind=="B3":score=-10*m["er_change_max_db"]-.25*m["il_max_db"]
     if kind=="B4":score=m["er_min_db"]-3*m["il_max_db"]
     if kind=="B5":
-        center={0:2.16,1:2.21,2:2.24}[level]
-        length_center={0:193.,1:198.,2:200.}[level]
+        center,length_center=task.b5_centers[level]
         score=exp(-((w-center)/.14)**2-((length-length_center)/21.)**2)-.02*m["il_max_db"]
         numeric=numeric and score>=.55
     if kind=="B6":

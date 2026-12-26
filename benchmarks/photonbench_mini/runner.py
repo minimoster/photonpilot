@@ -7,6 +7,7 @@ from photonpilot_worker.solvers.l1_fdms import DependencyMissing
 from .tasks import TASKS,trial,LABEL
 
 SEED=42
+B5_UNGATED="multifidelity_no_gates"
 BASELINES=("grid_or_random","optimizer_no_gates","photonpilot_gated_multifidelity","photonpilot_pi_live")
 TIERS=("L0_analytic","L1_fast_physics","L2_high_fidelity_lumerical")
 COST=(1,10,100)
@@ -46,30 +47,32 @@ def run_task(t,method,seed=SEED):
             z=trial(t,x[0],level,length=x[1]);rows.append({**z,"cost":COST[level],"cumulative_cost":used+COST[level]});return True
         def history(level,gate):
             return [{"x":[z["width_um"],z["arm_length_um"]],"score":z["score"],"physics_ok":z["physics_ok"] if gate else True} for z in rows if z["proxy_level"]==level]
-        if not gated:
+        if not gated and method != B5_UNGATED:
             for i in range(t.budget//100):
                 if method=="grid_or_random":x=[rng.uniform(*t.bounds),rng.uniform(100,260)]
                 else:x=suggest_vectors(history(2,False),1,bounds,seed+i)[0]["x"]
                 add(x,2)
             return _summary(rows,False,t.budget)
+        def allowed(z):
+            return not gated or z["physics_ok"]
         def xy(z):return [z["width_um"],z["arm_length_um"]]
         def remaining():return t.budget-(rows[-1]["cumulative_cost"] if rows else 0)
         def ranked(level):
-            bad={tuple(xy(z)) for z in rows if not z["physics_ok"]}
-            return sorted((z for z in rows if z["proxy_level"]==level and z["physics_ok"] and tuple(xy(z)) not in bad),key=_rank)
+            bad={tuple(xy(z)) for z in rows if not allowed(z)}
+            return sorted((z for z in rows if z["proxy_level"]==level and allowed(z) and tuple(xy(z)) not in bad),key=_rank)
         def seen(x,level):return any(xy(z)==x for z in rows if z["proxy_level"]==level)
         def proposal(level,center=None,radius=.08):
             # Include invalid observations from all fidelities in feasibility.
-            h={tuple(z["x"]):z for z in history(level,True)}
+            h={tuple(z["x"]):z for z in history(level,gated)}
             for z in rows:
                 x=xy(z)
-                if not z["physics_ok"]:
+                if not allowed(z):
                     h[tuple(x)]={"x":x,"score":z["score"],"physics_ok":False}
             h=list(h.values())
             # Finite model window, preserving all invalid observations and the
             # most informative safe points when a long failed search exhausts budget.
             if len(h)>64:
-                bad=[z for z in h if not z["physics_ok"]]
+                bad=[z for z in h if not allowed(z)]
                 good=sorted((z for z in h if z["physics_ok"]),key=lambda z:-z["score"])
                 h=(bad+good)[:64]
             p=suggest_vectors(h,1,bounds,seed+len(rows),local_center=center,local_radius=radius)
@@ -103,7 +106,7 @@ def run_task(t,method,seed=SEED):
             eligible=[z for z in ranked(1) if z["score"]>=.45 and not seen(xy(z),2)]
             if remaining()>=100 and eligible:
                 add(xy(eligible[0]),2)
-                qualified=rows[-1]["physics_ok"] and rows[-1]["numeric_pass"]
+                qualified=allowed(rows[-1]) and rows[-1]["numeric_pass"]
             # Near misses are refined with high-fidelity observations, not
             # counted as successes or silently accepted.
             if not qualified and remaining()>=100:
@@ -112,7 +115,7 @@ def run_task(t,method,seed=SEED):
                     x=proposal(2,xy(safe2[0]),.045)
                     if x is not None and not seen(x,2):
                         add(x,2)
-                        qualified=rows[-1]["physics_ok"] and rows[-1]["numeric_pass"]
+                        qualified=allowed(rows[-1]) and rows[-1]["numeric_pass"]
             if qualified:break
             # After exhausted/failed promotions, feed observations back into
             # exploration, reserving the next L2's cost at all times.
@@ -122,12 +125,12 @@ def run_task(t,method,seed=SEED):
                 if x is None or seen(x,0):break
                 add(x,0)
             if len(rows)==before:
-                # Last affordable evaluation: only physically screened L1 candidates.
+                # Last affordable evaluation: only eligible L1 candidates.
                 if eligible and remaining()>=100 and not seen(xy(eligible[0]),2):
                     add(xy(eligible[0]),2)
-                    qualified=rows[-1]["physics_ok"] and rows[-1]["numeric_pass"]
+                    qualified=allowed(rows[-1]) and rows[-1]["numeric_pass"]
                 else:break
-        final=_summary([z for z in rows if z["proxy_level"]==2],True,t.budget)
+        final=_summary([z for z in rows if z["proxy_level"]==2],gated,t.budget)
         final.update(cost_used=sum(z["cost"] for z in rows),attempts=len(rows),unsafe_evaluations=sum(not z["physics_ok"] for z in rows),trace=rows,rounds=rounds)
         return final
     # Identical three fixed initial widths, then compare search choices.
