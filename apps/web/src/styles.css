@@ -98,10 +98,10 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-he
 .lab-brand strong { font-size: 18px; font-weight: 650; letter-spacing: -.03em; }
 .toolbar-divider { height: 18px; width: 1px; margin: 0 4px; background: var(--line); flex-shrink: 0; }
 .toolbar-context { min-width: 0; max-width: 190px; display: flex; align-items: center; gap: 9px; color: var(--muted); flex: 0 1 auto; font-size: 12px; }
-.toolbar-context > span:first-child { flex-shrink: 0; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toolbar-context > span:first-child { flex-shrink: 1; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .toolbar-context strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--text); }
 .context-separator { color: var(--subtle); }
-.lab-view-switch { display: flex; align-self: stretch; align-items: stretch; justify-content: flex-start; min-width: 0; gap: 3px; flex: 1; }
+.lab-view-switch { display: flex; align-self: stretch; align-items: stretch; justify-content: flex-start; min-width: max-content; gap: 3px; flex: 1; }
 .lab-view-switch > button { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 11px; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .lab-view-switch > button:hover { background: var(--surface); color: var(--text); }
 .lab-view-switch > button[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--text); }
@@ -454,11 +454,17 @@ input::placeholder, textarea::placeholder { color: var(--subtle); }
 .command-footer > span:last-child { margin-left: auto; }
 .command-footer kbd { font-size: 10px; }
 
+/* Keep the canvas tabs clear of the actions and above both overlay panels. */
+@media (max-width: 1300px) {
+  .lab-app { --toolbar-height: 80px; }
+  .lab-toolbar { flex-wrap: wrap; row-gap: 0; height: var(--toolbar-height); min-height: var(--toolbar-height); }
+  .lab-view-switch { order: 1; flex: 0 0 100%; min-width: 0; justify-content: center; }
+}
 @media (max-width: 1179px) {
   .lab-layout { --pi-width: 32px; }
-  .pi-panel { position: fixed; top: 56px; bottom: 29px; right: 0; width: 340px; z-index: 60; box-shadow: -16px 0 45px #0004; }
+  .pi-panel { position: fixed; top: var(--toolbar-height); bottom: 29px; right: 0; width: 340px; z-index: 60; box-shadow: -16px 0 45px #0004; }
   .pi-toolbar-toggle { display: inline-flex; }
-  .pi-scrim { display: block; position: fixed; inset: 56px 0 29px; background: #05090f80; z-index: 59; }
+  .pi-scrim { display: block; position: fixed; inset: var(--toolbar-height) 0 29px; background: #05090f80; z-index: 59; }
 }
 @media (max-width: 1000px) {
   .toolbar-search > span, .toolbar-context, .task-capsule-name { display: none; }
@@ -466,13 +472,12 @@ input::placeholder, textarea::placeholder { color: var(--subtle); }
 }
 @media (max-width: 759px) {
   .lab-layout, .tree-collapsed .lab-layout, .pi-collapsed .lab-layout { --tree-width: 0px; --pi-width: 0px; }
-  .experiment-sidebar { position: fixed; top: 50px; bottom: 29px; left: 0; width: 240px; z-index: 60; box-shadow: 16px 0 45px #0004; }
-  .tree-scrim { display: block; position: fixed; inset: 50px 0 29px; background: #05090f80; z-index: 59; }
+  .experiment-sidebar { position: fixed; top: var(--toolbar-height); bottom: 29px; left: 0; width: 240px; z-index: 60; box-shadow: 16px 0 45px #0004; }
+  .tree-scrim { display: block; position: fixed; inset: var(--toolbar-height) 0 29px; background: #05090f80; z-index: 59; }
   .sidebar-close { display: inline-flex; }
   .pi-rail { display: none; }
-  .pi-panel { max-width: calc(100vw - 30px); top: 50px; }
-  .pi-scrim { top: 50px; }
-  .lab-toolbar { padding: 0 8px; gap: 6px; min-height: 50px; height: 50px; }
+  .pi-panel { max-width: calc(100vw - 30px); }
+  .lab-toolbar { padding: 0 8px; column-gap: 6px; }
   .lab-brand { gap: 5px; }
   .lab-brand strong { font-size: 15px; }
   .lab-brand svg { width: 25px; height: 24px; }
@@ -489,8 +494,11 @@ input::placeholder, textarea::placeholder { color: var(--subtle); }
   .task-dock { padding: 6px 8px; gap: 6px; }
   .task-capsule { gap: 6px; padding: 6px 7px; }
 }
+@media (max-width: 480px) {
+  .lab-brand strong, .lab-view-switch > button > svg { display: none; }
+  .lab-view-switch > button { flex: 1; padding: 0 2px; }
+}
 @media (max-width: 400px) {
-  .toolbar-actions > button[aria-label="刷新数据"] { display: none; }
   .status-current { max-width: 125px; }
   .compare-option { flex-wrap: wrap; }
   .compare-option > .status { margin-left: 27px; }
