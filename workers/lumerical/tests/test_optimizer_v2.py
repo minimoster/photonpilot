@@ -31,3 +31,32 @@ class TestOptimizerV2(unittest.TestCase):
         for row in tasks["V4_air_trench_thermal_pareto"]["feasible_front"]:
             self.assertLessEqual(row["metrics"]["p_pi_mw"],23)
             self.assertLessEqual(row["metrics"]["crosstalk_pct"],3.6)
+
+    def test_v4_heat_evidence(self):
+        report = execute_bench("v2")
+        self.assertEqual((report["provenance"], report["validation_status"]), ("analytic-demo", "demo_only"))
+        task = report["tasks"]["V4_air_trench_thermal_pareto"]
+        rows = task["trials"]
+        self.assertEqual(len(rows), 10)
+        self.assertEqual([i for i, r in enumerate(rows) if r["heat_status"] == "failed"], [0, 3])
+        for i, row in enumerate(rows):
+            self.assertEqual(row["metrics"]["boundary_flux_ratio"] > .05, i in (0, 3))
+            self.assertEqual(row["heat_status"], "failed" if i in (0, 3) else "passed")
+            self.assertEqual("boundary_flux_sensitivity" in str(row["heat_issues"]), i in (0, 3))
+        self.assertEqual(task["feasible_front"], [rows[6], rows[9]])
+
+    def test_v4_boundary_admission(self):
+        from unittest.mock import patch
+        from benchmarks.photonbench_mini import v2
+        data = dict(p_pi_mw=10, crosstalk_pct=1, max_t_heater_k=330, min_t_k=300,
+                    delta_t_core_k=20, r_th_k_per_mw=2)
+        for ratio, status in ((.049, "passed"), (.05, "passed"), (.050001, "failed"),
+                              (None, "missing_evidence")):
+            trial = dict(data)
+            if ratio is not None:
+                trial["boundary_flux_ratio"] = ratio
+            with self.subTest(ratio=ratio), patch.object(v2, "_solve_2d_fvm_demo", return_value=trial):
+                task = v2.run()["tasks"]["V4_air_trench_thermal_pareto"]
+                self.assertEqual({r["heat_status"] for r in task["trials"]}, {status})
+                self.assertEqual(bool(task["feasible_front"]), status == "passed")
+                self.assertEqual(task["passed"], status == "passed")

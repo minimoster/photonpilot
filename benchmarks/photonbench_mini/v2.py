@@ -1,8 +1,8 @@
 """Seeded offline regression suite. No native solver or empirical calibration."""
-from math import log10
+from math import isfinite, log10
 from photonpilot_worker.optimizer import suggest_v2
 from photonpilot_worker.device_packs import evaluate_surrogate
-from photonpilot_worker.engines.heat_solver import _solve_2d_fvm_demo
+from photonpilot_worker.engines.heat_solver import _solve_2d_fvm_demo, check_heat_physics_gates
 from photonpilot_worker.engines.interconnect_solver import _evaluate_circuit_trial
 
 
@@ -40,14 +40,31 @@ def run(seed=42):
     search("V3_grating_coupler_pitch_duty","mode_varfdtd",dict(pitch=[594,616],duty_cycle=[.4,.6]),
            dict(loss=("lte",4)),lambda x:passive("grating_coupler","mode_varfdtd",x))
 
+    heat_fields = ("boundary_flux_ratio", "max_t_heater_k", "min_t_k",
+                   "r_th_k_per_mw", "delta_t_core_k", "p_pi_mw")
+
     def thermal(x):
         data = _solve_2d_fvm_demo(**x,waveguide_width_um=.5,heater_width_um=2,
             cladding_thickness_um=2,heater_length_um=200,heater_power_mw=None,
             builder_id="air_trench_shifter",stack_id="soi_220nm")
-        return {k:data[k] for k in ("p_pi_mw","crosstalk_pct")}
+        return {k: data[k] for k in (*heat_fields, "crosstalk_pct")
+                if data.get(k) is not None and isfinite(data[k])}
 
     search("V4_air_trench_thermal_pareto","heat",dict(pitch_um=[6,14],trench_width_um=[.1,4]),
            dict(p_pi_mw=("lte",23),crosstalk_pct=("lte",3.6)),thermal)
+    # Audit the fixed trajectory after search. Feeding boundary failures into
+    # suggest_v2 would stop the second batch with fix_setup.
+    task = tasks["V4_air_trench_thermal_pareto"]
+    for row in task["trials"]:
+        missing = [k for k in heat_fields if k not in row["metrics"]]
+        if missing:
+            row.update(heat_status="missing_evidence", heat_issues=missing)
+            continue
+        ok, issues = check_heat_physics_gates(row["metrics"])
+        row.update(heat_status="passed" if ok else "failed", heat_issues=issues)
+    task["feasible_front"] = [r for r in task["feasible_front"] if r["heat_status"] == "passed"]
+    task["passed"] = bool(task["feasible_front"])
+
     ring = dict(device_pack="microring_resonator",engine="interconnect",project_source={})
     search("V5_microring_critical_coupling_circuit","interconnect",
            dict(radius_um=[35,50],coupling_gap_nm=[270,440]),dict(extinction_ratio_db=("gte",10)),
