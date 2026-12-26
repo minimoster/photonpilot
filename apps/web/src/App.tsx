@@ -43,10 +43,28 @@ const mergeRuns = (incoming: Run[], existing: Run[], projectID: string) => {
 export default function App() {
   const [theme, setTheme] = useState<Theme>(() => readPreference('photonpilot-theme', 'dark') === 'light' ? 'light' : 'dark');
   const [treeOpen, setTreeOpen] = useState(() => window.innerWidth >= 760);
-  const [piOpen, setPiOpen] = useState(() => window.innerWidth >= 1180 && readPreference('photonpilot-pi-open', 'true') !== 'false');
+  const [piOpen, setPiVisible] = useState(() => window.innerWidth >= 1180 && readPreference('photonpilot-pi-open', 'true') !== 'false');
   const [screen, setScreen] = useState<Screen>('run');
   const [narrow, setNarrow] = useState(() => window.innerWidth < 760);
   const [tab, setTab] = useState<CanvasTab>('spectra');
+  const treeToggle = useRef<HTMLButtonElement>(null);
+  const piToggle = useRef<HTMLButtonElement>(null);
+  const setPiOpen = (open: boolean) => {
+    if (open && narrow) setTreeOpen(false);
+    setPiVisible(open);
+  };
+  const toggleTree = () => {
+    if (!treeOpen && narrow) setPiVisible(false);
+    setTreeOpen(!treeOpen);
+  };
+  const closeTree = () => {
+    setTreeOpen(false);
+    treeToggle.current?.focus();
+  };
+  const closePi = () => {
+    setPiVisible(false);
+    piToggle.current?.focus();
+  };
   const [dialog, setDialog] = useState<Dialog>(null);
   const [commandOpen, setCommandOpen] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -103,11 +121,14 @@ export default function App() {
         event.preventDefault();
         if (!dialog && !composerSeed) { if (narrow) setTreeOpen(false); setCommandOpen(previous => !previous); }
       }
-      if (event.key === 'Escape' && !dialog && !composerSeed && !commandOpen && narrow) setTreeOpen(false);
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229 ||
+          event.repeat || dialog || commandOpen || document.querySelector('dialog[open]')) return;
+      if (piOpen && window.matchMedia('(max-width:1179px)').matches) closePi();
+      else if (treeOpen && narrow) closeTree();
     };
     window.addEventListener('keydown', handle);
     return () => window.removeEventListener('keydown', handle);
-  }, [dialog, composerSeed, commandOpen, narrow]);
+  }, [dialog, composerSeed, commandOpen, narrow, piOpen, treeOpen]);
   useEffect(() => { setSelectedWidths([]); setCornerNm(0); }, [selectedRun?.id]);
   useEffect(() => {
     if (isSpecV2(selectedRun?.spec)) return;
@@ -321,8 +342,8 @@ export default function App() {
     { id: 'fields', label: '模式与光场 / 热路汇总', group: '视图', icon: Focus, run: () => { setScreen('run'); setTab('fields'); } },
     { id: 'matrix', label: '参数矩阵', group: '视图', icon: Grid2X2, run: () => { setScreen('run'); setTab('matrix'); } },
     { id: 'theme', label: theme === 'dark' ? '切换到 Light 主题' : '切换到 Lab Dark 主题', group: '设置', icon: theme === 'dark' ? Sun : Moon, run: () => setTheme(value => value === 'dark' ? 'light' : 'dark') },
-    { id: 'pi', label: piOpen ? '收起 Pi 面板' : '打开 Pi 面板', group: '设置', icon: Sparkles, run: () => setPiOpen(value => !value) },
-    { id: 'tree', label: treeOpen ? '收起实验谱系' : '打开实验谱系', group: '设置', icon: PanelLeft, run: () => setTreeOpen(value => !value) },
+    { id: 'pi', label: piOpen ? '收起 Pi 面板' : '打开 Pi 面板', group: '设置', icon: Sparkles, run: () => setPiOpen(!piOpen) },
+    { id: 'tree', label: treeOpen ? '收起实验谱系' : '打开实验谱系', group: '设置', icon: PanelLeft, run: toggleTree },
     { id: 'environment', label: '查看执行环境', group: '设置', icon: SlidersHorizontal, run: () => setDialog('environment') },
     { id: 'token', label: '配置控制面访问令牌', group: '设置', icon: Settings2, run: () => setDialog('token') },
     { id: 'refresh', label: '刷新工作台数据', group: '设置', icon: RefreshCw, run: refresh },
@@ -335,7 +356,7 @@ export default function App() {
 
   return <div className={'lab-app' + (!treeOpen ? ' tree-collapsed' : '') + (!piOpen ? ' pi-collapsed' : '')} data-theme={theme}>
     <header className="lab-toolbar">
-      <button className="icon-button tree-toggle" onClick={() => setTreeOpen(value => !value)} aria-label={treeOpen ? '收起实验谱系' : '打开实验谱系'} aria-expanded={treeOpen}><PanelLeft size={17} /></button>
+      <button ref={treeToggle} className="icon-button tree-toggle" onClick={toggleTree} aria-label={treeOpen ? '收起实验谱系' : '打开实验谱系'} aria-expanded={treeOpen}><PanelLeft size={17} /></button>
       <div className="lab-brand"><Waves size={23} /><strong>PhotonPilot</strong></div>
       <span className="toolbar-divider" />
       <div className="toolbar-context"><span>{project?.name || '光子实验工作台'}</span>{selectedRun && <><ChevronSeparator /><strong title={selectedRun.title}>{selectedRun.title}</strong></>}</div>
@@ -357,11 +378,11 @@ export default function App() {
         <button className="icon-button" onClick={refresh} disabled={loading} aria-label="刷新数据" title="刷新数据"><RefreshCw size={15} className={loading ? 'spin' : undefined} /></button>
         <button className="icon-button theme-toggle" onClick={() => setTheme(value => value === 'dark' ? 'light' : 'dark')} aria-label={theme === 'dark' ? '切换到浅色主题' : '切换到深色主题'} title={theme === 'dark' ? 'Light' : 'Lab Dark'}>{theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}</button>
         <button className="icon-button connection-settings" onClick={() => setDialog('token')} aria-label="连接设置" title="连接设置"><Settings2 size={16} /></button>
-        <button className={'icon-button pi-toolbar-toggle' + (piOpen ? ' active' : '')} onClick={() => setPiOpen(value => !value)} aria-label={piOpen ? '收起 Pi 面板' : '打开 Pi 面板'} aria-expanded={piOpen}><Sparkles size={17} /></button>
+        <button ref={piToggle} className={'icon-button pi-toolbar-toggle' + (piOpen ? ' active' : '')} onClick={() => setPiOpen(!piOpen)} aria-label={piOpen ? '收起 Pi 面板' : '打开 Pi 面板'} aria-expanded={piOpen}><Sparkles size={17} /></button>
       </div>
     </header>
     <div className="lab-layout">
-      {treeOpen && <><button className="pane-scrim tree-scrim" onClick={() => setTreeOpen(false)} aria-label="关闭实验谱系" /><ExperimentTree projects={projects} projectID={projectID} runs={runs} runID={selectedRun?.id} compareID={compareID} assets={assets} connected={connected} loading={loading || projectLoading} busy={!!busy} onProject={selectProject} onSelect={selectRun} onNew={openNewPlan} onDerive={derive} onCompare={showCompare} onNewProject={() => setDialog('project')} onUpload={openUpload} onDownload={downloadAsset} onAssets={() => setDialog('assets')} onClose={() => setTreeOpen(false)} audit={screen === 'audit'} onAudit={() => navigate('audit')} /></>}
+      {treeOpen && <><button className="pane-scrim tree-scrim" onClick={closeTree} aria-label="关闭实验谱系" /><ExperimentTree projects={projects} projectID={projectID} runs={runs} runID={selectedRun?.id} compareID={compareID} assets={assets} connected={connected} loading={loading || projectLoading} busy={!!busy} onProject={selectProject} onSelect={selectRun} onNew={openNewPlan} onDerive={derive} onCompare={showCompare} onNewProject={() => setDialog('project')} onUpload={openUpload} onDownload={downloadAsset} onAssets={() => setDialog('assets')} onClose={closeTree} audit={screen === 'audit'} onAudit={() => navigate('audit')} /></>}
       <main className="lab-main" aria-label="实验分析画布">
         {screen === 'audit' ? (
           <PowerAuditPage assets={assets} disabled={!connected || !!busy || loading || projectLoading} onUpload={importPowers} projectName={project?.name} onBack={() => navigate('run')} />
@@ -389,8 +410,8 @@ export default function App() {
         {screen !== 'audit' && <TaskDock runs={runs} onSelect={id => { setScreen('run'); setRunID(id); setTab('spectra'); setPiOpen(true); }} />}
         {(loading || projectLoading) && !selectedRun && screen !== 'audit' && <div className="canvas-loading" role="status"><LoaderCircle size={22} className="spin" /><span>正在连接实验工作台…</span></div>}
       </main>
-      {piOpen && <button className="pane-scrim pi-scrim" onClick={() => setPiOpen(false)} aria-label="关闭 Pi 面板" />}
-      <PiPanel key={projectID || 'new-project'} hidden={!piOpen} run={selectedRun} assets={assets} runtimes={runtimes} workers={workers} events={eventStream.events} eventsConnected={eventStream.connected} eventsFinished={eventStream.finished} connected={connected} busy={!!busy} seed={composerSeed} onCreate={createPlan} onApprove={approvePlan} onCancel={() => void cancelRun()} onIterate={iterate} onEnvironment={() => setDialog('environment')} onUpload={openUpload} onCommand={() => setCommandOpen(true)} onClose={() => setPiOpen(false)} />
+      {piOpen && <button className="pane-scrim pi-scrim" onClick={closePi} aria-label="关闭 Pi 面板" />}
+      <PiPanel key={projectID || 'new-project'} hidden={!piOpen} run={selectedRun} assets={assets} runtimes={runtimes} workers={workers} events={eventStream.events} eventsConnected={eventStream.connected} eventsFinished={eventStream.finished} connected={connected} busy={!!busy} seed={composerSeed} onCreate={createPlan} onApprove={approvePlan} onCancel={() => void cancelRun()} onIterate={iterate} onEnvironment={() => setDialog('environment')} onUpload={openUpload} onCommand={() => setCommandOpen(true)} onClose={closePi} />
       {!piOpen && <aside className="pi-rail"><button className="icon-button" onClick={() => setPiOpen(true)} aria-label="展开 Pi 副驾驶" title="展开 Pi 副驾驶"><PanelRightOpen size={16} /></button><button className="pi-rail-label" onClick={() => setPiOpen(true)}><Sparkles size={15} />Pi 副驾驶{reviewCount > 0 && <b>{reviewCount}</b>}</button></aside>}
     </div>
     <footer className="lab-statusbar">
