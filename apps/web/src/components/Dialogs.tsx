@@ -6,7 +6,7 @@ import { ENGINE_META, isSpecV2, isWorkerOnline } from '../types';
 import { getToken, setToken } from '../api';
 import { formatBytes, formatTime, StatusBadge } from './RunStatus';
 
-export const exampleRequest = '比较 1.35、1.5、1.75、2 μm 四种 MZI 干涉臂宽度。干涉臂长 200 μm，波段 1500–1600 nm，TE0 输入。分别计算名义和单臂 ±10 nm 工况，保持名义驱动不变。名义最差 ER 目标 30 dB，最大 ER 变化不超过 5 dB，名义插损不超过 1 dB。';
+export const exampleRequest = '比较 1.35、1.5、1.75、2 μm 四种 MZI 干涉臂宽度。干涉臂长 200 μm，波段 1500–1600 nm，TE0 输入。分别计算名义和单臂 ±10 nm 工况，保持名义驱动不变。名义最低对比度目标 30 dB，最大对比度变化不超过 5 dB，名义插损不超过 1 dB。';
 
 export function Modal({ title, subtitle, onClose, children, wide = false }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -52,10 +52,12 @@ export function GuideDialog({ onClose }: { onClose: () => void }) {
         <li>生成待审计划后，在审核卡中编辑候选参数表、工艺角点、白名单求解器设置与目标，确认后由 Go 排队执行。</li>
         <li>在画布查看 S 参数（dB / 线性 / 相位 / 群延时）、损耗预算分解、模式色散、热光与电路汇总、Pareto 权衡及两级诊断卡，并一键采纳建议派生下一轮待审实验。</li>
       </ol>
+      <h3>复核外部光谱</h3>
+      <p>打开左侧“光谱复核”，下载 MMI 或 MZI 示例 CSV。按表头填入线性功率，上传后可查看最差波长、缺失采样与数值门槛。复核只读取文件，不创建计算任务。</p>
       <h3>键盘与历史对比</h3>
       <p>Cmd / Ctrl + K 打开指令栏，Escape 关闭。按住 Cmd / Ctrl 点击另一项实验可设为比较基线；跨引擎或不同网格的运行仅展示参考，不计算非法差值。</p>
       <h3>科学诚实与结果来源</h3>
-      <p>所有合成结果均明确标为 <code>analytic-demo</code> / <code>DEMO ONLY</code>；开源数值与原生 Lumerical 结果保留 <code>needs_review</code> 直到完成独立物理收敛验证。物理门禁否决时仍保留原始光谱供排错，且不计入达标或 Pareto 最优。</p>
+      <p>所有合成结果均明确标为 <code>analytic-demo</code> / <code>DEMO ONLY</code>；开源数值、外部导入与原生 Lumerical 结果保留 <code>needs_review</code> 直到完成独立物理收敛验证。物理门禁否决时仍保留原始光谱供排错，且不计入达标或 Pareto 最优。</p>
     </div>
     <footer className="modal-actions"><button className="button button-primary" onClick={onClose}>返回工作台</button></footer>
   </Modal>;

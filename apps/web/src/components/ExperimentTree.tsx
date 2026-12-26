@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight, Circle, CircleCheck, CircleDashed, FileText, FolderOpen, GitBranch, GitCompareArrows, LoaderCircle, Plus, Search, Upload, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, Circle, CircleCheck, CircleDashed, FileText, FileChartColumn, FolderOpen, GitBranch, GitCompareArrows, LoaderCircle, Plus, Search, Upload, X } from 'lucide-react';
 import type { Asset, Project, Run } from '../types';
 import { ENGINE_META, isSpecV2, statusNames } from '../types';
 import { formatBytes, formatTime } from './RunStatus';
@@ -24,6 +24,8 @@ interface Props {
   onDownload: (asset: Asset) => void;
   onAssets: () => void;
   onClose: () => void;
+  audit: boolean;
+  onAudit: () => void;
 }
 
 export default function ExperimentTree(props: Props) {
@@ -61,6 +63,14 @@ export default function ExperimentTree(props: Props) {
   }, [props.runID]);
   const toggle = (id: string) => setCollapsed(previous => { const next = new Set(previous); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   return <aside className="experiment-sidebar" aria-label="实验谱系与项目资料">
+    <nav aria-label="项目操作" className="project-actions">
+      <button aria-current={!props.audit && !props.runID ? 'page' : undefined} onClick={props.onNew}>
+        <Plus size={17} />新建实验
+      </button>
+      <button aria-current={props.audit ? 'page' : undefined} onClick={props.onAudit}>
+        <FileChartColumn size={17} />光谱复核
+      </button>
+    </nav>
     <header className="pane-heading"><h2>实验谱系</h2><div><button className="icon-button" onClick={props.onNew} aria-label="新建实验计划" title="新建实验计划" disabled={!props.connected}><Plus size={16} /></button><button className="icon-button" onClick={props.onCompare} aria-label="比较实验" title="选择比较基线" disabled={props.runs.length < 2}><GitCompareArrows size={16} /></button><button className="icon-button sidebar-close" onClick={props.onClose} aria-label="收起实验谱系"><X size={16} /></button></div></header>
     <div className="tree-project"><label htmlFor="project-select">项目</label><div className="select-wrap"><select id="project-select" value={props.projectID} onChange={event => { setCollapsed(new Set()); setQuery(''); props.onProject(event.target.value); }}><option value="" disabled>{props.projects.length ? '选择项目' : '尚未创建项目'}</option>{props.projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}</select><ChevronDown size={13} /></div><button className="icon-button" onClick={props.onNewProject} aria-label="创建研究项目" title="创建研究项目" disabled={!props.connected}><Plus size={14} /></button></div>
     <label className="tree-search"><Search size={13} /><input aria-label="搜索当前项目实验" value={query} onChange={event => setQuery(event.target.value)} placeholder="查找实验…" />{query && <button className="icon-button" onClick={() => setQuery('')} aria-label="清空搜索"><X size={12} /></button>}</label>

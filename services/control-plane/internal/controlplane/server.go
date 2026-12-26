@@ -146,6 +146,8 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /projects/{id}/assets", a.listAssets)
 	mux.HandleFunc("POST /projects/{id}/assets", a.uploadAsset)
 	mux.HandleFunc("GET /assets/{id}/content", a.downloadAsset)
+	mux.HandleFunc("GET /assets/{id}/power-audit", a.auditPowerAsset)
+	mux.HandleFunc("GET /power-audits/examples/{device}", a.examplePowerAudit)
 	mux.HandleFunc("GET /projects/{id}/runs", a.listRuns)
 	mux.HandleFunc("POST /projects/{id}/runs", a.createRun)
 	mux.HandleFunc("GET /runs/{id}", a.getRun)

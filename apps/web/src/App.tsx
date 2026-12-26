@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, BookOpen, Check, Download, Focus, FolderPlus, GitBranch, GitCompareArrows, Grid2X2, LoaderCircle, Moon, Network, PanelLeft, PanelRightOpen, Plus, RefreshCw, Search, Settings2, SlidersHorizontal, Sparkles, Sun, Upload, Waves, Wifi, WifiOff, X } from 'lucide-react';
+import { Activity, BookOpen, Check, Download, FileChartColumn, Focus, FolderPlus, GitBranch, GitCompareArrows, Grid2X2, LoaderCircle, Moon, Network, PanelLeft, PanelRightOpen, Plus, RefreshCw, Search, Settings2, SlidersHorizontal, Sparkles, Sun, Upload, Waves, Wifi, WifiOff, X } from 'lucide-react';
 import { api, APIError, download, post } from './api';
 import type { ArtifactRef, Asset, CreateRun, Project, Run, RuntimeStatus, Spec, WorkerStatus } from './types';
 import { ENGINE_META, isActive, isPending, isSpecV2, statusNames, workerSupportsEngine } from './types';
@@ -9,6 +9,8 @@ import ExperimentTree from './components/ExperimentTree';
 import TaskDock from './components/TaskDock';
 import PiPanel from './components/PiPanel';
 import type { ComposerSeed } from './components/PiPanel';
+import { StartPage } from './components/GuidedFlow';
+import PowerAuditPage from './components/PowerAuditPage';
 import CommandPalette from './components/CommandPalette';
 import type { Command } from './components/CommandPalette';
 import { AssetsDialog, CompareDialog, EnvironmentDialog, GuideDialog, ProjectDialog, TokenDialog } from './components/Dialogs';
@@ -16,6 +18,7 @@ import { formatTime } from './components/RunStatus';
 import { useRunEvents } from './hooks/useRunEvents';
 
 type Dialog = 'project' | 'token' | 'guide' | 'assets' | 'environment' | 'compare' | null;
+type Screen = 'run' | 'start' | 'audit';
 type Theme = 'dark' | 'light';
 const canvasViews: { id: CanvasTab; label: string; icon: typeof Network }[] = [
   { id: 'geometry', label: '结构与网格', icon: Network },
@@ -41,6 +44,8 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>(() => readPreference('photonpilot-theme', 'dark') === 'light' ? 'light' : 'dark');
   const [treeOpen, setTreeOpen] = useState(() => window.innerWidth >= 760);
   const [piOpen, setPiOpen] = useState(() => window.innerWidth >= 1180 && readPreference('photonpilot-pi-open', 'true') !== 'false');
+  const [screen, setScreen] = useState<Screen>('run');
+  const [narrow, setNarrow] = useState(() => window.innerWidth < 760);
   const [tab, setTab] = useState<CanvasTab>('spectra');
   const [dialog, setDialog] = useState<Dialog>(null);
   const [commandOpen, setCommandOpen] = useState(false);
@@ -68,7 +73,7 @@ export default function App() {
   projectRef.current = projectID;
   const mutationLock = useRef(false);
   const newlyCreatedProjects = useRef(new Map<string, Project>());
-  const selectedRun = runs.find(run => run.id === runID && run.project_id === projectID) || runs.find(run => run.project_id === projectID);
+  const selectedRun = screen !== 'run' ? undefined : runs.find(run => run.id === runID && run.project_id === projectID) || runs.find(run => run.project_id === projectID);
   const runRef = useRef(selectedRun);
   runRef.current = selectedRun;
   const project = projects.find(item => item.id === projectID);
@@ -83,22 +88,26 @@ export default function App() {
   const latestEvent = eventStream.events.at(-1);
 
   useEffect(() => { document.documentElement.dataset.theme = theme; savePreference('photonpilot-theme', theme); }, [theme]);
-  useEffect(() => { savePreference('photonpilot-pi-open', String(piOpen)); }, [piOpen]);
+  useEffect(() => { if (window.innerWidth >= 1180) savePreference('photonpilot-pi-open', String(piOpen)); }, [piOpen]);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width:759px)');
+    const resize = () => { setNarrow(media.matches); setTreeOpen(!media.matches); };
+    media.addEventListener('change', resize);
+    return () => media.removeEventListener('change', resize);
+  }, []);
   useEffect(() => { if (projectID) savePreference('photonpilot-project', projectID); }, [projectID]);
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 5000); return () => clearTimeout(timer); }, [toast]);
   useEffect(() => {
     const handle = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        if (!dialog) setCommandOpen(previous => !previous);
+        if (!dialog && !composerSeed) { if (narrow) setTreeOpen(false); setCommandOpen(previous => !previous); }
       }
-      if (event.key === 'Escape' && !dialog && !commandOpen && window.innerWidth < 1180) {
-        setPiOpen(false); if (window.innerWidth < 760) setTreeOpen(false);
-      }
+      if (event.key === 'Escape' && !dialog && !composerSeed && !commandOpen && narrow) setTreeOpen(false);
     };
     window.addEventListener('keydown', handle);
     return () => window.removeEventListener('keydown', handle);
-  }, [dialog, commandOpen]);
+  }, [dialog, composerSeed, commandOpen, narrow]);
   useEffect(() => { setSelectedWidths([]); setCornerNm(0); }, [selectedRun?.id]);
   useEffect(() => {
     if (isSpecV2(selectedRun?.spec)) return;
@@ -165,17 +174,23 @@ export default function App() {
   }, [latestEvent, selectedRun?.id, receiveRun]);
 
   const refresh = () => { void loadGlobal(); setRefreshKey(key => key + 1); };
-  const selectProject = (id: string) => { setProjectID(id); setRuns([]); setAssets([]); setRunID(''); setCompareID(''); setComposerSeed({ key: Date.now(), request: '' }); };
+  const selectProject = (id: string) => { setScreen('run'); setProjectID(id); setRuns([]); setAssets([]); setRunID(''); setCompareID(''); setComposerSeed(undefined); if (narrow) setTreeOpen(false); };
   const selectRun = (id: string, comparing = false) => {
+    setScreen('run');
     if (comparing && selectedRun && id !== selectedRun.id) {
       setCompareID(previous => previous === id ? '' : id); setTab('spectra');
-    } else { setRunID(id); if (compareID === id) setCompareID(''); }
+    } else { setRunID(id); setTab('spectra'); if (compareID === id) setCompareID(''); }
     if (window.innerWidth < 760) setTreeOpen(false);
   };
-  const openNewPlan = () => { setComposerSeed({ key: Date.now(), request: '' }); setPiOpen(true); };
+  const navigate = (next: Screen) => {
+    setScreen(next); setCompareID(''); setTab('spectra');
+    if (narrow) setTreeOpen(false);
+  };
+  const openNewPlan = () => { if (narrow) setTreeOpen(false); setComposerSeed({ key: Date.now(), request: '' }); setPiOpen(true); };
   const iterate = (request: string, options?: Partial<Omit<ComposerSeed, 'key' | 'request'>>) => {
     const parentRun = options?.parent ?? selectedRun;
     if (!parentRun) { openNewPlan(); return; }
+    if (narrow) setTreeOpen(false);
     setComposerSeed({ key: Date.now(), request, parent: parentRun, ...options });
     setPiOpen(true);
   };
@@ -189,13 +204,14 @@ export default function App() {
     }
     iterate('在当前实验基础上继续优化' + (selectedWidths.length ? ' ' + selectedWidths.join(' / ') + ' μm 臂宽候选' : ' MZI 臂宽候选') + '，降低单臂工艺偏差对 ER 的影响。');
   };
-  const showCompare = () => { if (selectedRun) setDialog('compare'); };
+  const showCompare = () => { if (selectedRun) { if (narrow) setTreeOpen(false); setDialog('compare'); } };
   const createProject = async (name: string, description: string) => {
     const created = await post<Project>('/projects', { name, description });
     newlyCreatedProjects.current.set(created.id, created);
     setProjects(previous => [created, ...previous]); selectProject(created.id); setToast('项目已创建');
   };
   const createPlan = async (input: CreateRun) => {
+    if (!connected || loading || projectLoading) throw new Error('请等待项目数据就绪后重试。');
     if (mutationLock.current) throw new Error('另一个请求正在提交，请稍候。');
     const originProjectID = projectRef.current;
     mutationLock.current = true; setBusy('plan'); setError('');
@@ -209,7 +225,7 @@ export default function App() {
       const created = await post<Run>('/projects/' + target.id + '/runs', { ...input, require_review: true });
       if (projectRef.current === originProjectID) {
         projectRef.current = target.id;
-        setProjectID(target.id); setRuns(previous => mergeRuns([created], previous, target!.id)); setRunID(created.id); setCompareID(''); setTab('spectra'); setPiOpen(true);
+        setProjectID(target.id); setRuns(previous => mergeRuns([created], previous, target!.id)); setRunID(created.id); setCompareID(''); setTab('spectra'); setScreen('run'); setPiOpen(true);
         if (originProjectID !== target.id) setComposerSeed({ key: Date.now(), request: '' });
         setToast('正在生成待审计划，确认前不会进入执行队列');
       } else {
@@ -219,12 +235,11 @@ export default function App() {
   };
   const approvePlan = async (spec: Spec) => {
     const current = runRef.current;
-    if (!current || current.status !== 'awaiting_review') throw new Error('此计划已不处于等待确认状态。');
+    if (!current || current.id !== selectedRun?.id || current.status !== 'awaiting_review') throw new Error('此计划已不处于等待确认状态。');
     if (mutationLock.current) throw new Error('确认请求正在提交，请稍候。');
     mutationLock.current = true; setBusy('approve');
     try {
       receiveRun(await post<Run>('/runs/' + current.id + '/approve', { spec }));
-      setToast('计划已确认，已提交执行队列');
     } catch (failure) {
       if (failure instanceof APIError && failure.status === 409) {
         await api<Run>('/runs/' + current.id).then(receiveRun).catch(() => undefined);
@@ -249,7 +264,7 @@ export default function App() {
     catch (failure) { setError(message(failure)); }
     finally { setBusy(''); }
   };
-  const openUpload = () => { if (project) uploadInput.current?.click(); else setDialog('project'); };
+  const openUpload = () => { if (narrow) setTreeOpen(false); if (project) uploadInput.current?.click(); else setDialog('project'); };
   const downloadAsset = (asset: Asset) => { void download('/assets/' + asset.id + '/content', asset.name).catch(failure => setError(message(failure))); };
   const downloadArtifact = (artifact: ArtifactRef) => {
     const matched = assets.find(a => a.id === artifact.asset_id);
@@ -271,7 +286,28 @@ export default function App() {
     finally { setBusy(''); if (uploadInput.current) uploadInput.current.value = ''; }
   };
 
+  const importPowers = async (file: File) => {
+    if (mutationLock.current || busy || loading || projectLoading) throw new Error('工作台正在刷新或提交任务，请稍后再试。');
+    const origin = projectRef.current;
+    mutationLock.current = true;
+    setBusy('audit-upload');
+    try {
+      let target = project;
+      if (!target) {
+        target = await post<Project>('/projects', { name: '器件光谱复核', description: '导入的归一化功率与来源记录。' });
+        newlyCreatedProjects.current.set(target.id, target);
+        setProjects(previous => [target!, ...previous]);
+        if (projectRef.current === origin) { projectRef.current = target.id; setProjectID(target.id); }
+      }
+      const body = new FormData(); body.append('file', file);
+      const asset = await api<Asset>('/projects/' + target.id + '/assets', { method: 'POST', body });
+      if (projectRef.current === asset.project_id) setAssets(previous => [asset, ...previous.filter(item => item.id !== asset.id)]);
+      return asset;
+    } finally { mutationLock.current = false; setBusy(''); }
+  };
+
   const commands: Command[] = useMemo(() => [
+    { id: 'audit', label: '复核已有光谱', detail: 'MMI / 双态 MZI · 归一化功率 CSV', group: '工作台', icon: FileChartColumn, run: () => navigate('audit') },
     { id: 'new-plan', label: '新建实验计划', detail: '输入目标，生成计划后确认执行', group: '工作台', icon: Plus, run: openNewPlan },
     { id: 'derive', label: '从当前实验派生', detail: selectedRun?.title, group: '工作台', icon: GitBranch, disabled: !selectedRun, run: derive },
     { id: 'compare', label: '比较两个实验', group: '工作台', icon: GitCompareArrows, disabled: !selectedRun || runs.length < 2, run: showCompare },
@@ -280,10 +316,10 @@ export default function App() {
     { id: 'project-new', label: '新建研究项目', group: '工作台', icon: FolderPlus, disabled: !connected, run: () => setDialog('project') },
     { id: 'upload', label: '上传项目资料 / 原生工程', group: '工作台', icon: Upload, disabled: !connected || !!busy, run: openUpload },
     { id: 'assets', label: '查看项目资料与产物', group: '工作台', icon: BookOpen, run: () => setDialog('assets') },
-    { id: 'geometry', label: '结构与网格', group: '视图', icon: Network, run: () => setTab('geometry') },
-    { id: 'spectra', label: '光谱对比 / 多模态视图', group: '视图', icon: Waves, run: () => setTab('spectra') },
-    { id: 'fields', label: '模式与光场 / 热路汇总', group: '视图', icon: Focus, run: () => setTab('fields') },
-    { id: 'matrix', label: '参数矩阵', group: '视图', icon: Grid2X2, run: () => setTab('matrix') },
+    { id: 'geometry', label: '结构与网格', group: '视图', icon: Network, run: () => { setScreen('run'); setTab('geometry'); } },
+    { id: 'spectra', label: '光谱对比 / 多模态视图', group: '视图', icon: Waves, run: () => { setScreen('run'); setTab('spectra'); } },
+    { id: 'fields', label: '模式与光场 / 热路汇总', group: '视图', icon: Focus, run: () => { setScreen('run'); setTab('fields'); } },
+    { id: 'matrix', label: '参数矩阵', group: '视图', icon: Grid2X2, run: () => { setScreen('run'); setTab('matrix'); } },
     { id: 'theme', label: theme === 'dark' ? '切换到 Light 主题' : '切换到 Lab Dark 主题', group: '设置', icon: theme === 'dark' ? Sun : Moon, run: () => setTheme(value => value === 'dark' ? 'light' : 'dark') },
     { id: 'pi', label: piOpen ? '收起 Pi 面板' : '打开 Pi 面板', group: '设置', icon: Sparkles, run: () => setPiOpen(value => !value) },
     { id: 'tree', label: treeOpen ? '收起实验谱系' : '打开实验谱系', group: '设置', icon: PanelLeft, run: () => setTreeOpen(value => !value) },
@@ -293,7 +329,7 @@ export default function App() {
     { id: 'guide', label: '打开使用指南', group: '设置', icon: BookOpen, run: () => setDialog('guide') },
     ...projects.map(item => ({ id: 'project-' + item.id, label: item.name, detail: item.description, group: '项目', icon: FolderPlus, run: () => selectProject(item.id) })),
     ...runs.map(item => ({ id: 'run-' + item.id, label: item.title, detail: statusNames[item.status] + ' · ' + formatTime(item.created_at, true), group: '本项目实验', icon: GitBranch, run: () => selectRun(item.id) })),
-  ], [selectedRun, runs, compareRun, busy, connected, theme, piOpen, treeOpen, projects, selectedWidths, project]);
+  ], [selectedRun, runs, compareRun, busy, connected, theme, narrow, treeOpen, piOpen, projects, selectedWidths, project]);
 
   const envLabel = activeEngine ? ENGINE_META[activeEngine].shortLabel : mode === 'demo' ? 'DEMO' : 'FDTD';
 
@@ -304,14 +340,14 @@ export default function App() {
       <span className="toolbar-divider" />
       <div className="toolbar-context"><span>{project?.name || '光子实验工作台'}</span>{selectedRun && <><ChevronSeparator /><strong title={selectedRun.title}>{selectedRun.title}</strong></>}</div>
       <nav className="lab-view-switch" role="tablist" aria-label="实验画布视图">
-        {canvasViews.map((view, index) => <button key={view.id} id={'lab-view-' + view.id} role="tab" aria-selected={tab === view.id} aria-controls="lab-canvas-panel" tabIndex={tab === view.id ? 0 : -1} onClick={() => setTab(view.id)} onKeyDown={event => {
+        {canvasViews.map((view, index) => <button key={view.id} id={'lab-view-' + view.id} role="tab" aria-selected={screen === 'run' && tab === view.id} aria-controls="lab-canvas-panel" tabIndex={tab === view.id ? 0 : -1} onClick={() => { setScreen('run'); setTab(view.id); }} onKeyDown={event => {
           let next = index;
           if (event.key === 'ArrowRight') next = (index + 1) % canvasViews.length;
           else if (event.key === 'ArrowLeft') next = (index - 1 + canvasViews.length) % canvasViews.length;
           else if (event.key === 'Home') next = 0;
           else if (event.key === 'End') next = canvasViews.length - 1;
           else return;
-          event.preventDefault(); setTab(canvasViews[next].id); document.getElementById('lab-view-' + canvasViews[next].id)?.focus();
+          event.preventDefault(); setScreen('run'); setTab(canvasViews[next].id); document.getElementById('lab-view-' + canvasViews[next].id)?.focus();
         }}><view.icon size={16} /><span>{view.label}</span></button>)}
       </nav>
       <div className="toolbar-actions">
@@ -325,26 +361,33 @@ export default function App() {
       </div>
     </header>
     <div className="lab-layout">
-      {treeOpen && <><button className="pane-scrim tree-scrim" onClick={() => setTreeOpen(false)} aria-label="关闭实验谱系" /><ExperimentTree projects={projects} projectID={projectID} runs={runs} runID={selectedRun?.id} compareID={compareID} assets={assets} connected={connected} loading={loading || projectLoading} busy={!!busy} onProject={selectProject} onSelect={selectRun} onNew={openNewPlan} onDerive={derive} onCompare={showCompare} onNewProject={() => setDialog('project')} onUpload={openUpload} onDownload={downloadAsset} onAssets={() => setDialog('assets')} onClose={() => setTreeOpen(false)} /></>}
+      {treeOpen && <><button className="pane-scrim tree-scrim" onClick={() => setTreeOpen(false)} aria-label="关闭实验谱系" /><ExperimentTree projects={projects} projectID={projectID} runs={runs} runID={selectedRun?.id} compareID={compareID} assets={assets} connected={connected} loading={loading || projectLoading} busy={!!busy} onProject={selectProject} onSelect={selectRun} onNew={openNewPlan} onDerive={derive} onCompare={showCompare} onNewProject={() => setDialog('project')} onUpload={openUpload} onDownload={downloadAsset} onAssets={() => setDialog('assets')} onClose={() => setTreeOpen(false)} audit={screen === 'audit'} onAudit={() => navigate('audit')} /></>}
       <main className="lab-main" aria-label="实验分析画布">
-        <ExperimentCanvas
-          run={selectedRun}
-          compareRun={compareRun}
-          events={eventStream.events}
-          tab={tab}
-          onTabChange={setTab}
-          selectedWidths={selectedWidths}
-          onWidthsChange={setSelectedWidths}
-          cornerNm={cornerNm}
-          onCornerChange={setCornerNm}
-          onCompare={showCompare}
-          onIterate={iterate}
-          onExport={() => void exportRun()}
-          onDownloadArtifact={downloadArtifact}
-          busy={!!busy}
-        />
-        <TaskDock runs={runs} onSelect={id => { setRunID(id); setTab('spectra'); setPiOpen(true); }} />
-        {loading && !selectedRun && <div className="canvas-loading" role="status"><LoaderCircle size={22} className="spin" /><span>正在连接实验工作台…</span></div>}
+        {screen === 'audit' ? (
+          <PowerAuditPage assets={assets} disabled={!connected || !!busy || loading || projectLoading} onUpload={importPowers} projectName={project?.name} onBack={() => navigate('run')} />
+        ) : screen === 'start' || (!selectedRun && !loading && !projectLoading) ? (
+          <StartPage ready={connected && runtimes.some(item => item.id === 'demo' && item.available)} busy={!!busy || loading || projectLoading} online={connected} onExample={createPlan} onCustom={openNewPlan} onAudit={() => navigate('audit')} onEnvironment={() => setDialog('environment')} />
+        ) : (
+          <ExperimentCanvas
+            run={selectedRun}
+            compareRun={compareRun}
+            events={eventStream.events}
+            tab={tab}
+            onTabChange={setTab}
+            selectedWidths={selectedWidths}
+            onWidthsChange={setSelectedWidths}
+            cornerNm={cornerNm}
+            onCornerChange={setCornerNm}
+            onCompare={showCompare}
+            onIterate={iterate}
+            onExport={() => void exportRun()}
+            onDownloadArtifact={downloadArtifact}
+            busy={!!busy}
+            canCompare={runs.length > 1}
+          />
+        )}
+        {screen !== 'audit' && <TaskDock runs={runs} onSelect={id => { setScreen('run'); setRunID(id); setTab('spectra'); setPiOpen(true); }} />}
+        {(loading || projectLoading) && !selectedRun && screen !== 'audit' && <div className="canvas-loading" role="status"><LoaderCircle size={22} className="spin" /><span>正在连接实验工作台…</span></div>}
       </main>
       {piOpen && <button className="pane-scrim pi-scrim" onClick={() => setPiOpen(false)} aria-label="关闭 Pi 面板" />}
       <PiPanel key={projectID || 'new-project'} hidden={!piOpen} run={selectedRun} assets={assets} runtimes={runtimes} workers={workers} events={eventStream.events} eventsConnected={eventStream.connected} eventsFinished={eventStream.finished} connected={connected} busy={!!busy} seed={composerSeed} onCreate={createPlan} onApprove={approvePlan} onCancel={() => void cancelRun()} onIterate={iterate} onEnvironment={() => setDialog('environment')} onUpload={openUpload} onCommand={() => setCommandOpen(true)} onClose={() => setPiOpen(false)} />
@@ -353,7 +396,7 @@ export default function App() {
     <footer className="lab-statusbar">
       <button className={'status-connection' + (connected ? ' online' : '')} onClick={() => setDialog('token')}>{connected ? <Wifi size={11} /> : <WifiOff size={11} />}<span>{connected ? '控制面已连接' : '控制面未连接'}</span></button>
       <span className="status-separator" />
-      <span className="status-current">{selectedRun ? statusNames[selectedRun.status] + (selectedRun.spec ? ' · ' + selectedRun.spec.max_trials + ' 个工况' : '') : '等待新实验'}</span>
+      <span className="status-current">{screen === 'audit' ? '光谱复核' : selectedRun ? statusNames[selectedRun.status] + (selectedRun.spec ? ' · ' + selectedRun.spec.max_trials + ' 个工况' : '') : '等待新实验'}</span>
       <span className="statusbar-spacer" />
       <span className="project-running"><Activity size={11} />本项目 {runningCount} 运行 · {reviewCount} 待确认</span>
       <span className="status-source">{selectedRun?.result ? selectedRun.result.provenance.toUpperCase() : activeEngine ? `LUMERICAL ${ENGINE_META[activeEngine].shortLabel}` : mode === 'demo' ? 'DEMO WORKSPACE' : 'LUMERICAL FDTD'}</span>
