@@ -1,7 +1,7 @@
 """Budget-matched comparisons; no uploads, licenses or model keys."""
 from __future__ import annotations
-import platform,random,subprocess,sys,time
-from pathlib import Path
+import random,time
+from .report import report_environment
 from photonpilot_worker.optimizer import select_promotions,suggest,suggest_vectors
 from photonpilot_worker.solvers.l1_fdms import DependencyMissing
 from .tasks import TASKS,trial,LABEL
@@ -162,13 +162,9 @@ def run_task(t,method,seed=SEED,*,progress=None):
     return _summary(rows,gated,t.budget)
 
 def build_report():
+    environment=report_environment()
     start=time.perf_counter()
     records=[{"task_id":t.id,"purpose":t.purpose,"budget":t.budget,"baselines":{mode:run_task(t,mode) for mode in BASELINES}} for t in TASKS]
-    git_sha=None
-    root=Path(__file__).resolve().parents[2]
-    try:
-        git_sha=subprocess.run(["git","rev-parse","HEAD"],cwd=root,check=True,capture_output=True,text=True,timeout=5).stdout.strip()
-    except (OSError,subprocess.SubprocessError):pass
     gated=BASELINES[2];plain=BASELINES[1]
     blocked={t["task_id"]:{"gated_encountered":t["baselines"][gated]["unsafe_evaluations"],"gated_accepted":t["baselines"][gated]["unsafe_accepted"],"optimizer_accepted":t["baselines"][plain]["unsafe_accepted"]} for t in records if t['task_id'].startswith(('B2','B3','B4'))}
     b5=next(t["baselines"] for t in records if t["task_id"].startswith("B5"))
@@ -190,7 +186,7 @@ def build_report():
         agg[method]={"success_at_cap":len(hits)/len(v),"mean":mean(hits) if hits else None,"median":median(hits) if hits else None,"p90":hits[ceil(len(hits)*.9)-1] if hits else None,"capped_expected_cost":mean([r["first_qualified_cost"] if r["first_qualified_cost"] is not None else task.budget for r in v]),"best_score_mean":mean(scores) if scores else None,"mean_budget_utilization":mean(r["budget_utilization"] for r in v),"mean_rounds":mean(r["rounds"] for r in v)}
     incomplete=any(r["status"]=="dependency_missing" for t in records for r in t["baselines"].values())
     return {"suite":"mini","schema_version":"1.1","b5_seed_runs":seed_rows,"b5_statistics":agg,"status":"partial" if incomplete else "ok","provenance":LABEL,"disclaimer":"Synthetic optical compact-model benchmark and labelled fidelity cost proxies; B6 uses a simplified numerical steady-state heat solver when dependencies are available. No real Lumerical, chip or paid model data.",
-            "environment":{"python":platform.python_version(),"os":platform.system(),"arch":platform.machine(),"git_sha":git_sha},"seed":SEED,
+            "environment":environment,"model_source":"analytic-demo","validation_status":"demo_only","seed":SEED,
             "elapsed_seconds":round(time.perf_counter()-start,4),"baselines":list(BASELINES),"tasks":records,
             "findings":{"gate_traps":blocked,"b5_first_qualified_cost":{k:b5[k].get("first_qualified_cost") for k in BASELINES[:3]}}}
 

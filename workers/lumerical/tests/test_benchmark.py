@@ -8,6 +8,30 @@ from benchmarks.photonbench_mini.runner import build_report, run_task
 from photonpilot_worker.solvers.l1_fdms import DependencyMissing
 
 
+class EnvironmentTest(unittest.TestCase):
+    def test_v2_source(self):
+        from benchmarks.photonbench_mini.v2 import run
+        data = run(seed=42)
+        self.assertEqual(data["validation_status"], "demo_only")
+        self.assertIn("git_dirty", data["environment"])
+        self.assertIn("os_version", data["environment"])
+
+    def test_git_state(self):
+        from benchmarks.photonbench_mini.report import report_environment
+        sha = "a" * 40
+        for status, dirty in [(b"", False), (b"?? private", True), (OSError(), None)]:
+            with patch("subprocess.check_output", side_effect=[b"", sha.encode(), status]):
+                env = report_environment()
+                self.assertEqual(env["git_sha"], sha)
+                self.assertIs(env["git_dirty"], dirty)
+                self.assertNotIn("private", str(env))
+        for outputs in [[FileNotFoundError()], [b"nested/"], [b"", b"invalid"]]:
+            with patch("subprocess.check_output", side_effect=outputs):
+                env = report_environment()
+                self.assertIsNone(env["git_sha"])
+                self.assertIsNone(env["git_dirty"])
+
+
 class ThermalReportTest(unittest.TestCase):
     def test_b6_execution_and_selection(self):
         # Skip the unrelated 20-seed optimizer sweep in this reporting test.
@@ -88,6 +112,9 @@ class BenchmarkTest(unittest.TestCase):
         # Compare fixed seeds and never change task parameters to improve results.
         self.assertIn("optimizer_no_gates",f)
     def test_report_output_and_provenance(self):
+        self.assertEqual(self.a["validation_status"], "demo_only")
+        self.assertIn("git_dirty", self.a["environment"])
+        self.assertIn("os_version", self.a["environment"])
         with tempfile.TemporaryDirectory() as d:
             write_reports(self.a,d)
             write_reports(self.b,d)
