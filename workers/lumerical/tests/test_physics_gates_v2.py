@@ -78,6 +78,28 @@ def _free_port() -> int:
 
 
 class PhysicsGatesV2UnitTests(unittest.TestCase):
+    def test_thermal_safety(self):
+        spec = dict(_sample_spec(), engine="heat")
+        for low, high, domain, expected in [
+            (300, 749.99, True, "needs_review"),
+            (300, 750, True, "needs_review"),
+            (300, 750.01, True, "fail"),
+            (300, 900, True, "fail"),
+            (300, 400, False, "fail"),
+            (0, 400, True, "fail"),
+            (400, 300, True, "fail"),
+        ]:
+            with self.subTest(low=low, high=high, domain=domain):
+                result = _sample_result()
+                result["thermal_summary"] = {"min_k": low, "max_k": high, "domain_ok": domain}
+                out = attach_evidence_v2(spec, result)
+                gates = {g["gate_id"]: g["status"] for g in out["evidence_bundle"]["gates"]}
+                self.assertEqual(gates["thermal_safety_and_domain"], expected)
+                failed = expected == "fail"
+                self.assertEqual(out["physics_status"], "physically_invalid" if failed else "needs_review")
+                self.assertEqual(out["evidence_bundle"]["verdict"], "rejected" if failed else "inconclusive")
+                self.assertEqual(out["candidate_results"][0]["failed_gates"], ["thermal_safety_and_domain"] if failed else [])
+
     def test_clean_universal_result_matches_go_semantics(self):
         spec = _sample_spec()
         res = _sample_result()
@@ -308,6 +330,9 @@ class GoPythonV2ParityHTTPTest(unittest.TestCase):
                 bad_result = _sample_result()
                 bad_result["solver_telemetry"] = {"status": "converged", "residual": 0.05, "diverged": False}
                 bad_result["mode_table"] = [{"mode_index": 1, "neff": 2.4, "overlap": 1.25}]
+                bad_result["thermal_summary"] = {"min_k": 300, "max_k": 900, "domain_ok": True}
+                attach_evidence_v2(claim["run"]["spec"], bad_result)
+                bad_result.pop("evidence_bundle")  # Initial worker submission uses Go's canonical seal.
                 api_req(
                     "POST",
                     f"/worker/runs/{run2['id']}/complete",
@@ -316,6 +341,7 @@ class GoPythonV2ParityHTTPTest(unittest.TestCase):
                 )
                 done2 = api_req("GET", f"/runs/{run2['id']}")
                 go_bad = done2["result"]
+                self.assertIn("thermal_safety_and_domain", go_bad["candidate_results"][0]["failed_gates"])
                 py_bad = attach_evidence_v2(done2["spec"], copy.deepcopy(bad_result))
                 self.assertEqual(go_bad["physics_status"], "physically_invalid")
                 self.assertEqual(go_bad["physics_status"], py_bad["physics_status"])
