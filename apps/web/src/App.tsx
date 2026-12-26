@@ -40,6 +40,15 @@ const mergeRuns = (incoming: Run[], existing: Run[], projectID: string) => {
   return sortRuns([...merged.values()]);
 };
 
+export function canToggleCommandPalette(
+  dialogOpen: boolean,
+  commandOpen: boolean,
+  hasOtherOpenDialog: boolean,
+  isComposing = false,
+): boolean {
+  return !isComposing && !dialogOpen && (commandOpen || !hasOtherOpenDialog);
+}
+
 export default function App() {
   const [theme, setTheme] = useState<Theme>(() => readPreference('photonpilot-theme', 'dark') === 'light' ? 'light' : 'dark');
   const [treeOpen, setTreeOpen] = useState(() => window.innerWidth >= 760);
@@ -85,6 +94,11 @@ export default function App() {
   const [busy, setBusy] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
   const [composerSeed, setComposerSeed] = useState<ComposerSeed>();
+  const seedSeq = useRef(0);
+  const nextSeedKey = () => { seedSeq.current += 1; return seedSeq.current; };
+  const consumeComposerSeed = useCallback((key: number) => {
+    setComposerSeed(current => current?.key === key ? undefined : current);
+  }, []);
   const uploadInput = useRef<HTMLInputElement>(null);
   const commandModifier = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
   const projectRef = useRef(projectID);
@@ -118,8 +132,15 @@ export default function App() {
   useEffect(() => {
     const handle = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        const composing = event.isComposing || event.keyCode === 229;
+        if (composing) return;
         event.preventDefault();
-        if (!dialog && !composerSeed) { if (narrow) setTreeOpen(false); setCommandOpen(previous => !previous); }
+        const hasOtherOpenDialog = Boolean(document.querySelector('dialog[open]:not(.command-dialog)'));
+        if (canToggleCommandPalette(Boolean(dialog), commandOpen, hasOtherOpenDialog, composing)) {
+          if (narrow && !commandOpen) setTreeOpen(false);
+          setCommandOpen(previous => !previous);
+        }
+        return;
       }
       if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229 ||
           event.repeat || dialog || commandOpen || document.querySelector('dialog[open]')) return;
@@ -128,7 +149,7 @@ export default function App() {
     };
     window.addEventListener('keydown', handle);
     return () => window.removeEventListener('keydown', handle);
-  }, [dialog, composerSeed, commandOpen, narrow, piOpen, treeOpen]);
+  }, [dialog, commandOpen, narrow, piOpen, treeOpen]);
   useEffect(() => { setSelectedWidths([]); setCornerNm(0); }, [selectedRun?.id]);
   useEffect(() => {
     if (isSpecV2(selectedRun?.spec)) return;
@@ -207,12 +228,12 @@ export default function App() {
     setScreen(next); setCompareID(''); setTab('spectra');
     if (narrow) setTreeOpen(false);
   };
-  const openNewPlan = () => { if (narrow) setTreeOpen(false); setComposerSeed({ key: Date.now(), request: '' }); setPiOpen(true); };
+  const openNewPlan = () => { if (narrow) setTreeOpen(false); setComposerSeed({ key: nextSeedKey(), request: '' }); setPiOpen(true); };
   const iterate = (request: string, options?: Partial<Omit<ComposerSeed, 'key' | 'request'>>) => {
     const parentRun = options?.parent ?? selectedRun;
     if (!parentRun) { openNewPlan(); return; }
     if (narrow) setTreeOpen(false);
-    setComposerSeed({ key: Date.now(), request, parent: parentRun, ...options });
+    setComposerSeed({ key: nextSeedKey(), request, parent: parentRun, ...options });
     setPiOpen(true);
   };
   const derive = () => {
@@ -247,7 +268,7 @@ export default function App() {
       if (projectRef.current === originProjectID) {
         projectRef.current = target.id;
         setProjectID(target.id); setRuns(previous => mergeRuns([created], previous, target!.id)); setRunID(created.id); setCompareID(''); setTab('spectra'); setScreen('run'); setPiOpen(true);
-        if (originProjectID !== target.id) setComposerSeed({ key: Date.now(), request: '' });
+        setComposerSeed(originProjectID !== target.id ? { key: nextSeedKey(), request: '' } : undefined);
         setToast('正在生成待审计划，确认前不会进入执行队列');
       } else {
         setToast('已在「' + target.name + '」创建实验计划，当前项目保持不变');
@@ -411,7 +432,7 @@ export default function App() {
         {(loading || projectLoading) && !selectedRun && screen !== 'audit' && <div className="canvas-loading" role="status"><LoaderCircle size={22} className="spin" /><span>正在连接实验工作台…</span></div>}
       </main>
       {piOpen && <button className="pane-scrim pi-scrim" onClick={closePi} aria-label="关闭 Pi 面板" />}
-      <PiPanel key={projectID || 'new-project'} hidden={!piOpen} run={selectedRun} assets={assets} runtimes={runtimes} workers={workers} events={eventStream.events} eventsConnected={eventStream.connected} eventsFinished={eventStream.finished} connected={connected} busy={!!busy} seed={composerSeed} onCreate={createPlan} onApprove={approvePlan} onCancel={() => void cancelRun()} onIterate={iterate} onEnvironment={() => setDialog('environment')} onUpload={openUpload} onCommand={() => setCommandOpen(true)} onClose={closePi} />
+      <PiPanel key={projectID || 'new-project'} hidden={!piOpen} run={selectedRun} assets={assets} runtimes={runtimes} workers={workers} events={eventStream.events} eventsConnected={eventStream.connected} eventsFinished={eventStream.finished} connected={connected} busy={!!busy} seed={composerSeed} onSeedApplied={consumeComposerSeed} onCreate={createPlan} onApprove={approvePlan} onCancel={() => void cancelRun()} onIterate={iterate} onEnvironment={() => setDialog('environment')} onUpload={openUpload} onCommand={() => setCommandOpen(true)} onClose={closePi} />
       {!piOpen && <aside className="pi-rail"><button className="icon-button" onClick={() => setPiOpen(true)} aria-label="展开 Pi 副驾驶" title="展开 Pi 副驾驶"><PanelRightOpen size={16} /></button><button className="pi-rail-label" onClick={() => setPiOpen(true)}><Sparkles size={15} />Pi 副驾驶{reviewCount > 0 && <b>{reviewCount}</b>}</button></aside>}
     </div>
     <footer className="lab-statusbar">

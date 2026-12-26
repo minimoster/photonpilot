@@ -28,6 +28,7 @@ interface Props {
   connected: boolean;
   busy: boolean;
   seed?: ComposerSeed;
+  onSeedApplied?: (key: number) => void;
   onCreate: (input: CreateRun) => Promise<void>;
   onApprove: (spec: Spec) => Promise<void>;
   onCancel: () => void;
@@ -59,6 +60,76 @@ function provenanceLabel(provenance: string): string {
   return 'Lumerical 原生结果';
 }
 
+export interface ComposerSeedPatch {
+  specVersion: '1.0' | '2.0';
+  request: string;
+  parent?: Run;
+  upstreamRefs: ArtifactRef[];
+  workflow: Workflow;
+  runtime: CreateRun['runtime'];
+  executionMode: CreateRun['execution_mode'];
+  sourceID: string;
+  maxTrials: number;
+  timeout: number;
+  devicePack?: DevicePackID;
+  engine?: EngineID;
+  sourceMode?: 'parameterized_builder' | 'uploaded_asset';
+  stackID?: StackID;
+  pendingDefaultRuntime: boolean;
+}
+
+export function defaultRuntimeForSpec(specVersion: '1.0' | '2.0', runtimes: RuntimeStatus[]): CreateRun['runtime'] {
+  const piReady = runtimes.some(r => r.id === 'pi' && r.available);
+  const demoReady = runtimes.some(r => r.id === 'demo' && r.available);
+  if (specVersion === '2.0' && piReady) return 'pi';
+  if (demoReady) return 'demo';
+  return piReady ? 'pi' : 'demo';
+}
+
+export function nextSeedPatch(
+  seed: ComposerSeed | undefined,
+  appliedSeedKey: number | undefined,
+  runtimes: RuntimeStatus[],
+): ComposerSeedPatch | null {
+  if (!seed || seed.key === appliedSeedKey) return null;
+  const nextVersion: '1.0' | '2.0' = seed.specVersion ?? (seed.parent?.spec ? (isSpecV2(seed.parent.spec) ? '2.0' : '1.0') : '2.0');
+  const patch: ComposerSeedPatch = {
+    specVersion: nextVersion,
+    request: seed.request,
+    parent: seed.parent,
+    upstreamRefs: seed.upstreamArtifacts ?? [],
+    workflow: seed.parent ? 'improve' : 'design',
+    runtime: seed.parent?.runtime || defaultRuntimeForSpec(nextVersion, runtimes),
+    executionMode: seed.parent?.execution_mode || 'demo',
+    sourceID: seed.parent?.source_asset_id || '',
+    maxTrials: seed.parent?.budget.max_trials || 12,
+    timeout: seed.parent?.budget.timeout_seconds || 300,
+    pendingDefaultRuntime: !seed.parent?.runtime && runtimes.length === 0,
+  };
+  if (nextVersion === '2.0') {
+    const nextPack = seed.devicePack ?? (isSpecV2(seed.parent?.spec) ? seed.parent.spec.device_pack : 'mmi_splitter');
+    const nextEngine = seed.engine ?? (isSpecV2(seed.parent?.spec) ? seed.parent.spec.engine : ALL_DEVICE_PACKS[nextPack].supportedEngines[0]);
+    patch.devicePack = nextPack;
+    patch.engine = nextEngine;
+    if (isSpecV2(seed.parent?.spec)) {
+      patch.sourceMode = seed.parent.spec.project_source.mode;
+      if (seed.parent.spec.project_source.stack_id) patch.stackID = seed.parent.spec.project_source.stack_id;
+    } else {
+      patch.sourceMode = nextPack === 'custom_project' ? 'uploaded_asset' : 'parameterized_builder';
+    }
+  }
+  return patch;
+}
+
+export function resolveDelayedRuntime(
+  pendingDefaultRuntime: boolean,
+  specVersion: '1.0' | '2.0',
+  runtimes: RuntimeStatus[],
+): CreateRun['runtime'] | null {
+  if (!pendingDefaultRuntime || runtimes.length === 0) return null;
+  return defaultRuntimeForSpec(specVersion, runtimes);
+}
+
 export default function PiPanel(props: Props) {
   const { run } = props;
   const [specVersion, setSpecVersion] = useState<'2.0' | '1.0'>('2.0');
@@ -69,7 +140,7 @@ export default function PiPanel(props: Props) {
   const [request, setRequest] = useState('使用 MODE EME 优化 SOI 220nm 1x2 MMI 分束器长度，在 1500–1600 nm 波段内控制插损 ≤ 3.6 dB、分光不平衡度 ≤ 0.4 dB。');
   const [title, setTitle] = useState('');
   const [workflow, setWorkflow] = useState<Workflow>('design');
-  const [runtime, setRuntime] = useState<CreateRun['runtime']>('demo');
+  const [runtime, setRuntime] = useState<CreateRun['runtime']>(() => defaultRuntimeForSpec('2.0', props.runtimes));
   const [executionMode, setExecutionMode] = useState<CreateRun['execution_mode']>('demo');
   const [sourceID, setSourceID] = useState('');
   const [maxTrials, setMaxTrials] = useState(12);
@@ -80,6 +151,13 @@ export default function PiPanel(props: Props) {
   const textarea = useRef<HTMLTextAreaElement>(null);
   const thread = useRef<HTMLDivElement>(null);
   const locked = useRef(false);
+  const appliedSeedKey = useRef<number | undefined>(undefined);
+  const pendingDefaultRuntime = useRef(props.runtimes.length === 0);
+  const runtimesRef = useRef(props.runtimes);
+  runtimesRef.current = props.runtimes;
+  const onSeedAppliedRef = useRef(props.onSeedApplied);
+  onSeedAppliedRef.current = props.onSeedApplied;
+  const focusTimer = useRef<number | undefined>(undefined);
   const commandModifier = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
 
   const runtimeReady = !!props.runtimes.find(item => item.id === runtime)?.available;
@@ -106,37 +184,41 @@ export default function PiPanel(props: Props) {
   const sourceReady = !requiresAsset || allowedAssets.some(asset => asset.id === sourceID);
   const events = props.events.filter(event => event.run_id === run?.id);
 
+  useEffect(() => () => { if (focusTimer.current !== undefined) clearTimeout(focusTimer.current); }, []);
+
   useEffect(() => {
-    if (!props.seed) return;
-    const seed = props.seed;
-    const nextVersion: '1.0' | '2.0' = seed.specVersion ?? (seed.parent?.spec ? (isSpecV2(seed.parent.spec) ? '2.0' : '1.0') : '2.0');
-    setSpecVersion(nextVersion);
-    setRequest(seed.request);
-    setParent(seed.parent);
-    setUpstreamRefs(seed.upstreamArtifacts ?? []);
+    const patch = nextSeedPatch(props.seed, appliedSeedKey.current, runtimesRef.current);
+    if (!patch || !props.seed) return;
+    appliedSeedKey.current = props.seed.key;
+    pendingDefaultRuntime.current = patch.pendingDefaultRuntime;
+    setSpecVersion(patch.specVersion);
+    setRequest(patch.request);
+    setParent(patch.parent);
+    setUpstreamRefs(patch.upstreamRefs);
     setTitle('');
     setFormError('');
-    setWorkflow(seed.parent ? 'improve' : 'design');
-    setRuntime(seed.parent?.runtime || (nextVersion === '2.0' && props.runtimes.find(r => r.id === 'pi')?.available ? 'pi' : 'demo'));
-    setExecutionMode(seed.parent?.execution_mode || 'demo');
-    setSourceID(seed.parent?.source_asset_id || '');
-    setMaxTrials(seed.parent?.budget.max_trials || 12);
-    setTimeoutValue(seed.parent?.budget.timeout_seconds || 300);
-    if (nextVersion === '2.0') {
-      const nextPack = seed.devicePack ?? (isSpecV2(seed.parent?.spec) ? seed.parent.spec.device_pack : 'mmi_splitter');
-      const nextEngine = seed.engine ?? (isSpecV2(seed.parent?.spec) ? seed.parent.spec.engine : ALL_DEVICE_PACKS[nextPack].supportedEngines[0]);
-      setDevicePack(nextPack);
-      setEngine(nextEngine);
-      if (isSpecV2(seed.parent?.spec)) {
-        setSourceMode(seed.parent.spec.project_source.mode);
-        if (seed.parent.spec.project_source.stack_id) setStackID(seed.parent.spec.project_source.stack_id);
-      } else {
-        setSourceMode(nextPack === 'custom_project' ? 'uploaded_asset' : 'parameterized_builder');
-      }
-    }
-    const timer = setTimeout(() => textarea.current?.focus(), 0);
-    return () => clearTimeout(timer);
-  }, [props.seed, props.runtimes]);
+    setWorkflow(patch.workflow);
+    setRuntime(patch.runtime);
+    setExecutionMode(patch.executionMode);
+    setSourceID(patch.sourceID);
+    setMaxTrials(patch.maxTrials);
+    setTimeoutValue(patch.timeout);
+    if (patch.devicePack) setDevicePack(patch.devicePack);
+    if (patch.engine) setEngine(patch.engine);
+    if (patch.sourceMode) setSourceMode(patch.sourceMode);
+    if (patch.stackID) setStackID(patch.stackID);
+    // Keep focus timer outside effect cleanup so consuming the seed does not cancel focus.
+    if (focusTimer.current !== undefined) clearTimeout(focusTimer.current);
+    focusTimer.current = window.setTimeout(() => textarea.current?.focus(), 0);
+    onSeedAppliedRef.current?.(props.seed.key);
+  }, [props.seed]);
+
+  useEffect(() => {
+    const nextRuntime = resolveDelayedRuntime(pendingDefaultRuntime.current, specVersion, props.runtimes);
+    if (!nextRuntime) return;
+    pendingDefaultRuntime.current = false;
+    setRuntime(nextRuntime);
+  }, [props.runtimes, specVersion]);
 
   useEffect(() => { thread.current?.scrollTo({ top: 0 }); }, [run?.id]);
 
@@ -367,7 +449,7 @@ export default function PiPanel(props: Props) {
 
       <div className="composer-modes">
         <label><span className="visually-hidden">规划模式</span>
-          <select value={runtime} onChange={event => setRuntime(event.target.value as CreateRun['runtime'])}>
+          <select value={runtime} onChange={event => { pendingDefaultRuntime.current = false; setRuntime(event.target.value as CreateRun['runtime']); }}>
             {Object.entries(runtimeNames).map(([id, label]) => <option value={id} key={id} disabled={id !== runtime && !props.runtimes.find(item => item.id === id)?.available}>{label}{!props.runtimes.find(item => item.id === id)?.available ? ' · 未就绪' : ''}</option>)}
           </select><ChevronDown size={11} />
         </label>

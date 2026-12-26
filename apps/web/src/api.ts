@@ -1,6 +1,6 @@
 import type { RunEvent } from './types';
 
-const base = import.meta.env.VITE_API_BASE_URL || '/api';
+const base = import.meta.env?.VITE_API_BASE_URL || '/api';
 const tokenKey = 'photonpilot-api-token';
 export const getToken = () => sessionStorage.getItem(tokenKey) || '';
 export const setToken = (value: string) => value ? sessionStorage.setItem(tokenKey, value) : sessionStorage.removeItem(tokenKey);
