@@ -12,15 +12,21 @@ BASELINES=("grid_or_random","optimizer_no_gates","photonpilot_gated_multifidelit
 TIERS=("L0_analytic","L1_fast_physics","L2_high_fidelity_lumerical")
 COST=(1,10,100)
 def _rank(row):return (-row["score"],row["width_um"])
+def _accept_b5(row, gated):
+    return row["numeric_pass"] and (not gated or row["physics_ok"])
+
 def _summary(rows,gated,budget):
     candidates=[z for z in rows if z["numeric_pass"] and (not gated or z["physics_ok"])]
+    return _summarize_candidates(rows,candidates,budget)
+
+def _summarize_candidates(rows,candidates,budget):
     winner=min(candidates,key=_rank) if candidates else None
-    qualifying=[z for z in rows if z["numeric_pass"] and z["physics_ok"]]
+    qualifying=[z for z in candidates if z["physics_ok"]]
     return {"status":"ok","budget":budget,"cost_used":sum(r["cost"] for r in rows),"attempts":len(rows),
             "picked":None if winner is None else {k:winner[k] for k in ("width_um","arm_length_um","score","physics_ok","failed_gates","proxy_level")},
             "first_qualified_cost":min((z["cumulative_cost"] for z in qualifying),default=None),
             "unsafe_evaluations":sum(not z["physics_ok"] for z in rows),
-            "unsafe_accepted":sum(z["numeric_pass"] and not z["physics_ok"] for z in rows) if not gated else 0,
+            "unsafe_accepted":sum(not z["physics_ok"] for z in candidates),
             "trace":rows}
 def _append(rows,task,w,level, budget):
     used=rows[-1]["cumulative_cost"] if rows else 0
@@ -82,8 +88,13 @@ def run_task(t,method,seed=SEED):
             x=proposal(0)
             if x is not None:add(x,0)
         rounds=0
-        qualified=False
-        while remaining()>=100 and not qualified:
+        # Record the L2 decision that stops search. Reporting must not reapply gates.
+        accepted=[]
+        def evaluate_final(x):
+            if add(x,2) and _accept_b5(rows[-1],gated):
+                accepted.append(rows[-1])
+
+        while remaining()>=100 and not accepted:
             rounds+=1
             before=len(rows)
             # Select a fresh L0 hotspot, discounting already attempted regions.
@@ -105,18 +116,16 @@ def run_task(t,method,seed=SEED):
                 add(x,1)
             eligible=[z for z in ranked(1) if z["score"]>=.45 and not seen(xy(z),2)]
             if remaining()>=100 and eligible:
-                add(xy(eligible[0]),2)
-                qualified=allowed(rows[-1]) and rows[-1]["numeric_pass"]
+                evaluate_final(xy(eligible[0]))
             # Near misses are refined with high-fidelity observations, not
             # counted as successes or silently accepted.
-            if not qualified and remaining()>=100:
+            if not accepted and remaining()>=100:
                 safe2=ranked(2)
                 if safe2 and safe2[0]["score"]>=.15:
                     x=proposal(2,xy(safe2[0]),.045)
                     if x is not None and not seen(x,2):
-                        add(x,2)
-                        qualified=allowed(rows[-1]) and rows[-1]["numeric_pass"]
-            if qualified:break
+                        evaluate_final(x)
+            if accepted:break
             # After exhausted/failed promotions, feed observations back into
             # exploration, reserving the next L2's cost at all times.
             for _ in range(6):
@@ -127,12 +136,9 @@ def run_task(t,method,seed=SEED):
             if len(rows)==before:
                 # Last affordable evaluation: only eligible L1 candidates.
                 if eligible and remaining()>=100 and not seen(xy(eligible[0]),2):
-                    add(xy(eligible[0]),2)
-                    qualified=allowed(rows[-1]) and rows[-1]["numeric_pass"]
+                    evaluate_final(xy(eligible[0]))
                 else:break
-        final=_summary([z for z in rows if z["proxy_level"]==2],gated,t.budget)
-        final.update(cost_used=sum(z["cost"] for z in rows),attempts=len(rows),unsafe_evaluations=sum(not z["physics_ok"] for z in rows),trace=rows,rounds=rounds)
-        return final
+        return dict(_summarize_candidates(rows,accepted,t.budget),rounds=rounds)
     # Identical three fixed initial widths, then compare search choices.
     initial=[round(lo+(hi-lo)*x,6) for x in (.18,.48,.80)]
     for i in range(t.budget):
