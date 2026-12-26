@@ -15,17 +15,22 @@ def run(seed=42):
     tasks["V1_fdtd_unconverged_ripple_trap"] = dict(engine="fdtd", **trap,
         passed=trap.get("recommended_action") == "fix_setup" and not trap["candidates"])
 
-    def search(name, engine, axes, targets, evaluate):
+    def search(name, engine, axes, targets, evaluate, admission=None):
         params = [dict(name=k, bounds=v) for k, v in axes.items()]
         goals = [dict(metric=k, comparator=op, threshold=t) for k, (op,t) in targets.items()]
         history = []
         for _ in range(2):
             for c in suggest_v2(params, history, goals, 5, seed)["candidates"]:
                 history.append(dict(values=c["values"], engine=engine, metrics=evaluate(c["values"])))
-        front = suggest_v2(params, history, goals, 1, seed)["pareto"]
-        winners = [r for r in history if r["values"] in front and all(
-            (r["metrics"][k] <= t if op == "lte" else r["metrics"][k] >= t)
-            for k,(op,t) in targets.items())]
+        # Apply admission only after both batches. Ineligible trials must not
+        # dominate eligible ones or trigger fix_setup during sampling.
+        def meets_targets(row):
+            return all((row["metrics"][k] <= t if op == "lte" else row["metrics"][k] >= t)
+                       for k, (op, t) in targets.items())
+
+        pool = history if admission is None else [r for r in history if admission(r) and meets_targets(r)]
+        front = suggest_v2(params, pool, goals, 1, seed)["pareto"]
+        winners = [r for r in pool if r["values"] in front and meets_targets(r)]
         tasks[name] = dict(engine=engine, goals=goals, trials=history, feasible_front=winners, passed=bool(winners))
 
     def passive(pack, engine, x):
@@ -41,29 +46,26 @@ def run(seed=42):
            dict(loss=("lte",4)),lambda x:passive("grating_coupler","mode_varfdtd",x))
 
     heat_fields = ("boundary_flux_ratio", "max_t_heater_k", "min_t_k",
-                   "r_th_k_per_mw", "delta_t_core_k", "p_pi_mw")
+                   "r_th_k_per_mw", "delta_t_core_k", "p_pi_mw", "crosstalk_pct")
 
     def thermal(x):
         data = _solve_2d_fvm_demo(**x,waveguide_width_um=.5,heater_width_um=2,
             cladding_thickness_um=2,heater_length_um=200,heater_power_mw=None,
             builder_id="air_trench_shifter",stack_id="soi_220nm")
-        return {k: data[k] for k in (*heat_fields, "crosstalk_pct")
+        return {k: data[k] for k in heat_fields
                 if data.get(k) is not None and isfinite(data[k])}
 
-    search("V4_air_trench_thermal_pareto","heat",dict(pitch_um=[6,14],trench_width_um=[.1,4]),
-           dict(p_pi_mw=("lte",23),crosstalk_pct=("lte",3.6)),thermal)
-    # Audit the fixed trajectory after search. Feeding boundary failures into
-    # suggest_v2 would stop the second batch with fix_setup.
-    task = tasks["V4_air_trench_thermal_pareto"]
-    for row in task["trials"]:
+    def admit_thermal(row):
         missing = [k for k in heat_fields if k not in row["metrics"]]
         if missing:
             row.update(heat_status="missing_evidence", heat_issues=missing)
-            continue
+            return False
         ok, issues = check_heat_physics_gates(row["metrics"])
         row.update(heat_status="passed" if ok else "failed", heat_issues=issues)
-    task["feasible_front"] = [r for r in task["feasible_front"] if r["heat_status"] == "passed"]
-    task["passed"] = bool(task["feasible_front"])
+        return ok
+
+    search("V4_air_trench_thermal_pareto","heat",dict(pitch_um=[6,14],trench_width_um=[.1,4]),
+           dict(p_pi_mw=("lte",23),crosstalk_pct=("lte",3.6)),thermal, admit_thermal)
 
     ring = dict(device_pack="microring_resonator",engine="interconnect",project_source={})
     search("V5_microring_critical_coupling_circuit","interconnect",

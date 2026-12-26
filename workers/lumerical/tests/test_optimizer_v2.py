@@ -60,3 +60,36 @@ class TestOptimizerV2(unittest.TestCase):
                 self.assertEqual({r["heat_status"] for r in task["trials"]}, {status})
                 self.assertEqual(bool(task["feasible_front"]), status == "passed")
                 self.assertEqual(task["passed"], status == "passed")
+
+    def test_v4_gate_before_dominance(self):
+        from unittest.mock import patch
+        from benchmarks.photonbench_mini import v2
+
+        valid = dict(p_pi_mw=15, crosstalk_pct=2, boundary_flux_ratio=.02,
+                     max_t_heater_k=330, min_t_k=300, delta_t_core_k=20, r_th_k_per_mw=2)
+        best = dict(valid, p_pi_mw=10, crosstalk_pct=1)
+        unsafe = dict(best, boundary_flux_ratio=.08)
+        missing = best.copy()
+        missing.pop("boundary_flux_ratio")
+
+        def check(samples, expected, status):
+            with patch.object(v2, "_solve_2d_fvm_demo", side_effect=samples):
+                task = v2.run()["tasks"]["V4_air_trench_thermal_pareto"]
+            rows = task["trials"]
+            self.assertEqual(len(rows), 10)
+            self.assertEqual(rows[0]["heat_status"], status)
+            self.assertEqual([rows.index(r) for r in task["feasible_front"]], expected)
+            self.assertEqual(task["passed"], bool(expected))
+
+        for first in (unsafe, missing, dict(best, boundary_flux_ratio=float("nan")),
+                      dict(best, boundary_flux_ratio=float("inf"))):
+            with self.subTest(first=first):
+                check([first] + [valid] * 9, list(range(1, 10)),
+                      "failed" if first is unsafe else "missing_evidence")
+        with self.subTest(case="partial dominance"):
+            check([unsafe, dict(valid, p_pi_mw=12, crosstalk_pct=1.5),
+                   dict(valid, p_pi_mw=18, crosstalk_pct=.8)] + [valid] * 7, [1, 2], "failed")
+        with self.subTest(case="valid dominance"):
+            check([best] + [valid] * 9, [0], "passed")
+        with self.subTest(case="no eligible points"):
+            check([unsafe, missing] + [dict(valid, p_pi_mw=24)] * 8, [], "failed")
